@@ -15,7 +15,7 @@ Looked at: `tally-board`, `word-press` (the best stage25d games), `bridge-the-ga
 **Why the stage25d games are the strongest**
 - **A toy in a console.** A thick, rounded, candy-colored bezel (`frame` + a darker `frameDark` drop edge) around a
   small 3D diorama reads as "a toy I can hold". It also hides the 16:9 maths and gives every game the same frame.
-- **The key is the button.** The rail on the left holds big candy buttons, each a keycap glyph plus ONE word
+- **The key is the button.** The rail on the RIGHT side of the screen (as in GameBender) holds big candy buttons, each a keycap glyph plus ONE word
   (`→ 1s`, `SPACE LIGHTS`). They light up when the real pad is touched, so a kid sees the foil pad and the screen agree.
 - **Labels sit on the thing.** Tally-board puts `[SPACE] THOUSANDS` right under the pad it means; word-press pins
   `[←] PREFIX` under its drawer. No legend to read: look at the object, see its key.

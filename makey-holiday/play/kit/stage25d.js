@@ -89,11 +89,11 @@ const KEYCAP = { up: '↑', down: '↓', left: '←', right: '→', space: 'SPAC
 const INK = '#1f1a2e';
 
 const CSS = `
-.s25{position:absolute;inset:0;display:flex;gap:12px;padding:10px 14px 12px 10px;box-sizing:border-box;background:#14121c;
+.s25{position:absolute;inset:0;display:flex;gap:12px;padding:10px 10px 12px 14px;box-sizing:border-box;background:#14121c;
   background-image:radial-gradient(circle at 20% 10%,rgba(232,17,45,.18),transparent 45%),radial-gradient(circle at 90% 90%,rgba(46,230,230,.12),transparent 40%);
   font-family:'Lexend','Segoe UI',Roboto,Arial,sans-serif;color:${INK};user-select:none;-webkit-user-select:none}
 .s25 *{box-sizing:border-box}
-.s25-rail{flex:none;width:84px;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:4px 0}
+.s25-rail{flex:none;order:2;width:84px;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:4px 0}
 .s25-tool{appearance:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   width:84px;min-height:64px;flex:1 1 0;max-height:92px;padding:6px 4px;border:4px solid ${INK};border-radius:18px;cursor:pointer;
   background:var(--c,#2ee6e6);color:#fff;box-shadow:0 5px 0 ${INK},inset 0 -6px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35);
