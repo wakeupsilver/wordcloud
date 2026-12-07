@@ -172,6 +172,7 @@ const CSS = `
 .cc-gap{font-family:'Bungee','Arial Black',sans-serif;font-size:21px;line-height:1;padding:5px 12px 6px;border-radius:12px;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};animation:s25-pop .35s ease-out}
 .cc-gap.over{background:#ffab5e}.cc-gap.under{background:#8ef0d0}
 .cc-order{max-width:300px}
+.cc-order.cc-narrow{max-width:250px}.cc-order.cc-narrow .big{font-size:33px}.cc-order.cc-narrow .sm{font-size:19px}
 .cc-vpin{flex-direction:column;gap:3px;padding:5px 9px 6px;font-size:19px;border-radius:16px}
 .cc-order .big{display:block;font-family:'Bungee','Arial Black',sans-serif;font-size:40px;line-height:1.05;color:#c40e26;white-space:nowrap;letter-spacing:.01em}
 .cc-order .sm{display:block;font-size:21px;margin-top:2px}
@@ -399,7 +400,10 @@ export function mount(root, ctx) {
   const dialNum = dialEl.querySelector('b');
   const dialPin = S.pin(dialEl, () => V3(MUG_X, machState.y + 0.02, 1.2), { anchor: 'center' });
   const vpin = (k, w) => `<span class="s25-key">${S.keycap(k)}</span><span>${w}</span>`;
-  const pinL = S.pin(vpin('left', 'SMALLER'), () => V3(MUG_X - 2.45, machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'right' });
+  // wide view: ← left of the dial, → right of it. Narrow view (the order bubble needs the left side): ← stacks under →.
+  const offL = [0, 0];
+  let narrow = false;
+  const pinL = S.pin(vpin('left', 'SMALLER'), () => (narrow ? V3(MUG_X + 2.45, machState.y - 1.45, 0.6) : V3(MUG_X - 2.45, machState.y + 0.05, 0.6)), { html: true, cls: 's25-pill cc-vpin', anchor: 'left', offset: offL });
   const pinR = S.pin(vpin('right', 'BIGGER'), () => V3(MUG_X + 2.45, machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'left' });
   const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.7, machState.y + 1.95, 0.2), { anchor: 'left' });
 
@@ -478,7 +482,8 @@ export function mount(root, ctx) {
   const gapPin = S.pin(gapEl, () => V3(mugG.position.x, -0.05, 1.9), { anchor: 'top' });
   gapPin.show(false);
   const bigEl = document.createElement('div'); bigEl.className = 'cc-big3';
-  const bigPin = S.pin(bigEl, () => trayWorld(0, M.trayTop + 0.35, 0.3), { anchor: 'bottom' });
+  const bigOff = [0, 0];
+  const bigPin = S.pin(bigEl, () => trayWorld(0, M.trayTop + 0.35, 0.3), { anchor: 'bottom', offset: bigOff });
   bigPin.show(false);
   let markPins = [];
   // order line: the edge of the first n slots (a staircase in a ten-frame)
@@ -1103,6 +1108,16 @@ export function mount(root, ctx) {
         const nat = br.left - bubOff[0], natTop = br.top - bubOff[1];
         bubOff[0] = Math.max(0, vr.left + 12 - nat) - Math.max(0, nat + br.width - (vr.right - 12));
         bubOff[1] = Math.max(0, vr.top + 22 - natTop);
+      }
+    }
+    {
+      const vr = S.view.getBoundingClientRect();
+      narrow = vr.width < 1000;
+      bubble.classList.toggle('cc-narrow', narrow);
+      offL[0] = narrow ? 0 : -pinL.el.offsetWidth;
+      if (bigPin.shown) {
+        const br = bigEl.getBoundingClientRect();
+        if (br.width) { const nat = br.left - bigOff[0]; bigOff[0] = Math.max(0, vr.left + 12 - nat) - Math.max(0, nat + br.width - (vr.right - 12)); }
       }
     }
     // held pour: one scoop every interval while SPACE is down (easy input: one per tap)
