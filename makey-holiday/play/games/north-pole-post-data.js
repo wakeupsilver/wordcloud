@@ -37,13 +37,13 @@ export const CONTENT = {
   ],
   smudgePerRound: 8,
   kinds: {
-    thing: { label: 'THING', key: 'left', say: 'a thing', pic: 'gift', items: [
+    thing: { label: 'THING', key: 'left', say: 'a thing', tag: 'hold it', pic: 'gift', items: [
       'The **sled** is fast.', 'My **mitten** is red.', 'A **reindeer** can fly.', 'This **cookie** is warm.', 'Santa climbs the **chimney**.',
       'Our **snowman** has a hat.', 'The **elf** is busy.', 'I lost my **scarf**.', 'Light the **candle**.', 'Look at the **star**!'] },
-    action: { label: 'ACTION', key: 'up', say: 'an action', pic: 'sled', items: [
+    action: { label: 'ACTION', key: 'up', say: 'an action', tag: 'do it', pic: 'sled', items: [
       'We **sing** loudly.', 'Dad will **bake** bread.', 'I **shiver** in the snow.', "Let's **build** a fort.", '**Throw** the snowball!',
       'Puppies **wiggle**.', 'Elves **giggle** a lot.', 'We **skate** on the pond.', 'Owls **hoot** at night.', 'Snowflakes **fall** softly.'] },
-    describe: { label: 'DESCRIBE', key: 'right', say: 'a describing word', pic: 'star', items: [
+    describe: { label: 'DESCRIBE', key: 'right', say: 'a describing word', tag: 'how it is', pic: 'star', items: [
       'The wind is **cold**.', 'My hat is **fuzzy**.', 'Look at the **shiny** bell.', 'Santa is **jolly**.', 'The cat is **sleepy**.',
       'A **tiny** mouse peeks out.', 'The star is **bright**.', 'Candy canes are **sticky**.', 'The cabin is **cozy**.', "It's a **frosty** morning."] },
   },
@@ -105,7 +105,7 @@ export function buildLevel(n, rnd = Math.random) {
   }
   // n === 4: word kinds
   const sacks = {};
-  for (const [id, K] of Object.entries(C.kinds)) sacks[K.key] = { label: K.label, ex: K.say, pic: K.pic, kindId: id };
+  for (const [id, K] of Object.entries(C.kinds)) sacks[K.key] = { label: K.label, ex: K.say, tag: K.tag, pic: K.pic, kindId: id };
   const items = [];
   for (const [id, K] of Object.entries(C.kinds)) for (const s of shuffle(K.items, rnd).slice(0, C.kindsPerRound)) items.push({ kind: 'kinds', word: boldWord(s), sentence: s, say: plain(s), answer: K.key, kindId: id });
   let order = shuffle(items, rnd);

@@ -21,9 +21,9 @@ export const meta = {
 };
 
 const INK = F.INK;
-const CUBE = 0.46, PITCH = 0.56, GAP = 0.24;          // ten-frame tray: cell cube, pitch, the 5|5 gap
+const CUBE = 0.54, PITCH = 0.64, GAP = 0.26;          // ten-frame tray: cell cube, pitch, the 5|5 gap
 const COUNTER_TOP = 1.72, MM_Z = 0.2;
-const MUG_X = -1.4, MUG_R = 1.75, MUG_H = 4.7, TRAY_X = 5.5, TRAY_Z = -0.35;
+const MUG_X = -1.4, MUG_R = 1.75, MUG_H = 4.7, TRAY_X = 6.1, TRAY_Z = -0.35;
 const PILE_S = { 10: 0.95, 20: 0.8, 50: 0.62, 100: 0.5 };   // marshmallow size in the mug per frame
 const CUST_X = -10.6, CUST_Z = -2.4, MUG_HOME = [MUG_X, COUNTER_TOP, 0.35];
 const SPOON_AT = [-5.8, COUNTER_TOP, 1.0], JAR_AT = [11.1, COUNTER_TOP, 0.1];
@@ -171,7 +171,8 @@ const CSS = `
 .cc-star.is-pop{animation:s25-pop .35s ease-out}
 .cc-gap{font-family:'Bungee','Arial Black',sans-serif;font-size:21px;line-height:1;padding:5px 12px 6px;border-radius:12px;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};animation:s25-pop .35s ease-out}
 .cc-gap.over{background:#ffab5e}.cc-gap.under{background:#8ef0d0}
-.cc-order{max-width:330px}
+.cc-order{max-width:300px}
+.cc-vpin{flex-direction:column;gap:3px;padding:5px 9px 6px;font-size:19px;border-radius:16px}
 .cc-order .big{display:block;font-family:'Bungee','Arial Black',sans-serif;font-size:40px;line-height:1.05;color:#c40e26;white-space:nowrap;letter-spacing:.01em}
 .cc-order .sm{display:block;font-size:21px;margin-top:2px}
 .cc-order .s25-bubble__who{background:#ffcf33}
@@ -285,8 +286,8 @@ export function mount(root, ctx) {
   // the ten-frame tray beside the mug: a light board, faint cells, filled cells pop in
   const trayG = S.group({ at: [TRAY_X, COUNTER_TOP, TRAY_Z] });
   trayG.rotation.x = -0.06;
-  const board = S.box(6.4, 1, 0.16, { r: 0.07, color: '#fffaf0', parent: trayG });
-  const boardEdge = S.box(6.7, 1, 0.12, { r: 0.08, color: '#e2bf92', parent: trayG, at: [0, 0, -0.08] });
+  const board = S.box(7.3, 1, 0.16, { r: 0.07, color: '#fffaf0', parent: trayG });
+  const boardEdge = S.box(7.6, 1, 0.12, { r: 0.08, color: '#e2bf92', parent: trayG, at: [0, 0, -0.08] });
   const wells = S.instanced(S.geo.box(1, 1, 1, 0.08), S.mat('#f1e4cc'), 100, { parent: trayG });
   const mmGeo = {
     MARSHMALLOWS: S.geo.box(1, 1, 1, 0.2),
@@ -336,7 +337,7 @@ export function mount(root, ctx) {
     const h = M.rows * PITCH + 0.5;
     board.scale.y = h; board.position.y = h / 2; boardEdge.scale.y = h + 0.24; boardEdge.position.y = h / 2;
     M.trayTop = h;
-    for (let i = 0; i < 100; i++) { const [x, y] = slot(i); wells.set(i, x, y, 0.1, 0.5, 0.5, 0.03); }
+    for (let i = 0; i < 100; i++) { const [x, y] = slot(i); wells.set(i, x, y, 0.1, 0.58, 0.58, 0.03); }
     wells.count(F); wells.commit();
     const pl = pileFor(F);
     M.s = pl.sz; M.cocoaY = pl.cy; M.pile = pl.pts;
@@ -397,9 +398,10 @@ export function mount(root, ctx) {
   const dialEl = document.createElement('div'); dialEl.className = 'cc-dial'; dialEl.innerHTML = '<div><small>SCOOP</small><b>1</b></div>';
   const dialNum = dialEl.querySelector('b');
   const dialPin = S.pin(dialEl, () => V3(MUG_X, machState.y + 0.02, 1.2), { anchor: 'center' });
-  const pinL = F.keyPin(S, 'left', 'SMALLER', () => V3(MUG_X - 0.75, machState.y - 1.7, 0.6), { anchor: 'right' });
-  const pinR = F.keyPin(S, 'right', 'BIGGER', () => V3(MUG_X + 0.75, machState.y - 1.7, 0.6), { anchor: 'left' });
-  const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.6, machState.y + 1.85, 0.2), { anchor: 'left' });
+  const vpin = (k, w) => `<span class="s25-key">${S.keycap(k)}</span><span>${w}</span>`;
+  const pinL = S.pin(vpin('left', 'SMALLER'), () => V3(MUG_X - 2.45, machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'right' });
+  const pinR = S.pin(vpin('right', 'BIGGER'), () => V3(MUG_X + 2.45, machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'left' });
+  const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.7, machState.y + 1.95, 0.2), { anchor: 'left' });
 
   /* ───────────── spoon, tip jar, café reindeer ───────────── */
   const spoonG = S.group({ at: SPOON_AT });
@@ -439,7 +441,7 @@ export function mount(root, ctx) {
   bubble.innerHTML = '<span class="s25-bubble__who"></span><span class="cc-say"></span>';
   const bubWho = bubble.querySelector('.s25-bubble__who'), bubSay = bubble.querySelector('.cc-say');
   const bubOff = [0, 0];
-  const bubPin = S.pin(bubble, () => V3(cur ? cur.spr.obj.position.x + 1.6 : -8, 6.3, CUST_Z), { anchor: 'bottom', offset: bubOff });
+  const bubPin = S.pin(bubble, () => V3(cur ? cur.spr.obj.position.x + 0.4 : -8, 6.3, CUST_Z), { anchor: 'bottom', offset: bubOff });
   bubPin.show(false);
   function say(html, mood) {
     bubSay.innerHTML = html;
@@ -455,14 +457,14 @@ export function mount(root, ctx) {
   if (!remix) S.pin(sentEl, () => V3(TRAY_X + 0.6, 0.86, 1.9), { anchor: 'center' });
   let ruler = [];
   const starEl = document.createElement('div'); starEl.className = 'cc-star';
-  const starPin = S.pin(starEl, () => trayWorld(3.55, slotY(Math.floor(Math.max(0, (G.order ? G.order.n : 1) - 1) / 10)), MM_Z), { anchor: 'left' });
+  const starPin = S.pin(starEl, () => trayWorld(4.0, slotY(Math.floor(Math.max(0, (G.order ? G.order.n : 1) - 1) / 10)), MM_Z), { anchor: 'left' });
   starPin.show(false);
   function rulerBuild() {
     for (const r of ruler) r.pin.remove();
     ruler = [];
     for (let r = 0; r < M.rows; r++) {
       const el = document.createElement('div'); el.className = 'cc-tick'; el.textContent = String((r + 1) * 10);
-      ruler.push({ el, pin: S.pin(el, () => trayWorld(3.55, slotY(r), MM_Z), { anchor: 'left' }) });
+      ruler.push({ el, pin: S.pin(el, () => trayWorld(4.0, slotY(r), MM_Z), { anchor: 'left' }) });
     }
     rulerPaint();
   }

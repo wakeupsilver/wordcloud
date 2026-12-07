@@ -127,7 +127,7 @@ const CSS = `
 .npp-env__stamp canvas{width:60px;height:60px}
 .npp-env__word{position:relative;z-index:1;font-weight:700;font-size:68px;line-height:1.0;letter-spacing:.02em}
 .npp-env__word.is-sentence{font-size:38px;font-weight:600;line-height:1.25;margin-top:12px}
-.npp-env__word.is-silly{font-size:30px;max-width:440px}
+.npp-env__word.is-silly{font-size:28px;max-width:430px}
 .npp-env__word b{background:#ffcf33;padding:0 10px;border-radius:10px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);font-weight:800}
 .npp-env__word .npp-slot{display:inline-block;min-width:1.6em;padding:0 8px;margin:2px 0;border-radius:10px;border:3px dashed #a89fc0;color:#8c84a6;font-size:.62em;
   font-family:'Fjalla One','Arial Narrow',sans-serif;letter-spacing:.05em;vertical-align:middle}
@@ -341,7 +341,10 @@ export function mount(root, ctx) {
   const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x - 1.6, s.base.y + 1.6, s.base.z + 0.6),
     right: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), down: (s) => V3(s.base.x + 1.9, s.base.y + 2.7, s.base.z) };
   const PIN_ANCHOR = { left: 'bottom-right', up: 'right', right: 'bottom-left', down: 'left' };
-  const PIN_OFF = { left: [70, 0], up: [0, 0], right: [-70, 0], down: [0, 0] };
+  if (remix) {   // the silly sentence is wide: side labels sit centred over their sacks
+    PIN_ANCHOR.left = 'bottom'; PIN_ANCHOR.right = 'bottom';
+  }
+  const PIN_OFF = remix ? { left: [0, 0], up: [0, 0], right: [0, 0], down: [0, 0] } : { left: [70, 0], up: [0, 0], right: [-70, 0], down: [0, 0] };
   for (const k of SACK_KEYS) {
     const s = sacks[k];
     s.pin = S.pin('', () => PIN_AT[k](s), { html: true, cls: 'npp-sack', anchor: PIN_ANCHOR[k], offset: PIN_OFF[k] });
@@ -358,7 +361,7 @@ export function mount(root, ctx) {
     s.zzz.show(!d);
     S.rail.off(k, !d);
     if (!d) { s.pin.set(`<span class="s25-key">${S.keycap(k)}</span> <span>ZZZ</span>`); setRail(k, '—'); return; }
-    s.pin.set(`<span class="s25-key">${S.keycap(k)}</span><span>${esc(d.label)}${d.ex && !d.letter ? `<small>${esc(d.ex)}</small>` : ''}</span>`);
+    s.pin.set(`<span class="s25-key">${S.keycap(k)}</span><span>${esc(d.label)}${(d.tag || d.ex) && !d.letter ? `<small>${esc(d.tag || d.ex)}</small>` : ''}</span>`);
     setRail(k, d.label);
   }
   const glowSack = (k, on, hard) => {
@@ -775,7 +778,7 @@ export function mount(root, ctx) {
     envEl.style.transform = `scale(${(envFx.s * fit).toFixed(3)}) rotate(${envFx.r.toFixed(1)}deg)`;
     if (fit !== lastFit) {   // small stages: the sack labels shrink with the envelope
       lastFit = fit;
-      const ORIGIN = { left: '100% 100%', up: '100% 50%', right: '0 100%', down: '0 50%' };
+      const ORIGIN = remix ? { left: '50% 100%', up: '100% 50%', right: '50% 100%', down: '0 50%' } : { left: '100% 100%', up: '100% 50%', right: '0 100%', down: '0 50%' };
       for (const k of SACK_KEYS) { const st = sacks[k].pin.inner.style; st.transformOrigin = ORIGIN[k]; st.transform = fit < 1 ? `scale(${fit.toFixed(3)})` : ''; }
     }
     for (const k of SACK_KEYS) {
