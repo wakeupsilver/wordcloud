@@ -27,12 +27,13 @@ export const STREET_OFF = [4.5, 0, 2.2];       // x stagger so the three rows do
 export const STREET_NAME = ['BACK ST', 'MID ST', 'FRONT ST'];
 export const POOL = 5;                         // houses per street (object pool)
 export const VIEW = 22.5;                      // a slot is "on stage" while |X − W| < VIEW (5 slots × 9 = 45)
-export const FLY_Y = 7.3;
+export const FLY_Y = 8.0;
 export const FALL = 0.55;                      // seconds a gift falls (spec)
 export const BASE_V = 2.4;                     // u/s → catch window 2 × 1.0 / 2.4 ≈ 830 ms
 export const CATCH = 1.0;                      // chimney x ± 1.0
 export const DROP_GAP = 0.45;                  // seconds between two drops (L4 stockings)
-const CHIM_Z = -0.41;                          // chimney z inside a house (houseWithChimney: −d · 0.12)
+const CHIM_Z = 0.25;                           // our chimney stack sits on the front slope (festive's own is hidden behind the snow ridge)
+export const STACK_H = 2.3;                    // our instanced chimney stack (body height)
 
 /** Five house looks per street; a pooled house keeps its look, slot k uses look k mod 5. */
 export const STYLES = [
@@ -41,13 +42,13 @@ export const STYLES = [
   [{ w: 4.5, h: 2.6, wall: '#fff4dc', roof: '#3d5fbf' }, { w: 4.4, h: 3.1, wall: '#c97a3d', roof: '#17784a' }, { w: 4.7, h: 2.8, wall: '#c9b8f0', roof: '#e8112d' }, { w: 4.3, h: 2.4, wall: '#b8e6d4', roof: '#a50c22' }, { w: 4.6, h: 3.2, wall: '#a9d4f5', roof: '#7a3db8' }],
 ];
 const mod = (a, n) => ((a % n) + n) % n;
-/** Top of the chimney cap for a house of wall height h (matches festive.houseWithChimney). */
-export const capY = (h) => h + h * 0.62 * 0.55 + 0.86;
+/** Top of our chimney stack for a house of wall height h: snow ridge (1.62 h + 0.17) + 0.7, + the cap. */
+export const capY = (h) => 1.62 * h + 0.99;
 /** World geometry of slot k on street s. */
 export function slotGeo(s, k) {
   const st = STYLES[s][mod(k, POOL)];
   const X = k * SLOT + STREET_OFF[s];
-  return { X, cx: X + st.w * 0.27, cy: capY(st.h), cz: STREET_Z[s] + CHIM_Z, st, roofY: st.h * 1.62 - 0.1 };
+  return { X, cx: X + st.w * 0.27, cy: capY(st.h), cz: STREET_Z[s] + CHIM_Z, st, roofY: st.h * 1.62 };
 }
 /** A deterministic scenery gap (no house) at ~1 in 6 slots. */
 export function isGap(s, k) { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x) < 0.17; }
@@ -364,7 +365,7 @@ export function mount(root, ctx) {
 
   /* ── houses: per-slot data (cached while near the stage) ── */
   const cache = new Map();
-  const keyOf = (s, k) => s * 100000 + k;
+  const keyOf = (s, k) => k * 4 + s;
   function makeData(s, k, wish) {
     const g = slotGeo(s, k);
     return { s, k, ...g, wish: !!wish, need: wish ? wish.n : 0, total: wish ? wish.n : 0, got: 0, owner: wish ? wish.owner || 0 : 0,
@@ -931,7 +932,7 @@ export function mount(root, ctx) {
     }
     // 10. forget slots far behind
     cleanT += dt;
-    if (cleanT > 2) { cleanT = 0; for (const [id, d] of cache) { const k = id % 100000; const s = Math.floor(id / 100000); if (slotGeo(s, k).X - G.W < -40) cache.delete(id); } }
+    if (cleanT > 2) { cleanT = 0; for (const [id, d] of cache) { const s = mod(id, 4), k = (id - s) / 4; if (slotGeo(s, k).X - G.W < -40) cache.delete(id); } }
   });
 
   function helpText() {
