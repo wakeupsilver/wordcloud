@@ -79,7 +79,7 @@ pennies and pencils; yellow arrow icons), the GameBender spec (circuitry paralla
 | **GameBender pink `#f84bf7`** | Used once: the Glitch Cave and the Bend Stone. Pink means "bend". | secret |
 | **Website: everyday objects** | Props the kit uses: foil, pencils, Play-Doh, pennies. Elves carry foil-wrapped gifts, a pencil fence lines the Earth strip, the snowmen have Play-Doh noses. | props |
 
-**Commit:** board-as-world, traces-as-paths, clip-holes-as-mats, Kip-as-keycap, Banana Mountains, current on the
+**Commit (brand):** board-as-world, traces-as-paths, clip-holes-as-mats, Kip-as-keycap, Banana Mountains, current on the
 beat. Everything else is decoration for these six ideas.
 
 ---
