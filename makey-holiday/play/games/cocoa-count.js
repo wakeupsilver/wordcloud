@@ -267,7 +267,7 @@ export function mount(root, ctx) {
     P.push({ g: new T.BoxGeometry(30.6, 0.24, 3.4), at: [0, 1.6, 0.3], color: '#fff4dc' });
     F.toy(S, P);
   }
-  const tree = F.xmasTree(S, { at: [12.6, 0, -5.4], h: 7.8, ornaments: 12, lit: true });
+  const tree = F.xmasTree(S, { at: [14.2, 0, -5.8], h: 7.8, ornaments: 12, lit: true });
   const lights = F.stringLights(S, { points: [[-15, 10.6, -6.8], [-8, 11.4, -6.6], [0, 10.8, -6.6], [8, 11.4, -6.6], [15, 10.6, -6.8]], sag: 1.4 });
   F.giftPile(S, { at: [12.2, 0, -3.4], items: [[-0.8, 0.4, 0.8, F.HOLIDAY.berry, 0.3], [0.5, 0.6, 0.7, F.HOLIDAY.gold, -0.2]] });
   const signPin = S.pin('<span class="cc-scoopn">☕ COCOA COUNT CAFÉ</span>', V3(-8.2, 11.4, WALL_Z + 0.3), { html: true, cls: 's25-pill s25-pill--big' });
