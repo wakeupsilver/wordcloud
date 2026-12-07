@@ -338,13 +338,13 @@ export function mount(root, ctx) {
   const glowK = { left: 0, up: 0, right: 0, down: 0 }, glowWant = { left: 0, up: 0, right: 0, down: 0 };
 
   // sack label pins: [key] LABEL + the sack's example word
-  const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x - 1.6, s.base.y + 1.6, s.base.z + 0.6),
+  const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z),
     right: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), down: (s) => V3(s.base.x + 1.9, s.base.y + 2.7, s.base.z) };
-  const PIN_ANCHOR = { left: 'bottom-right', up: 'right', right: 'bottom-left', down: 'left' };
+  const PIN_ANCHOR = { left: 'bottom-right', up: 'bottom', right: 'bottom-left', down: 'left' };
   if (remix) {   // the silly sentence is wide: side labels sit centred over their sacks
     PIN_ANCHOR.left = 'bottom'; PIN_ANCHOR.right = 'bottom';
   }
-  const PIN_OFF = remix ? { left: [-75, 0], up: [0, 0], right: [60, 0], down: [0, 0] } : { left: [70, 0], up: [0, 0], right: [-70, 0], down: [0, 0] };
+  const PIN_OFF = remix ? { left: [-75, 0], up: [0, 0], right: [60, 0], down: [0, 0] } : { left: [70, 0], up: [0, -36], right: [-70, 0], down: [0, 0] };
   for (const k of SACK_KEYS) {
     const s = sacks[k];
     s.pin = S.pin('', () => PIN_AT[k](s), { html: true, cls: 'npp-sack', anchor: PIN_ANCHOR[k], offset: PIN_OFF[k] });
