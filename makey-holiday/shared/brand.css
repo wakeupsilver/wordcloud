@@ -1,0 +1,21 @@
+/* Makey Makey World — v3 brand tokens + fonts (docs/design/07-LOOK-AND-FEEL-V3-BRAND.md). Import first. */
+@font-face { font-family: 'Bungee'; font-weight: 400; font-style: normal; font-display: swap; src: url(../fonts/Bungee-400.woff2) format('woff2'); }
+@font-face { font-family: 'Bungee Shade'; font-weight: 400; font-style: normal; font-display: swap; src: url(../fonts/BungeeShade-400.woff2) format('woff2'); }
+@font-face { font-family: 'Fjalla One'; font-weight: 400; font-style: normal; font-display: swap; src: url(../fonts/FjallaOne-400.woff2) format('woff2'); }
+@font-face { font-family: 'Lexend'; font-weight: 100 900; font-style: normal; font-display: swap; src: url(../fonts/Lexend-var.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 400; font-style: normal; font-display: swap; src: url(../fonts/Silkscreen-400.woff2) format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; font-style: normal; font-display: swap; src: url(../fonts/Silkscreen-700.woff2) format('woff2'); }
+
+:root {
+  --mm-red: #e8112d; --mm-red-dark: #c40e26; --mm-white: #ffffff; --mm-paper: #fff8f6; --mm-trace: #f9c9c9;
+  --mm-ink: #1f1a2e; --mm-grey: #5f5f6b; --mm-lime: #8ec640; --mm-lime-ink: #173300; --mm-night: #14121c;
+  --mm-cyan: #2ee6e6; --mm-aqua: #0080a9; --mm-purple: #9a47ff; --mm-purple-deep: #5b0ecc;
+  --mm-orange: #ff8a1e; --mm-orange-deep: #bf590e; --mm-yellow: #ffcf33; --mm-pink: #ff5fa2;
+  --path-start: #e8112d; --path-math: #0080a9; --path-math-pop: #2ee6e6; --path-ela: #5b0ecc; --path-ela-pop: #9a47ff;
+  --path-sci: #bf590e; --path-sci-pop: #ff8a1e;
+  --font-shout: 'Bungee', 'Arial Black', sans-serif;
+  --font-read: 'Lexend', 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-label: 'Fjalla One', 'Arial Narrow', sans-serif;
+  --font-hud: 'Silkscreen', 'Courier New', monospace;
+  --radius-card: 24px; --outline: 6px; --shadow-toy: 8px 8px 0 var(--mm-ink);
+}
