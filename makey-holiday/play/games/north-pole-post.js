@@ -121,13 +121,13 @@ const CSS = `
 .npp-env::after{content:'';position:absolute;inset:7px;border-radius:9px;pointer-events:none;
   background:repeating-linear-gradient(135deg,#e8112d 0 12px,#fff4dc 12px 22px,#2fa8e8 22px 34px,#fff4dc 34px 44px);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:6px;opacity:.85}
-.npp-env__to{position:absolute;left:22px;top:14px;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;letter-spacing:.06em;color:#7a2ee8}
+.npp-env__to{position:absolute;left:22px;top:14px;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.06em;color:#7a2ee8}
 .npp-env__stamp{position:absolute;right:-22px;top:-40px;width:74px;height:80px;background:#fff;border:4px dashed ${INK};border-radius:6px;transform:rotate(6deg);
   display:grid;place-items:center;box-shadow:3px 3px 0 ${INK}}
 .npp-env__stamp canvas{width:60px;height:60px}
 .npp-env__word{position:relative;z-index:1;font-weight:700;font-size:68px;line-height:1.0;letter-spacing:.02em}
 .npp-env__word.is-sentence{font-size:38px;font-weight:600;line-height:1.25;margin-top:12px}
-.npp-env__word.is-silly{font-size:28px;max-width:440px}
+.npp-env__word.is-silly{font-size:30px;max-width:440px}
 .npp-env__word b{background:#ffcf33;padding:0 10px;border-radius:10px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);font-weight:800}
 .npp-env__word .npp-slot{display:inline-block;min-width:1.6em;padding:0 8px;margin:2px 0;border-radius:10px;border:3px dashed #a89fc0;color:#8c84a6;font-size:.62em;
   font-family:'Fjalla One','Arial Narrow',sans-serif;letter-spacing:.05em;vertical-align:middle}
@@ -141,12 +141,12 @@ const CSS = `
 .npp-stamp.is-off{background:#9a47ff;opacity:.9}
 .npp-stamp.is-peel{animation:npp-peel .5s ease-in forwards}
 .npp-env.is-new{animation:npp-pop .45s ease-out}
-.npp-env__read{position:relative;z-index:1;margin-top:10px;white-space:nowrap;font-size:20px;padding:3px 12px 4px}
+.npp-env__read{position:relative;z-index:1;margin-top:10px;white-space:nowrap;font-size:23px;padding:3px 12px 4px}
 .npp-env__read .s25-key{min-width:30px;height:28px;font-size:14px}
 .npp-sack{display:inline-flex;align-items:center;gap:10px;padding:6px 16px 7px 8px;border-radius:18px;background:#fff;color:${INK};border:4px solid ${INK};
   box-shadow:4px 4px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:30px;letter-spacing:.04em;line-height:1;transition:transform .2s}
 .npp-sack .s25-key{min-width:44px;height:42px;font-size:22px;background:var(--sc,#fff)}
-.npp-sack small{display:block;font-family:'Lexend','Segoe UI',sans-serif;font-size:19px;letter-spacing:0;font-weight:600;color:#5b4f7a;margin-top:3px}
+.npp-sack small{display:block;font-family:'Lexend','Segoe UI',sans-serif;font-size:22px;letter-spacing:0;font-weight:600;color:#5b4f7a;margin-top:3px}
 .npp-sack.is-letter{font-family:'Bungee','Arial Black',sans-serif;font-size:42px}
 .npp-sack.is-glow{animation:npp-glow 1.2s ease-in-out infinite;background:#fff6c2}
 .npp-sack.is-hard{outline:6px solid #ffcf33;outline-offset:3px}
@@ -771,7 +771,7 @@ export function mount(root, ctx) {
       if (f.moveEnv) envPos.copy(at);
       if (k >= 1) { flights.splice(i, 1); f.done(); }
     }
-    const fit = Math.max(0.6, Math.min(1, (S.view.clientWidth || 1110) / 1110));
+    const fit = Math.max(0.8, Math.min(1, (S.view.clientWidth || 1110) / 1110));
     envEl.style.transform = `scale(${(envFx.s * fit).toFixed(3)}) rotate(${envFx.r.toFixed(1)}deg)`;
     if (fit !== lastFit) {   // small stages: the sack labels shrink with the envelope
       lastFit = fit;

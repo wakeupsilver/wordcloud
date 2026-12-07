@@ -9,7 +9,7 @@
 
 import { createStage25d } from '../kit/stage25d.js';
 import * as F from '../kit/festive.js';
-import { LEVELS, judge, bestForm, plan, marks, validSizes, minTensOnes, customerOrder } from './cocoa-count-data.js';
+import { LEVELS, frameFor, judge, bestForm, plan, marks, validSizes, minTensOnes, customerOrder } from './cocoa-count-data.js';
 
 export { selfTest } from './cocoa-count-data.js';
 
@@ -24,7 +24,6 @@ const INK = F.INK;
 const CUBE = 0.46, PITCH = 0.56, GAP = 0.24;          // ten-frame tray: cell cube, pitch, the 5|5 gap
 const COUNTER_TOP = 1.72, MM_Z = 0.2;
 const MUG_X = -1.4, MUG_R = 1.75, MUG_H = 4.7, TRAY_X = 5.5, TRAY_Z = -0.35;
-const FRAMES_N = [10, 20, 50, 100];
 const PILE_S = { 10: 0.95, 20: 0.8, 50: 0.62, 100: 0.5 };   // marshmallow size in the mug per frame
 const CUST_X = -10.6, CUST_Z = -2.4, MUG_HOME = [MUG_X, COUNTER_TOP, 0.35];
 const SPOON_AT = [-5.8, COUNTER_TOP, 1.0], JAR_AT = [11.1, COUNTER_TOP, 0.1];
@@ -313,7 +312,6 @@ export function mount(root, ctx) {
   const slotY = (r) => 0.3 + CUBE / 2 + r * PITCH;
   const slot = (i) => [slotX(i % 10), slotY(Math.floor(i / 10)), MM_Z];
   const M = { F: 10, rows: 1, cap: 100, s: 0.95, cocoaY: 2, trayTop: 1, pile: [] };
-  const frameFor = (n) => FRAMES_N.find((f) => f >= n) || 100;
   /** Pile spots in the mug for a frame size: layers of puffy marshmallows on the cocoa, front ones first. */
   function pileFor(F) {
     const sz = PILE_S[F] || 0.5, step = sz * 1.04, rIn = MUG_R - 0.16 - sz * 0.5, lift = step * 0.78;
@@ -452,7 +450,7 @@ export function mount(root, ctx) {
   /* ───────────── DOM models on the mug: count, sentence, ruler, order line, gap ───────────── */
   const countEl = document.createElement('div'); countEl.className = 'cc-count'; countEl.innerHTML = '<small>IN THE<br>MUG</small><b>0</b><small class="cc-sc"></small>';
   const countNum = countEl.querySelector('b'), countSc = countEl.querySelector('.cc-sc');
-  const countPin = S.pin(countEl, () => V3(mugG.position.x, 0.86, 1.9), { anchor: 'center' });
+  const countPin = S.pin(countEl, () => (remix ? V3(mugG.position.x - MUG_R - 0.6, 3.2, 0.6) : V3(mugG.position.x, 0.86, 1.9)), { anchor: remix ? 'right' : 'center' });
   const sentEl = document.createElement('div'); sentEl.className = 'cc-sent';
   if (!remix) S.pin(sentEl, () => V3(TRAY_X + 0.6, 0.86, 1.9), { anchor: 'center' });
   let ruler = [];

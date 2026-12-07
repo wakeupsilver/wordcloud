@@ -30,6 +30,10 @@ export function mugRows(level) {
   return Math.min(10, Math.ceil(max / 10) + 1);
 }
 
+/** The ten-frame size for a count: the smallest of 10 / 20 / 50 / 100 that holds n. */
+export const FRAMES = [10, 20, 50, 100];
+export function frameFor(n) { return FRAMES.find((f) => f >= n) || 100; }
+
 /** Sizes from `sizes` that land exactly on n, minus the one used last time. */
 export function validSizes(n, sizes, notSize = null) {
   return sizes.filter((s) => s > 0 && n % s === 0 && s !== notSize);
@@ -187,5 +191,7 @@ export function selfTest() {
     ok(Math.max(...L.orders.map((o) => o.n)) + Math.max(...L.sizes) <= Math.max(mugRows(L) * 10, 20) || L.mode === 'free', `L${L.id} mug has room for an overshoot`);
   }
   ok(customerOrder(L5).join() === '0,0,1,1,2,3', '★ orders bring the same customer back');
+  ok([3, 6, 10, 11, 20, 23, 50, 52, 70, 100].map(frameFor).join() === '10,10,10,20,20,50,50,100,100,100', 'frame sizes 10/20/50/100');
+  for (const L of LEVELS) for (const o of L.orders) ok(o.n + Math.max(...L.sizes) <= 100 || o.n === 100, `L${L.id} ${o.n} + one more scoop still fits 100`);
   return { ok: errors.length === 0, errors, checks };
 }
