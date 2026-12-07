@@ -313,7 +313,7 @@ export function mount(root, ctx) {
   let strings = [];
   const STRING_COLS = ['#ff3b4f', '#ffcf33', '#2ee6e6', '#8ec640', '#ff5fa2', '#ff8a1e'];
   if (remix) {
-    strings = [[-30, 16.5, -44, 3.2], [-34, 13.8, -40, 2.6], [-32, 11.2, -36, 2.4]].map(([x0, y, z, sag], i) => {
+    strings = [[-30, 14.6, -44, 3.0], [-34, 12.2, -40, 2.6], [-32, 9.9, -36, 2.4]].map(([x0, y, z, sag], i) => {
       const pts = []; for (let j = 0; j <= 4; j++) pts.push([x0 + j * (-x0 * 2) / 4, y + (j % 2 ? 1.2 : 0), z]);
       const sl = F.stringLights(S, { points: pts, count: 16, sag, lit: false, size: 2.0 });
       return { sl, next: 0, color: i };
@@ -322,7 +322,7 @@ export function mount(root, ctx) {
 
   /* ── pins on the stage ── */
   const keyHtml = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
-  const helpPin = S.pin('', () => V3(players[0].x + 2.2, players[0].g.position.y + 3.2, players[0].z), { html: true, cls: 's25-pill', anchor: 'bottom' });
+  const helpPin = S.pin('', () => V3(players[0].x + 5.6, players[0].g.position.y + 0.3, players[0].z), { html: true, cls: 's25-pill', anchor: 'left' });
   helpPin.show(false);
   const dropPin = F.keyPin(S, 'space', 'DROP', () => V3(players[0].ring.x, players[0].ring.y - 0.4, players[0].z + 0.8), { anchor: 'top' });
   dropPin.show(false);
@@ -520,7 +520,7 @@ export function mount(root, ctx) {
     kit.hud.caption('[whoosh]', 900);
     const T0 = fallT();
     const col = GIFT_COLS[giftSeq % GIFT_COLS.length];
-    const gift = { id: giftSeq++, p, x: p.x, y: FLY_Y + 1.3, z: p.z, y0: FLY_Y + 1.3, t: 0, dur: T0, state: 'fall', house: null, kind: 'miss', col, rib: col === F.HOLIDAY.gold ? F.HOLIDAY.berry : (giftSeq % 2 ? F.HOLIDAY.gold : '#ffffff'), size: 0.62, ry: (giftSeq * 0.7) % 3, umb: remix && bend.get('gravity') === 'FLOATY' };
+    const gift = { id: giftSeq++, p, x: p.x, y: FLY_Y + 1.3, z: p.z, y0: FLY_Y + 1.3, t: 0, dur: T0, state: 'fall', house: null, kind: 'miss', col, rib: col === F.HOLIDAY.gold ? F.HOLIDAY.berry : (giftSeq % 2 ? F.HOLIDAY.gold : '#ffffff'), size: 0.8, ry: (giftSeq * 0.7) % 3, umb: remix && bend.get('gravity') === 'FLOATY' };
     const h = r.near;
     if (r.gold && h) {
       gift.house = h; gift.kind = 'hit'; gift.yEnd = h.cy + 0.25;
@@ -801,7 +801,7 @@ export function mount(root, ctx) {
         }
       } else if (g.state === 'sink') {
         const h = g.house; const k = Math.min(1, g.t / 0.3);
-        g.x = h.cx - G.W; g.y = h.cy + 0.25 - k * 0.9; g.size = 0.62 * (1 - k * 0.8);
+        g.x = h.cx - G.W; g.y = h.cy + 0.25 - k * 0.9; g.size = 0.8 * (1 - k * 0.8);
         if (k >= 1) { gifts.splice(n, 1); continue; }
       } else if (g.state === 'juggle') {
         const h = g.house; const k = g.t / 1.2;

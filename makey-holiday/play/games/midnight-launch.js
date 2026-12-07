@@ -197,7 +197,7 @@ export function mount(root, ctx) {
   /* ── the set ── */
   F.winterBackdrop(S, { frame: 'newyear', stars: 90, moonAt: [0.78, 0.62],
     pines: [[-19, -6, 1], [-22, -10, 1.25], [-16.5, -9, 0.85], [19, -6, 1], [22.5, -10, 1.2], [16.5, -9, 0.9], [-27, -8, 1.2], [27, -8, 1.2]] });
-  const snow = F.snowfall(S, { count: 70, speed: 0.7 });
+  F.snowfall(S, { count: 70, speed: 0.7 });
   // skyline: instanced buildings + instanced lit windows (2 draws)
   const rnd = F.mulberry(2027);
   const BLD = [];
@@ -240,11 +240,10 @@ export function mount(root, ctx) {
   ], { at: [TOWER.x, 0, TOWER.z] });
   const face = S.cyl(1.9, 1.9, 0.2, { seg: 32, at: [TOWER.x, TOWER.clockY, TOWER.z + 2.35], mat: S.mat('#fff4dc', { basic: true }) });
   face.rotation.x = Math.PI / 2;
-  const ticks = F.toy(S, Array.from({ length: 12 }, (_, i) => {
+  F.toy(S, Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2, big = i % 3 === 0;
     return { g: new T.BoxGeometry(big ? 0.22 : 0.12, big ? 0.5 : 0.3, 0.06), at: [Math.sin(a) * 1.55, Math.cos(a) * 1.55, 0], rot: [0, 0, -a], color: INK };
   }), { at: [TOWER.x, TOWER.clockY, TOWER.z + 2.48] });
-  void ticks;
   const handH = S.box(0.24, 1.0, 0.08, { color: INK, at: [0, 0, 0] }); handH.geometry = handH.geometry.clone(); handH.geometry.translate(0, 0.5, 0);
   const handM = S.box(0.16, 1.5, 0.08, { color: INK, at: [0, 0, 0] }); handM.geometry = handM.geometry.clone(); handM.geometry.translate(0, 0.75, 0);
   handH.position.set(TOWER.x, TOWER.clockY, TOWER.z + 2.56); handM.position.set(TOWER.x, TOWER.clockY, TOWER.z + 2.6);
@@ -260,7 +259,7 @@ export function mount(root, ctx) {
     { g: new T.BoxGeometry(22.3, 0.22, 4.9), at: [0, 0.86, TUBE_Z], color: '#ffcf33' },
     { g: new T.BoxGeometry(22.3, 0.5, 0.2), at: [0, 0.35, TUBE_Z + 2.4], color: '#e0a800' },
   ]);
-  const bulbs = F.stringLights(S, { points: [[-11, 3.2, TUBE_Z - 2.2], [-3.8, 3.6, TUBE_Z - 2.2], [3.8, 3.6, TUBE_Z - 2.2], [11, 3.2, TUBE_Z - 2.2]], sag: 0.9, lit: true });
+  F.stringLights(S, { points: [[-11, 3.2, TUBE_Z - 2.2], [-3.8, 3.6, TUBE_Z - 2.2], [3.8, 3.6, TUBE_Z - 2.2], [11, 3.2, TUBE_Z - 2.2]], sag: 0.9, lit: true });
   [-11, 11].forEach((x) => F.toy(S, [{ g: new T.CylinderGeometry(0.12, 0.16, 3.3, 8), at: [x, 1.65, TUBE_Z - 2.2], color: '#2a2a4a' }]));
 
   // launch tubes (one merged toy each so a tube can recoil)
@@ -522,7 +521,6 @@ export function mount(root, ctx) {
       const pe = s.frozen ? Math.min(1, p) : p;
       const y = pe <= 1 ? TUBE_TOP + (RING_Y - TUBE_TOP) * (1 - Math.pow(1 - pe, 1.6) * 0.15 - (1 - pe) * 0.85) : RING_Y + (pe - 1) * (RING_Y - TUBE_TOP) * 0.35;
       const x = LANE_X[s.lane], c = LANE_COL[s.lane];
-      if (y > RING_Y + 0.4 && !s.judged && !s.auto) { /* just past the ring: the shell starts to sputter (dims) until its window closes */ }
       if (nc < cores.max) { cores.set(nc++, x, y, TUBE_Z + 0.2, '#ffffff', 1); }
       if (nc < cores.max) { cores.set(nc++, x, y, TUBE_Z + 0.15, c, 0.9); }
       for (let i = 1; i <= 5 && nt < trail.max; i++) trail.set(nt++, x + (S.reducedMotion ? 0 : Math.sin(i * 2.1 + s.hitT) * 0.08), y - i * 0.32, TUBE_Z + 0.1, i < 2 ? '#fff2c4' : c, 1 - i / 6);
@@ -668,7 +666,7 @@ export function mount(root, ctx) {
     for (let v = from, i = 0; v >= 0; v--, i++) {
       if (!alive) return;
       G.countIdx = i; G.countVal = v; G.countAt = S.time;
-      setClock(60 - v * (5 / Math.max(1, from)) * (from === 5 ? 1 : 1));
+      setClock(60 - v * (5 / Math.max(1, from)));     // the minute hand creeps to midnight
       const el = countPin.inner;
       el.textContent = v === 0 ? '0' : String(v);
       el.classList.remove('is-lit', 'is-pop', 'is-zero'); void el.offsetWidth; el.classList.add('is-pop');
@@ -854,8 +852,7 @@ export function mount(root, ctx) {
   async function echoShow() {
     G.twoP = true; setTwoP(true);
     G.phase = 'pads2';
-    const r2 = await F.padCheck(S, kit, { keys: ['w', 'a', 's', 'd'], title: 'PLAYER 2 PADS', line: 'Player 2: touch W A S D!', sound: (k) => whoosh(P2_LANE[k]) });
-    void r2;
+    await F.padCheck(S, kit, { keys: ['w', 'a', 's', 'd'], title: 'PLAYER 2 PADS', line: 'Player 2: touch W A S D!', sound: (k) => whoosh(P2_LANE[k]) });
     if (!alive) return;
     G.phase = 'card';
     await S.card({ kicker: '2 PLAYERS', title: 'Echo Show', lines: ['One player launches 4 shells.', 'The other copies them, in order, no rush!', { text: 'P1: arrows (front). P2: A S W D (back pins). Both wear an earth clip.', small: true }], keys: [{ key: 'space', label: 'GO', primary: true }] });
