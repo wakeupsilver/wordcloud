@@ -44,31 +44,39 @@ game with wide windows (4), building a program in a queue (5), sorting into cate
 The menu label for remix is **BEND**. Each game ships a small creative toy and a **BEND panel** that exposes 3 to 5 variables. This is
 GameBender's exposedVariables panel, driven by Makey keys only.
 
-- **The panel** is DOM inside `S.view`. It slides in from the right edge of the bezel: a dark slab (#222338 / #2F3043), with one
-  pill per row. Row kinds: **slider** (a 3- to 7-stop chunky track), **option** (cycles through named chips), **boolean** (an ON/OFF
-  "glitch" chip, color-coded the GameBender way: green = movement, pink = powers, red = magic, blue = rules, purple = effects) and
-  **key picker** (shows a keycap and cycles through `up down left right space click w a s d`; it never offers F or G).
-- **Keys while the panel is open:** ↑ ↓ choose the row (the chosen row glows), ← → change its value (the toy updates live behind the
-  panel, with a `blip` and the new value in a caption), and SPACE = **PLAY** (the panel slides away). The rail shows the same four jobs
-  while the panel is open: `ROW ↑`, `ROW ↓`, `LESS`, `MORE`, `PLAY`.
-- **Reopening the panel:** **hold CLICK for 1 s** (a ring fills on the rail's BEND button). In remix only, CLICK's toy job fires
-  **on release** when CLICK was held < 600 ms; a hold of ≥ 1 s opens the panel and the toy job does not fire. This is the one
-  documented exception to "act on the first press" (BEND toys are untimed, so the release delay costs nothing). Every other key still
-  acts on press. Add `click` to `meta.holds` in remix so Tap to latch works (a latched CLICK opens the panel after 1 s and the panel
-  unlatches it). A mouse can just click the rail's BEND button. While the panel is open, toy input is paused.
-- **Key-picker rows** swap on conflict: if you give DROP the ↑ key, the job that was on ↑ moves to DROP's old key. Both rail buttons
-  wobble so the swap is visible. Rail labels follow the remap live.
-- Values persist with `ctx.store.set('bend', {...})`. A **RESET** chip as the last row (← → on it = reset) restores the defaults.
-- Suggested shared helper: `play/kit/bend.js`, about 150 lines: `createBend(S, kit, { rows, onChange, store })` → `{ open(), close(), isOpen, values }`.
-  Each game below lists its rows; types: `slider(min,max,step)`, `option([...])`, `bool`, `key`.
+Build it with **`F.bendPanel(S, kit, rows, opts)`** from `play/kit/festive.js` (look and API: `docs/STYLE.md` §5). Do not write a
+second panel.
 
+- **Look:** a white card that slides in from the right (or `side: 'left'` when your action happens on the right: Chimney Drop,
+  Midnight Launch), a tilted pink `BEND IT!` kicker, one row per variable, the selected row in yellow, a footer
+  `↑↓ PICK · ←→ CHANGE · SPACE DONE`. The toy keeps running behind it.
+- **Row kinds** (the names this doc uses → festive rows):
+  `slider(min,max,step)` → `values: { min, max, step }` (stops at the ends) · `option([...])` → `values: [...]` (wraps) ·
+  `bool` → `values: [false, true]` (shows ON/OFF) · `key` → `type: 'key'` (keycaps; never F, G or the toggle key).
+  Use `format(v)` for display words (`format: (v) => v + ' BPM'`). GameBender glitch colors (green = movement, …) are only a
+  naming hint in the tables below; the panel does not color rows.
+- **Keys:** CLICK **taps** open and close it (`toggleKey: 'click'`), plus a pink `BEND` rail button on `click` so one-switch and mouse
+  players can reach it. While open: ↑ ↓ pick a row, ← → change it (live, with a tick), SPACE = DONE. So in remix, **CLICK has no toy
+  job** in any game (each BEND section below says where its old CLICK job went). Only exception: Robo-Reindeer keeps CLICK = UNDO, so
+  its panel toggles on **W** (`toggleKey: 'w'`, rail button `W BEND`), and it opens by itself when BEND starts.
+- **Gating (must):** create the panel **before** registering your own key handlers and start every gameplay handler with
+  `if (bend.busy) return;`. `busy` also covers the very press that opened or closed the panel, so SPACE = DONE never also drops a
+  gift / rings a bell. Create it with `locked: true` and set `bend.locked = false` after the pad check (so testing CLICK does not
+  open it). A card closes the panel by itself; don't open it during cards.
+- **Key-picker rows** swap on conflict by themselves (`swapKeys`, default on): give DROP the ↑ key and the key row that had ↑ takes
+  DROP's old key. Only rows of `type: 'key'` take part, so list the keys a picker may offer (`values: ['space','w','a','s','d']`) when
+  fixed jobs also use keys. Rail labels must follow the remap: in the row's `onChange`, update the rail word (or rebuild the rail).
+- **Persistence:** pass `store: ctx.store` (saved under `'bend'`). Restored values are applied **silently**, so build the toy from
+  `bend.get(id)`. **RESET**: add a last row `{ id: 'reset', label: 'RESET', values: ['—', 'RESET!'], value: '—',
+  onChange: (v) => v === 'RESET!' && bend.reset() }`.
 ### 1.2 PAD CHECK strip (on every intro)
-Before the intro card, the stage shows a strip of the game's keycaps laid out like the board (for back pins: `W ↑ A / ← SPACE → / S ↓ D`).
+Use **`F.padCheck(S, kit, { keys: meta.controls, sound: (k) => …, skip })`** (festive.js; resolves `{ tested, all }`; see the
+sampler). Before the intro card, the stage shows a strip of the game's keycaps laid out like the board (for back pins: `W ↑ A / ← SPACE → / S ↓ D`).
 Each press lights its cap, plays that pad's own sound (a bell for Jingle Jam, a tube whoosh for Midnight Launch, etc.) and shows a ✓.
 Once all of them are lit, it shouts "ALL PADS WORK!" and the intro card opens. A pad nobody has pressed for 8 s gets a soft pulse with
 the caption "Is the ↓ clip on? Touch it!". The strip moves on by itself after 15 s idle, or on SPACE once at least SPACE has been
-tested (the first SPACE press tests it, a second SPACE continues). Skip it on replays (`ctx.store.get('padsChecked')` this session)
-and in `bot()`. The strip shows **front keys only**; when a player picks `↓ 2 PLAYERS`, a second short strip checks W A S D (in P2's
+tested (the first SPACE press tests it, a second SPACE continues). Skip it on replays (`skip: ctx.store.get('padsChecked')`, set it
+when `all` is true). `bot()` presses each key once while `phase === 'pads'`, which also tests the strip. The strip shows **front keys only**; when a player picks `↓ 2 PLAYERS`, a second short strip checks W A S D (in P2's
 color) before the first round.
 
 ### 1.3 DIY controller line
@@ -133,7 +141,7 @@ foil strip for CLICK and shake it against your earth hand!"
   **board layout**: C at left, E at center front and slightly larger, G at right, D in front-center-low, F behind-center-high.
   This mirrors ← SPACE → with ↓ / ↑. Each bell has a keycap pin (`S.pin(…, { cls: 's25-key' })`) and a note-name pill.
 - Behind: a row of 5 elf choir sprites (`S.sprite({ draw })`, simple drawn elves in matching colors) and a `houseWithChimney` village.
-- Overhead: `stringLights` with 25 bulbs. Each correct note lights the next bulb in that bell's color (`setLit(i, color)`), and the
+- Overhead: `stringLights` with 25 bulbs. Each correct note lights the next bulb in that bell's color (`bulbs.setLit(i, true, BELL_COLOR[note])`), and the
   end of a song runs `chase()`.
 - A small **snow globe** on the left fills with snow as song progress goes up (progress meter).
 - Camera: `{ fov: 24, tilt: 22, target: [0, 3, 0], fit: [26, 13], sway: 0.25 }`. Pressing a bell swings it (rotation.z tween ±25°,
@@ -196,14 +204,16 @@ when the player presses that bar's first note. Bell timbre: `sfx.note(m, 0.9, 's
   brighter and its elf holds up a sign with the key glyph. (3) The choir rings just the next note, and its keycap bounces.
 
 ### BEND (remix): "Bell Lab"
-The toy: all **9 pads** in board layout `W ↑ A / ← SPACE → / S ↓ D` ring bells, with CLICK = **LOOP** (tap: record → play → overdub;
-the 2-bar loop is quantized to the beat; hold CLICK 1 s = BEND). A metronome dot blinks on the snow globe.
+The toy: all **9 pads** in board layout `W ↑ A / ← SPACE → / S ↓ D` ring bells; CLICK = BEND. A metronome dot pulses on the snow
+globe. **Looping lives in the panel:** set LOOP to REC 2 BARS or REC 4 BARS and press SPACE (DONE): a 4-beat count-in ("1, 2, 3, 4"),
+then it records your bells quantized to the beat, then plays them back forever (the row reads PLAYING). Set LOOP to OFF to stop.
+Overdub is a stretch goal.
 | Row | Kind | Values | Default |
 |---|---|---|---|
 | TEMPO | slider | 60–140 bpm, step 10 | 90 |
 | SOUND | option | HANDBELL · MUSIC BOX · BANANA (wobbly sine with slide) · ROBOT (square) | HANDBELL |
 | SCALE | option | MAJOR (C D E F G A C5 G3 A3) · PENTATONIC (C D E G A …: never a wrong note) · MINOR | MAJOR |
-| LOOP | option | OFF · 2 BARS · 4 BARS | 2 BARS |
+| LOOP | option | OFF · REC 2 BARS · REC 4 BARS (· PLAYING, set by the game) | OFF |
 | SNOW BURST | bool (red "magic" glitch) | every ring throws snow | ON |
 
 ### bot()
@@ -253,7 +263,8 @@ stars on the box edges for ↑ ↓. Hold the earth wire like a whip handle."
   Roof heights vary.
 - **Wish houses** have a lit window plus a **stocking sign** pin on the chimney showing 1–3 stockings. Sleeping houses are dark
   with a "Zzz" pin.
-- The sleigh (`sleigh` prop) with reindeer flies at y = 7 over the current street, with a contact shadow (`S.blob`) on the roofs.
+- The sleigh (`F.sleigh`, no reindeer included: build 2 reindeer with `F.toy` (≈ 10 parts: box body, box head, cone antlers, sphere
+  nose) and share the builder with Robo-Reindeer's Bolt) flies at y = 7 over the current street, with a contact shadow (`S.blob`) on the roofs.
 - **Drop ring:** a glowing ring on the roofline of the current street at the gift's **landing point** (the gift falls straight
   down in screen space for 0.55 s while the street keeps scrolling, so the ring tests the chimney's x **0.55 s from now**). It turns
   gold when that predicted chimney x is inside the catch zone. The hit is **decided at the moment of DROP** from the ring colour; the
@@ -299,21 +310,24 @@ score is shared, and wish houses split by color (cyan stockings for P1, pink for
 
 ### BEND: "Snow Night Free Flight"
 The toy: endless flight over a village, with every house as a target. Gifts can stack on roofs, and each delivered house lights its
-`stringLights` in a cycling color, so the town slowly lights up.
+windows plus the next 4 bulbs of one long `stringLights` per street (3 strings, 9 draws total; `setLit(i, true, color)` in a cycling
+color), so the town slowly lights up. CLICK = BEND (the mouse can drop with the DROP rail button). Panel `side: 'left'`.
 | Row | Kind | Values | Default |
 |---|---|---|---|
 | SPEED | slider | 1–6 | 3 |
 | CHIMNEY SIZE | option | TINY · NORMAL · HUGE | NORMAL |
 | GRAVITY | option (green glitch) | FLOATY (gifts drift with umbrellas) · NORMAL · HEAVY (gifts drop fast, bounce) | NORMAL |
 | SNOW | option | NONE · FLURRY · BLIZZARD | FLURRY |
-| DROP KEY | key picker | any Makey key | SPACE |
+| DROP KEY | key picker | SPACE · W · A · S · D (the arrows keep steering) | SPACE |
 
 ### bot()
 Each frame: if the next wish house's street ≠ the current one, press ↑ or ↓. When the gift's predicted landing (`sleighX + vx·0.55`)
 is within ±0.5 of the chimney, press SPACE (repeat `stockings` times, 500 ms apart). In Level 1, press SPACE when the DROP glow is on.
 
 ### Build risk
-- Use an object pool for houses (3 streets × 8). Scroll by moving the group, not by moving the camera.
+- Use an object pool for houses: **3 streets × 5**, built with `smoke: false` (smoke only on the 3 nearest wish houses, or none).
+  A house costs 3 draws without smoke (4 with), so 15 houses ≈ 45 + backdrop 11 + snow/sleigh/gifts ≈ 70 (budget 100; check
+  `S.stats().calls`). Scroll by moving the group, not by moving the camera.
 - The gift arc is a parametric curve, not physics.
 - Held speed keys: read `kit.keys.isDown('left')` each frame. That works with latch for free.
 
@@ -391,13 +405,14 @@ Round start: `sfx.chord([60,64,67],0.4)` + say "Go!". High-five: `sfx.drum('clap
 
 ### BEND: "Decorate Anything"
 The toy: one big tree with 16 hooks. Any ornament key adds that ornament (the board-layout basket), SPACE = **LIGHTS** (cycles
-OFF / ON / CHASE / TWINKLE), and CLICK = **SHAKE** (all ornaments drop and bounce, so you start again).
+OFF / ON / CHASE / TWINKLE), and CLICK = BEND. **SHAKE** (all ornaments drop and bounce, so you start again) is a panel row.
 | Row | Kind | Values | Default |
 |---|---|---|---|
 | HOOKS | slider | 4–16 | 8 |
 | RIVAL PIP | option | OFF · SLEEPY · NORMAL · ZIPPY | NORMAL |
 | PATTERN | option | COPY · NEXT · MEMORY · SURPRISE | COPY |
 | BOUNCY | bool (green) | ornaments bounce on (jelly squash) | OFF |
+| SHAKE TREE | option (action) | — · SHAKE! (fires on change, then back to —) | — |
 | P2 RED KEY…P2 CANE KEY | key pickers (collapsed under "P2 KEYS ▸") | | A W D S |
 
 ### bot()
@@ -405,7 +420,9 @@ Read `state().pattern` and `state().filled`, then press `keyOf(pattern[filled])`
 alternate presses for P1 and P2.
 
 ### Build risk
-- If festive's `xmasTree` exposes `setOrnament(i, type, on)`, use it. If not, place 8 small meshes at fixed hook positions.
+- Trees: `F.xmasTree(S, { ornaments: 8, bare: true })` draws no balls but `tree.ornamentAt(i)` gives the 8 hook spots. Draw the 4
+  ornament shapes yourself as **4 `S.instanced` meshes shared by both trees** (ball = sphere, star = the `F.star` shape or a cone
+  pair, bell = a merged cone + sphere via `F.mergeParts`, cane = a small `F.candyCane`-style tube), so 16 ornaments cost 4 draws.
 - 2P input: the kit keys map `w a s d` normally, so no special code. Just route by key.
 - The trees must be readable at a glance: keep ornaments big (0.5 u) and limit them to 8.
 
@@ -444,7 +461,9 @@ clip on your ankle. For the finale, everyone holds hands and the last person tap
 - 4 launch tubes on a stage at the front (`S.cyl`, each in its color, keycap pin below). A thin glowing **guide string** rises from each
   tube to a **burst ring** (a torus) at y = 9. This makes the target zone big and obvious.
 - Crowd: 8–10 simple sprites in party hats at the bottom edge that bounce on every beat and cheer.
-- Fireworks from festive `firework(color, pos)`. Camera: `{ fov: 28, tilt: 8, target: [0, 7, 0], fit: [28, 18] }` (looking up a little).
+- Fireworks: `F.firework(S, { at, colors, rocket: false, count: 40 })` at the burst ring (the game draws its own rising shell; play
+  `F.playJingle(kit.sfx, 'boom')` softly or the melody note on bloom). Tube looks via params: red peony = default; green willow =
+  `{ speed: 4, life: 2.6, gravity: 5 }`; gold crackle = `{ count: 70, speed: 8, life: 1 }`; blue ring = default with `colors` blue/white. Camera: `{ fov: 28, tilt: 8, target: [0, 7, 0], fit: [28, 18] }` (looking up a little).
 
 ### Core loop
 1. **Countdown:** the clock shows 10 … 0, one number every 1.2 s (×`timeScale`). Tap SPACE during a number: it lights gold, a
@@ -500,13 +519,13 @@ outlines, and P2 presses in order with no timing. Swap roles every round. The cr
 
 ### BEND: "Sky Painter"
 The toy: free launch from 4 tubes. Every shell you launch goes into a **16-step show strip** along the bottom, and SPACE = **PLAY SHOW**
-(replays the strip in a loop with Auld Lang Syne). Hold CLICK 1 s = BEND.
+(replays the strip in a loop with Auld Lang Syne). CLICK = BEND. Panel `side: 'left'`.
 | Row | Kind | Values | Default |
 |---|---|---|---|
 | TEMPO | slider | 60–120 bpm | 76 |
 | RING SIZE | option | BIG (±450) · HUGE (±600) · GIANT (±800) | BIG |
-| SHAPES | option | CLASSIC · HEARTS · STARS · SMILEYS | CLASSIC |
-| GRAVITY | option (green) | MOON (sparks hang) · EARTH · JUPITER (sparks drop fast) | EARTH |
+| BURST | option | CLASSIC · WILLOW · CRACKLE · GIANT (`count: 90, speed: 9`) (shaped bursts like hearts are a stretch: festive bursts are round) | CLASSIC |
+| GRAVITY | option (green) | MOON (`gravity: 0.6`) · EARTH (3.2) · JUPITER (8) | EARTH |
 | FINALE WORD | option | year · HAPPY · WOW · HELLO · MY CLASS | year |
 
 ### bot()
@@ -551,7 +570,7 @@ pad for UNDO (CLICK). Stand on the arrows to write your program, then jump on RU
 
 ### Scene
 - A 6×6 snowy **game board** (`mat2d` with a chunky grid, slightly raised tiles via `S.instanced` boxes) center stage. Trees
-  (`xmasTree` small, scale 0.35) are obstacles, and `gift` props (0.6 u) are the goals.
+  (`F.xmasTree(S, { h: 2.2, ornaments: 0, star: false, pool: false })`: 1 draw each, ≤ 12 per board) are obstacles, and `gift` props (0.6 u) are the goals.
 - **Bolt**: a toy robot reindeer from primitives: a box body, a box head, cone antlers, a sphere nose with a red emissive glow, and
   little cylinder legs. It hops one tile per step (0.5 s, a `hop` arc).
 - **Code line**: a row of chunky block tiles (3D boxes with arrow decals, or `s25-pill--big` pins) along the front edge of the
@@ -625,12 +644,14 @@ star) goes on any puzzle solved with the shortest program, shown as "Shortest pr
   key glows.
 
 ### BEND: "Build-a-Board" (a level maker for a friend)
-Two phases, toggled with SPACE: **EDIT** and **CODE**.
-- EDIT: arrows move a glowing cursor on the board. CLICK tap stamps the current brush on the tile. The brush cycles with a BEND row,
-  or by stamping the same tile again (snow → tree → gift → Bolt start → snow). SPACE = "TRY IT" (switches to CODE).
+Two phases, chosen with the panel's MODE row: **EDIT** and **CODE**. The panel toggles on **W** (rail button `W BEND`), because CLICK
+stays UNDO; it opens by itself when BEND starts.
+- EDIT: arrows move a glowing cursor on the board. SPACE stamps on the tile, cycling snow → tree → gift → Bolt start → snow. Set MODE
+  to TRY IT and close the panel to switch to CODE.
 - CODE: the normal game on your board. If solved, it's saved to `ctx.store` (keep the last 5 boards), and the card offers "PLAY A SAVED BOARD".
 | Row | Kind | Values | Default |
 |---|---|---|---|
+| MODE | option | EDIT · TRY IT | EDIT |
 | BOARD SIZE | option | 4×4 · 6×6 · 8×8 | 6×6 |
 | STEP SPEED | slider | SLOW 0.8 s · 0.5 s · ZIPPY 0.25 s | 0.5 s |
 | REPEAT | option | OFF · ×2 · ×3 · ×4 · ×5 | OFF |
@@ -761,7 +782,7 @@ what something is like. It IS a thing!"
 ### BEND: "Silly Sentence Machine"
 The toy: 4 sacks hold word kinds (← THING, ↑ ACTION, → DESCRIBE, ↓ PLACE). Each press pulls a random word from that sack into the
 sentence frame on the big envelope: **"The [DESCRIBE] [THING] likes to [ACTION] [PLACE]."** e.g. "The fuzzy reindeer likes to giggle on the roof."
-SPACE reads it aloud with the chosen voice. PLACE list: `on the roof, in a sock, at the North Pole, under the tree, on the moon, in the snow`.
+SPACE reads it aloud with the chosen voice (CLICK = BEND in remix). PLACE list: `on the roof, in a sock, at the North Pole, under the tree, on the moon, in the snow`.
 | Row | Kind | Values | Default |
 |---|---|---|---|
 | VOICE | option | ELF (pitch 1.5) · SANTA (0.6) · ROBOT (1.0, rate 0.8) · NORMAL | NORMAL |
@@ -851,7 +872,7 @@ sizes). A ★ order served with the same scoop: the customer laughs "Same as las
 
 ### BEND: "Cocoa Lab"
 The toy: free pouring into a giant mug (max set by MUG SIZE). The number sentence keeps going, and a **number line** under the counter
-lights each total. CLICK tap = drink it (empties the mug with a big slurp). Hold CLICK 1 s = BEND.
+lights each total. ↑ = DRINK (empties the mug with a big slurp; it was SERVE in play). CLICK = BEND.
 | Row | Kind | Values | Default |
 |---|---|---|---|
 | SCOOP SIZES | option | 1·2 · 2·5·10 · 3·4 · 6·7·8·9 · ALL | 2·5·10 |
@@ -875,21 +896,25 @@ press), then ↑ SERVE.
 
 ## 9. Cross-game checklist for engineers
 - `meta`: `id, title, controls, holds?, modes: ['play','remix'], pathway: 'holiday'`. Expose `window.__game = { state, level, win, bot }`.
-- Stage: `createStage25d(root, kit, { frame: FRAMES[key].frame, frameDark: FRAMES[key].dark, rail, transport: [{key:'f',label:'HINT'},{key:'g',label:'MENU'}], hud, camera })`.
+- Stage: `createStage25d(root, kit, { ...F.stageLook(key), label, rail, transport: [{key:'f',label:'HINT'},{key:'g',label:'MENU'}], hud, camera })`,
+  then `F.dressBezel(S, { kicker })` and `F.winterBackdrop(S, { frame: key })`. FRAMES keys: `xmas1 xmas2 xmas3 newyear coding english math`.
+- Melodies: the games' `[midi, beats]` arrays play through `F.playJingle(kit.sfx, NOTES.map(([m, b]) => [m, b * 60 / bpm]))`
+  (midi 0 = a rest). `F.JINGLES` holds only short stings (`bells` `twinkle` `open` `ho` `boom` `midnight` `off`), not the songs.
 - Intro: PAD CHECK strip, then intro card (DIY line, then how to play, with keys `SPACE PLAY` and, where it applies, `↓ 2 PLAYERS`).
 - Per level: level-intro card → play → `ctx.progress(i/n)` → level-done card with stars. Then `ctx.complete({ stars: min-or-avg })` once.
 - Pure logic exported, plus `selfTest()` (content validity: Robo-Reindeer BFS + every listed solution, Midnight Launch chart gaps
   ≥ 400 ms overall and ≥ 780 ms in one tube, North Pole Post unique answers, Cocoa Count factor table and ★ orders, Tree Trim pattern
   units, Jingle Jam note counts: JINGLE = 51, marks at line ends).
 - Every game: text ≥ 18 px, captions for sounds, `kit.reducedMotion` checked where drawing, no flashing > 3 Hz, windows × `timeScale`.
-- Each game's BEND rows use the shared `bend.js` panel (↑↓ row, ←→ value, SPACE play, hold CLICK 1 s to reopen).
+- Each game's BEND rows use `F.bendPanel` (↑↓ row, ←→ value, SPACE done, CLICK tap toggles; Robo: W). Gate with `bend.busy`.
+- Full per-module list: `docs/STYLE.md` "Builder checklist".
 
 ---
 
 ## Changelog (review 1)
 Full notes: `docs/REVIEW-1-design.md`.
 - **§1.1 BEND:** CLICK's toy job in remix fires on release (< 600 ms); a 1 s hold opens the panel without firing it. The one
-  documented exception to "act on first press". Toy input pauses while the panel is open.
+  documented exception to "act on first press". Toy input pauses while the panel is open. *(Superseded in review 2: CLICK taps toggle.)*
 - **§1.2 Pad check:** front keys only; W A S D get their own short check when 2P is picked. SPACE: first press tests, second continues.
 - **§1.4 / §1.5:** both 2P players must be earthed; teacher safety line (5 V USB). 2P stars = better of the two. New shared rules:
   timed judging (nearest unjudged target per lane; a stray press is a toy effect, never a miss; `slower` stretches windows and tempo)
@@ -913,3 +938,24 @@ Full notes: `docs/REVIEW-1-design.md`.
 - **Cocoa Count:** L4 makes the player set the scoop size (before, L4 was L2 again). L5 had no repeated number for the "different scoop"
   rule; the orders are now 12, 12★, 20, 20★, 18, 15 with `notSize`.
 - **§9:** the self-test list now covers the new checks.
+
+## Changelog (review 2)
+Full notes: `docs/REVIEW-2.md`. This round lines the doc up with the real `festive.js` API.
+- **§1.1** now builds on `F.bendPanel`. CLICK **taps** toggle the panel, so the hold-CLICK idea is gone and remix has no toy job on CLICK.
+  Robo-Reindeer toggles on W instead. Other new rules: gate with `bend.busy`, create the panel before your key handlers, create it
+  `locked` until the pad check is done, and use `side: 'left'` where the action is on the right. Covers key swap, `store` and the RESET row pattern.
+- **§1.2** uses the new `F.padCheck`.
+- **Old CLICK jobs moved:**
+  - Jingle LOOP → a panel row with count-in.
+  - Tree SHAKE → a panel row.
+  - Robo stamp → SPACE, plus a MODE row.
+  - Cocoa DRINK → ↑.
+  - Chimney: CLICK is BEND; the mouse drops with the DROP rail button.
+- **API names fixed:**
+  - `stringLights.setLit(i, on, color)`
+  - `F.firework(S, { at, colors, rocket:false, gravity, life, speed, count })` for tube looks and the GRAVITY row. SHAPES became BURST (round bursts only).
+  - `xmasTree({ bare: true })` + `ornamentAt` for Tree Trim, with 4 shared instanced ornament shapes.
+  - The sleigh has no reindeer: build one with `F.toy` and share it with Bolt.
+  - Robo trees: `ornaments: 0, star: false, pool: false`.
+- **Draw budget:** Chimney Drop pools 3 × 5 houses with `smoke:false` (about 70 draws). Delivered houses light shared per-street strings.
+- **§9:** `F.stageLook(key)` (the old `.dark` field never existed); songs play via `playJingle` with beats → seconds; points to the STYLE Builder checklist.

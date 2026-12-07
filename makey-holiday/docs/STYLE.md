@@ -38,7 +38,7 @@ Looked at: `tally-board`, `word-press` (the best stage25d games), `bridge-the-ga
 **From the official Makey Makey apps** (`docs/RESEARCH.md`)
 - Pads laid out like the board (`W ↑ A / ← SPACE → / S ↓ D`), one key = one job **stated on screen**, test-your-controls
   moments, instant feedback, 2 players = front vs back of the board.
-- **Remixing is a feature**: a slide-out panel of live variables and a Makey-only key picker → our BEND panel (§7).
+- **Remixing is a feature**: a slide-out panel of live variables and a Makey-only key picker → our BEND panel (§5).
 - GameBender accents: red `#FF2A36`, orange `#FF7420`, pink `#F84BF7`, blue `#0F6DEB`, green `#00AE3C`,
   purple `#9F44FB` on dark `#222338`. Ours are the brand twins; pink `#f84bf7` is borrowed as the BEND color.
 
@@ -113,7 +113,7 @@ Text ≥ 18 px everywhere. Words are DOM (pins, cards), never painted into a can
 keys and shouts; sentence case for sentences. Max ~8 words per card line, 2–3 lines per card.
 
 ### 2.5 Labels: rail, HUD, keycaps, cards
-- **Rail button** = keycap glyph (automatic) + ONE verb or noun, ≤ 7 letters: `WALK`, `LIGHTS`, `OPEN`, `RING`,
+- **Rail button** = keycap glyph (automatic) + ONE verb or noun, ≤ 7 letters (8 only when unavoidable, e.g. `DESCRIBE`): `WALK`, `LIGHTS`, `OPEN`, `RING`,
   `PLACE`, `NEXT`. Same color for keys that share a job (all four WALK arrows pink). Order on the rail = board
   order: arrows, then SPACE, then CLICK, then W A S D.
 - **HUD** = 1–3 Silkscreen counters: what you are collecting / how far (`GIFTS 1/3`, `LIGHTS ON`, `TIME 12`).
@@ -239,8 +239,29 @@ Build your own props the same way: `F.toy(S, parts)` merges parts into ONE verte
 consumed). `F.glowPoints(S, n, { size })` gives n soft glows in one draw (`set(i, x,y,z, color, k)`, `dim(i,k)`,
 `count`, `commit`). Pass `{ auto: false }` to a prop to drive its `update(dt, t)` yourself.
 
+More props options: `F.xmasTree(S, { bare: true })` draws no balls but keeps `ornamentAt(i)` hook spots (hang your own
+ornaments); `{ ornaments: 0, star: false, pool: false }` is a 1-draw tree for obstacles. `bulbs.setLit(i, true, '#ff3b4f')`
+recolors one bulb. `F.firework(S, { at, colors, count, speed, life, gravity, rocket: false })` (`rocket: false` = bloom in
+place, for games that draw their own shell).
+
+Draw calls per prop (count them before you pool 20 of something):
+
+| prop | draws | prop | draws |
+|---|---|---|---|
+| `winterBackdrop` (night, all on) | ~11 | `houseWithChimney` | 4 (3 with `smoke: false`) |
+| `xmasTree` (default) | 6 | `xmasTree` bare / plain | 4 / 1 |
+| `gift` | 3 | `giftPile` (any n) | 2 |
+| `stringLights` | 3 | `star` | 2 |
+| `snowman`, `candyCane`, `sleigh`, `F.toy` | 1 | `snowfall`, fireworks (all), each `glowPoints` | 1 |
+
 Budget: the sampler (everything at once + snow + fireworks) is ~50 draw calls (`S.stats()`); keep games ≤ 100.
-Cleanup is automatic: festive.js wraps `S.destroy()` to also free its textures and frame hooks.
+Cleanup is automatic: festive.js wraps `S.destroy()` to also free its textures, frame hooks and BEND / pad-check key handlers.
+Everything still in the scene at destroy is disposed; a mesh you `remove()` from the scene yourself is not, so hide props
+(`obj.visible = false`) instead of removing them, or dispose them yourself.
+
+**Pad check** (every game's intro, GAME-DESIGN §1.2): `const r = await F.padCheck(S, kit, { keys: meta.controls,
+sound: (k) => …, skip: ctx.store.get('padsChecked', false) })` shows the keycaps in board layout and resolves
+`{ tested, all }`. Run it while your phase is not `'play'`, before the intro card.
 
 ---
 
@@ -255,20 +276,34 @@ with ink outline and the ← → keycaps showing. Footer: `[↑][↓] PICK · [�
 3–6 rows, ≤ 12-letter labels. Values: words (`LOTS`), numbers, `ON/OFF`, or keycaps for a key picker. Changes
 apply live (the stage keeps running behind the panel) with a small tick sound; arrays wrap, ranges stop.
 
-**Keys**: ↑↓ pick a row, ←→ change it, SPACE (or `closeKey`) closes, `toggleKey` (CLICK is the convention)
-opens/closes. Open it from a rail button labeled `BEND` (color `#f84bf7`) so one-switch players can reach it.
+**Keys**: ↑↓ pick a row, ←→ change it, SPACE (or `closeKey`) closes, `toggleKey` **taps** open/close it (CLICK is the
+convention; so in remix CLICK has no other job). Also add a rail button `{ key: 'click', label: 'BEND', color: '#f84bf7' }` so
+one-switch and mouse players can reach it. Key-picker rows never offer F, G or the toggle key.
 
 ```js
+// 1. create the panel FIRST (before your own kit.keys.on handlers), locked until the pad check is done
 const bend = F.bendPanel(S, kit, [
   { id: 'snow',  label: 'SNOW',        values: ['none', 'light', 'lots'], value: 'lots', onChange: (v) => snow.setAmount({ none: 0, light: 0.35, lots: 1 }[v]) },
   { id: 'chase', label: 'LIGHT CHASE', values: [false, true], value: false },
-  { id: 'speed', label: 'WALK SPEED',  values: { min: 1, max: 3, step: 1 }, value: 2 },
-  { id: 'jump',  label: 'JUMP KEY',    type: 'key', value: 'space' },       // Makey keys only, no F/G
-], { toggleKey: 'click', closeKey: 'space' });
-// in every gameplay key handler, first:
-if (bend.isOpen) return;
-bend.get('speed'); bend.set('chase', true); bend.open(); bend.close();
+  { id: 'speed', label: 'WALK SPEED',  values: { min: 1, max: 3, step: 1 }, value: 2, format: (v) => ['', 'SLOW', 'OK', 'ZOOM'][v] },
+  { id: 'jump',  label: 'JUMP KEY',    type: 'key', value: 'space' },       // Makey keys only, no F/G/CLICK
+  { id: 'reset', label: 'RESET',       values: ['—', 'RESET!'], value: '—', onChange: (v) => v === 'RESET!' && bend.reset() },
+], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'right' });
+// 2. every gameplay handler starts with:
+if (bend.busy) return;        // open, or this very press opened/closed it (so SPACE = DONE never also fires your SPACE job)
+// 3. after the pad check:
+bend.locked = false;
+bend.get('speed'); bend.set('chase', true); bend.values(); bend.reset(); bend.open(); bend.close();
 ```
+
+Rules the panel keeps for you:
+- **Cards:** while `S.cardOpen` it ignores keys, `open()` does nothing, and a card that appears while it is open closes it.
+- **Key rows swap** (`swapKeys`, default on): pick ↑ for JUMP and the key row that had ↑ takes JUMP's old key. It calls both
+  rows' `onChange`, so update your rail words there.
+- **`store`** (`ctx.store`) saves every change under `'bend'`. Saved values come back **silently** at creation: build the toy from
+  `bend.get()`, not from the `value` defaults. `set()` is silent too; `reset()` calls `onChange` for the rows it changes.
+- **`side: 'left'`** puts the card on the left half when your action happens on the right (it covers ~48 % of the view).
+- **Ranges** stop at `min`/`max`; arrays wrap.
 
 A key-picker row (`type: 'key'`) is how kids swap controls: read `bend.get('jump')` inside one `kit.keys.on(F.MAKEY_KEYS, …)`
 handler instead of binding a fixed key. Keep play mode simple: BEND only in remix.
@@ -281,5 +316,38 @@ handler instead of binding a fixed key. Keep play mode simple: BEND only in remi
 - [ ] every key's job pinned on its object in level 1; level 1 unfailable; ≤ 6 inputs, front pads only for solo
 - [ ] each press: motion + sound within 100 ms; success = burst + jingle; finale = fireworks (night) or burst (day)
 - [ ] text ≥ 18 px, DOM only; nothing flashes > 3 Hz; `S.reducedMotion` respected; `S.stats().calls` ≤ 100
-- [ ] remix: BEND panel via CLICK + `BEND` rail button
+- [ ] remix: BEND panel via CLICK + `BEND` rail button, gated with `bend.busy`
 - [ ] `node tools/test-game.cjs <id>` passes and the shots look cozy
+
+---
+
+## 7. Builder checklist (every game module)
+
+What every `play/games/<id>.js` must do. It's the contract in `play/README.md` plus this pack's rules; the reference is
+`play/games/festive-sampler.js`.
+
+1. **meta**: `export const meta = { id, title, pathway: 'holiday', controls: [...front keys, ≤ 6], holds?: [...], modes: ['play', 'remix'] }`.
+   Add `w a s d` to `controls` only where 2P / BEND uses them. Never `f`/`g`.
+2. **holds**: every key the game *holds* is declared (`meta.holds` or rail `hold: true`) so Tap to latch works. Read
+   `kit.keys.isDown(k)` per frame; never require a hold longer than the design says, and never stretch a required hold by `timeScale`.
+3. **stage**: `createStage25d(root, kit, { ...F.stageLook(key), label, rail, transport: [F HINT, G MENU], hud, camera })`, then
+   `F.dressBezel`, `F.winterBackdrop` (or your own diorama in the palette). `S.stats().calls` ≤ 100 at the busiest moment.
+4. **intro**: `F.padCheck` (skip on replay, see §4) → intro card (DIY line first) → level 1, which is guided and cannot be failed.
+5. **input**: only `kit.keys`. One `phase` variable; every handler starts with `if (!alive || phase !== 'play' || S.cardOpen) return;`
+   and, in remix, `if (bend.busy) return;`. Act on the first press (no auto-repeat), no window under ~400 ms × `timeScale`.
+6. **BEND (remix)**: `F.bendPanel` created before your handlers, `locked` until the pad check is over, CLICK toggle (+ `BEND` rail
+   button), `store: ctx.store`, toy rebuilt from `bend.get()`.
+7. **progress / complete**: `ctx.progress(i / n, note)` at each level end; `ctx.complete({ stars, score })` **exactly once** (guard
+   with a `completed` flag; `win()` uses the same path). 2P: the better player's stars.
+8. **hooks**: `window.__game = { state(), level, win(), bot() }`. `state()` returns plain JSON including `phase`. `bot()` plays only by
+   pressing keys (`kit.keys.press`), handles the pad check, cards (`S.cardOpen` → SPACE) and every level, and returns when complete.
+9. **captions**: every sound that carries meaning has a caption (`kit.sfx.say` captions itself; otherwise `kit.hud.caption`) or a
+   visible cue. Speech is optional: the screen must carry the content when `say` is silent.
+10. **motion**: read `S.reducedMotion` / `kit.reducedMotion` **live** where you animate; nothing flashes > 3 Hz; no screen-wide flash.
+11. **text**: words are DOM (pins, cards, pills), ≥ 18 px, labels ≤ 7 letters (§2.5).
+12. **timers**: `kit.after` / `kit.tween` / `S.onFrame` (game time, they pause). No `setTimeout`/`setInterval`, no `localStorage`, no
+    `window.parent`; persist with `ctx.store`.
+13. **destroy**: `return { destroy() { alive = false; offs.forEach((f) => f()); S.destroy(); if (window.__game === hooks) delete window.__game; }, pause() {}, resume() {} }`.
+    Every async chain checks `alive` (or a `runId`) after each `await`.
+14. **self-test**: pure logic exported (content tables, solvers, chart builders) with a `selfTest()` that Node can run.
+15. **test**: `node tools/test-game.cjs <id>` **and** `--mode remix` pass; look at the shots.

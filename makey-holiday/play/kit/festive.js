@@ -402,7 +402,8 @@ export function winterBackdrop(S, o = {}) {
 
 /**
  * A Christmas tree in a red pot: one merged mesh + instanced ornaments + one glow draw + a star.
- * opts { at, h=7, ornaments=12, colors=ORNAMENTS, lit=true, star=true, pot, parent, twinkle=true }
+ * opts { at, h=7, ornaments=12, colors=ORNAMENTS, lit=true, star=true, pool=true, pot, parent, twinkle=true,
+ *        bare=false (true: no ornament balls are drawn, but ornamentAt(i) still gives the n hook spots for your own ornaments) }
  * → { obj, count, setLit(i,on), setAllLit(on), isLit(i), litCount(), ornamentAt(i) → Vector3, top → Vector3, star, update }
  */
 export function xmasTree(S, o = {}) {
@@ -441,15 +442,17 @@ export function xmasTree(S, o = {}) {
       spots.push(new T.Vector3(Math.sin(a) * rr * s, (y0 + th * f) * s, Math.cos(a) * rr * s));
     }
   });
-  const orn = n ? S.instanced(S.geo.sphere(1, 10), S.mat('#ffffff'), n, { parent: g, colors: true }) : null;
-  const glow = n ? glowPoints(S, n, { size: 1.5 * s, parent: g }) : null;
+  const drawn = n && !o.bare;
+  const orn = drawn ? S.instanced(S.geo.sphere(1, 10), S.mat('#ffffff'), n, { parent: g, colors: true }) : null;
+  const glow = drawn ? glowPoints(S, n, { size: 1.5 * s, parent: g }) : null;
   const lit = new Array(n).fill(o.lit !== false);
   const paint = (i) => {
+    if (!drawn) return;
     const c = cols[i % cols.length], p = spots[i];
     orn.set(i, p.x, p.y, p.z, 0.24 * s, 0.24 * s, 0.24 * s, 0, lit[i] ? c : darker(S, c, 0.55));
     glow.set(i, p.x, p.y, p.z, c, lit[i] ? 0.9 : 0);
   };
-  if (n) { for (let i = 0; i < n; i++) paint(i); orn.count(n); glow.count(n); orn.commit(); glow.commit(); }
+  if (drawn) { for (let i = 0; i < n; i++) paint(i); orn.count(n); glow.count(n); orn.commit(); glow.commit(); }
   // a warm pool of light on the snow under the tree while it is lit
   let pool = null;
   if (o.pool !== false) {
@@ -466,18 +469,18 @@ export function xmasTree(S, o = {}) {
   const st = o.star === false ? null : star(S, { at: [0, topY + 0.5 * s, 0], size: 0.75 * s, parent: g, lit: o.lit !== false });
   if (pool) pool.visible = o.lit !== false;
   function update(dt, t) {
-    if (!n || S.reducedMotion || o.twinkle === false) return;
+    if (!drawn || S.reducedMotion || o.twinkle === false) return;
     for (let i = 0; i < n; i++) if (lit[i]) glow.dim(i, 0.72 + 0.28 * Math.sin(t * 2.1 + i * 1.7));   // 0.33 Hz swell
     glow.obj.geometry.attributes.color.needsUpdate = true;
   }
   autoRun(S, o, update);
   const api = {
     obj: g, count: n, star: st, update,
-    setLit(i, on = true) { if (i < 0 || i >= n || lit[i] === !!on) return api; lit[i] = !!on; paint(i); orn.commit(); glow.commit(); return api; },
-    setAllLit(on = true) { for (let i = 0; i < n; i++) { lit[i] = !!on; paint(i); } if (n) { orn.commit(); glow.commit(); } if (st) st.setLit(on); if (pool) pool.visible = !!on; return api; },
+    setLit(i, on = true) { if (i < 0 || i >= n || lit[i] === !!on) return api; lit[i] = !!on; paint(i); if (drawn) { orn.commit(); glow.commit(); } return api; },
+    setAllLit(on = true) { for (let i = 0; i < n; i++) { lit[i] = !!on; paint(i); } if (drawn) { orn.commit(); glow.commit(); } if (st) st.setLit(on); if (pool) pool.visible = !!on; return api; },
     isLit: (i) => !!lit[i],
     litCount: () => lit.filter(Boolean).length,
-    ornamentAt(i, out = new T.Vector3()) { return g.localToWorld(out.copy(spots[i] || spots[0])); },
+    ornamentAt(i, out = new T.Vector3()) { return g.localToWorld(out.copy(spots[i] || spots[0] || new T.Vector3(0, h * 0.5, 0))); },
     get top() { return g.localToWorld(new T.Vector3(0, topY + 0.6 * s, 0)); },
   };
   return api;
@@ -646,7 +649,8 @@ export function candyCane(S, o = {}) {
 /**
  * A string of bulbs hung (with sag) through points. 3 draws: wire, bulbs, glows.
  * opts { points:[[x,y,z],…], count (bulbs, default ~1 per 1.2 units), colors=BULBS, sag=0.6, lit=true, size=1.3, parent }
- * → { obj, count, setLit(i,on), setAll(on), isLit(i), chase(t,{speed=1.5,every=3}), bulbAt(i) }
+ * → { obj, count, setLit(i,on,color?), setAll(on), isLit(i), chase(t,{speed=1.5,every=3}), bulbAt(i) }
+ *   setLit(i, true, '#ff3b4f') also recolors that bulb (kept until you pass another color).
  *   chase(): call each frame; at most 1.5 steps/s (each bulb blinks ≤ 0.5 Hz). Less motion → steady, all on.
  */
 export function stringLights(S, o = {}) {
@@ -668,10 +672,10 @@ export function stringLights(S, o = {}) {
   const cols = o.colors || BULBS;
   const bulbs = S.instanced(S.geo.sphere(1, 8), S.mat('#ffffff', { basic: true }), n, { parent: g, colors: true });
   const glow = glowPoints(S, n, { size: o.size || 1.3, parent: g });
-  const at = [], lit = new Array(n).fill(o.lit !== false);
+  const at = [], lit = new Array(n).fill(o.lit !== false), tint = [];
   for (let i = 0; i < n; i++) { const p = curve.getPointAt(n === 1 ? 0.5 : (i + 0.5) / n); p.y -= 0.16; at.push(p); }
   const paint = (i, on) => {
-    const c = cols[i % cols.length], p = at[i];
+    const c = tint[i] || cols[i % cols.length], p = at[i];
     bulbs.set(i, p.x, p.y, p.z, 0.13, 0.2, 0.13, 0, on ? c : darker(S, c, 0.35));
     glow.set(i, p.x, p.y, p.z, c, on ? 1 : 0);
   };
@@ -680,10 +684,10 @@ export function stringLights(S, o = {}) {
   let lastStep = -1;
   const api = {
     obj: g, count: n,
-    setLit(i, on = true) { if (i >= 0 && i < n) { lit[i] = !!on; paint(i, lit[i]); bulbs.commit(); glow.commit(); } return api; },
+    setLit(i, on = true, color) { if (i >= 0 && i < n) { if (color) tint[i] = color; lit[i] = !!on; paint(i, lit[i]); bulbs.commit(); glow.commit(); } return api; },
     setAll(on = true) { for (let i = 0; i < n; i++) { lit[i] = !!on; paint(i, lit[i]); } bulbs.commit(); glow.commit(); lastStep = -1; return api; },
     isLit: (i) => !!lit[i],
-    /** A gentle chase pattern. Does nothing to bulbs you switched off with setLit unless `force`. */
+    /** A gentle chase pattern over the bulbs that are lit (bulbs you switched off with setLit stay off). */
     chase(t, { speed = 1.5, every = 3 } = {}) {
       if (S.reducedMotion) { if (lastStep !== -2) { for (let i = 0; i < n; i++) if (lit[i]) paint(i, true); bulbs.commit(); glow.commit(); lastStep = -2; } return api; }
       const step = Math.floor(t * Math.min(1.5, speed));
@@ -827,7 +831,7 @@ function fwSystem(S) {
       // even directions on a sphere (fibonacci), flattened a touch toward the camera
       const k = (i + 0.5) / n, phi = Math.acos(1 - 2 * k), th = Math.PI * (1 + Math.sqrt(5)) * i;
       const v = sp * (0.85 + Math.random() * 0.3);
-      parts.push({ x, y, z, vx: Math.sin(phi) * Math.cos(th) * v, vy: Math.cos(phi) * v, vz: Math.sin(phi) * Math.sin(th) * v * 0.5, life: 0, max: (o.life || 1.6) * (0.8 + Math.random() * 0.4), col: cols[i % cols.length], g: rm ? 0.4 : 3.2 });
+      parts.push({ x, y, z, vx: Math.sin(phi) * Math.cos(th) * v, vy: Math.cos(phi) * v, vz: Math.sin(phi) * Math.sin(th) * v * 0.5, life: 0, max: (o.life || 1.6) * (0.8 + Math.random() * 0.4), col: cols[i % cols.length], g: rm ? 0.4 : (o.gravity == null ? 3.2 : o.gravity) });
     }
   };
   const off = S.onFrame((dt) => {
@@ -865,7 +869,9 @@ function fwSystem(S) {
 
 /**
  * One firework: a rocket climbs from below `at` and blooms there (less motion: no rocket, a slow soft bloom).
- * opts { at=[0,12,-12], from (default 9 below at), color, colors, count=54, speed=6.5, rise=0.8 s }
+ * opts { at=[0,12,-12], from (default 9 below at), color, colors, count=54, speed=6.5, life=1.6 s, gravity=3.2, rise=0.8 s,
+ *        rocket=true (false: bloom in place, e.g. when your game draws its own rising shell) }
+ *   Looks: willow = { speed: 4, life: 2.6, gravity: 5 }; crackle = { count: 90, speed: 8, life: 1 }; moon = { gravity: 0.6 }.
  * → Promise that resolves at the bloom (play a sound then: playJingle(kit.sfx, 'boom')). Don't launch more than
  * two a second; a finale is 4–6 spread over ~2 s.
  */
@@ -901,6 +907,19 @@ const CSS = `
   background:#fff;color:${INK};border:5px solid ${INK};border-radius:22px;box-shadow:7px 7px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;
   transform:translateX(calc(100% + 40px));transition:transform .3s cubic-bezier(.3,1.35,.6,1);pointer-events:none}
 .fx-bend.is-open{transform:none}
+.fx-bend--left{right:auto;left:16px;transform:translateX(calc(-100% - 40px))}
+.fx-pads{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:30px 22px 14px;background:#fff;color:${INK};
+  border:5px solid ${INK};border-radius:22px;box-shadow:7px 7px 0 ${INK};text-align:center;font-family:'Lexend','Segoe UI',sans-serif;pointer-events:none}
+.fx-pads__kick{position:absolute;top:-20px;left:18px;padding:5px 16px 6px;background:#8ec640;color:${INK};border:4px solid ${INK};border-radius:10px;
+  transform:rotate(-3deg);box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px}
+.fx-pads__grid{display:grid;grid-template-columns:repeat(3,auto);gap:8px;justify-content:center;margin:4px 0 10px}
+.fx-pads__cap.s25-key{min-width:64px;height:52px;font-size:18px;opacity:.45}
+.fx-pads__cap.is-on{opacity:1;background:#8ec640}
+.fx-pads__cap.is-on::after{content:' ✓'}
+.fx-pads__cap.is-nudge{opacity:1;outline:4px solid #ffcf33;outline-offset:3px;animation:fx-nudge 1.4s ease-in-out infinite}
+.s25[data-motion=reduced] .fx-pads__cap.is-nudge{animation:none}
+@keyframes fx-nudge{50%{transform:scale(1.12)}}
+.fx-pads__line{font-size:20px;font-weight:600}
 .s25[data-motion=reduced] .fx-bend{transition:none}
 .fx-bend__kick{position:absolute;top:-20px;left:18px;padding:5px 16px 6px;background:${HOLIDAY.bend};color:#fff;border:4px solid ${INK};border-radius:10px;
   transform:rotate(-3deg);box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px;text-shadow:2px 2px 0 ${INK}}
@@ -946,15 +965,23 @@ export function dressBezel(S, o = {}) {
  * A slide-out remix panel of live variables, driven only by Makey keys (↑↓ pick a row, ←→ change it,
  * closeKey closes). Rows: { id, label, values:[…] | { min, max, step }, value, onChange(v, row), format(v)?, type:'key'? }
  * A row with type:'key' picks from MAKEY_KEYS and shows keycaps. Arrays wrap around; ranges stop at the ends.
- * opts { title='BEND IT!', toggleKey (opens/closes, e.g. 'click'), closeKey='space', onOpen, onClose, onChange(id, v) }
- * → { el, open(), close(), toggle(), isOpen, get(id), set(id, v), select(i), destroy() }
- * While it is open your game must ignore arrows/closeKey: `if (bend.isOpen) return;` first in each handler.
+ * opts { title='BEND IT!', toggleKey (opens/closes, e.g. 'click'), closeKey='space', onOpen, onClose, onChange(id, v),
+ *        store (ctx.store: values persist under storeKey='bend'), swapKeys=true (two key rows never share a key),
+ *        side='right'|'left' (put it where your action is NOT), locked=false (bend.locked = true/false: e.g. locked during
+ *        the pad check so CLICK can be tested without opening the panel) }
+ * If a stage card opens while the panel is open, the panel closes itself; open() does nothing while a card is up.
+ * → { el, open(), close(), toggle(), isOpen, busy, get(id), set(id, v), values(), reset(), select(i), destroy() }
+ * GATING: create the panel BEFORE you register your own key handlers, then start every gameplay handler with
+ * `if (bend.busy) return;`. busy = open, or the panel just used this very key press (so the SPACE that closes the
+ * panel, or the CLICK that opens it, never also reaches the game). Key rows never offer F, G or the toggleKey.
+ * set() is silent (no onChange); reset() restores the defaults and calls onChange for rows that changed.
+ * Saved values (opts.store) are restored SILENTLY at creation: build your scene from bend.get(id) / bend.values().
  */
 export function bendPanel(S, kit, rows, o = {}) {
   ensureCss(S);
   const doc = S.view.ownerDocument;
   const el = doc.createElement('aside');
-  el.className = 'fx-bend';
+  el.className = 'fx-bend' + (o.side === 'left' ? ' fx-bend--left' : '');
   el.setAttribute('aria-label', 'Bend panel: change the game');
   el.setAttribute('aria-hidden', 'true');
   el.setAttribute('data-keys-ignore', '');
@@ -968,7 +995,8 @@ export function bendPanel(S, kit, rows, o = {}) {
   S.view.appendChild(el);
   const R = rows.map((row) => {
     const r = { ...row };
-    if (r.type === 'key' && !r.values) r.values = MAKEY_KEYS.slice();
+    if (r.type === 'key' && !r.values) r.values = MAKEY_KEYS.filter((k) => k !== o.toggleKey);
+    r.def = r.value;
     const line = doc.createElement('div'); line.className = 'fx-bend__row';
     const lab = doc.createElement('span'); lab.className = 'fx-bend__label'; lab.textContent = r.label || r.id;
     const la = doc.createElement('span'); la.className = 's25-key fx-bend__arrow'; la.textContent = '←';
@@ -986,8 +1014,14 @@ export function bendPanel(S, kit, rows, o = {}) {
     else if (typeof v === 'boolean') r.valEl.textContent = v ? 'ON' : 'OFF';
     else r.valEl.textContent = String(v).toUpperCase();
   };
+  // restore saved values (only ones that are still legal for the row)
+  const storeKey = o.storeKey || 'bend';
+  const legal = (r, v) => (Array.isArray(r.values) ? r.values.includes(v) : r.values ? typeof v === 'number' && v >= (r.values.min ?? 0) && v <= (r.values.max ?? 10) : v !== undefined);
+  if (o.store) { let saved = null; try { saved = o.store.get(storeKey, null); } catch (_) { /* no store */ } if (saved && typeof saved === 'object') for (const r of R) if (legal(r, saved[r.id])) r.value = saved[r.id]; }
+  const save = () => { if (o.store) try { o.store.set(storeKey, Object.fromEntries(R.map((r) => [r.id, r.value]))); } catch (_) { /* no store */ } };
   R.forEach(show);
-  let sel = 0, isOpen = false, openedAt = -1;
+  let sel = 0, isOpen = false, openedAt = -1, usedAt = -1e9, locked = !!o.locked;
+  const stamp = () => { usedAt = (S.view.ownerDocument.defaultView || globalThis).performance.now(); };
   const paintSel = () => R.forEach((r, i) => r.el.classList.toggle('is-sel', i === sel));
   paintSel();
   const change = (dir) => {
@@ -996,7 +1030,13 @@ export function bendPanel(S, kit, rows, o = {}) {
     if (Array.isArray(r.values)) { const i = Math.max(0, r.values.indexOf(v)); v = r.values[(i + dir + r.values.length) % r.values.length]; }
     else if (r.values) { const { min = 0, max = 10, step = 1 } = r.values; v = Math.max(min, Math.min(max, Math.round(((Number(v) || 0) + dir * step) / step) * step)); v = Number(v.toFixed(4)); }
     if (v === r.value) { try { kit.sfx.tick(); } catch (_) { /* muted */ } return; }
+    const old = r.value;
     r.value = v; show(r);
+    if (r.type === 'key' && o.swapKeys !== false) {          // the row that had this key takes our old one
+      const other = R.find((x) => x !== r && x.type === 'key' && x.value === v);
+      if (other) { other.value = old; show(other); if (other.onChange) other.onChange(old, other); if (o.onChange) o.onChange(other.id, old); }
+    }
+    save();
     r.valEl.classList.remove('is-bump'); void r.valEl.offsetWidth; r.valEl.classList.add('is-bump');
     try { kit.sfx.note(67 + dir * 5, 0.08, 'triangle', 0.12); } catch (_) { /* muted */ }
     if (r.onChange) r.onChange(v, r);
@@ -1006,25 +1046,90 @@ export function bendPanel(S, kit, rows, o = {}) {
   const api = {
     el,
     get isOpen() { return isOpen; },
-    open() { if (isOpen) return api; isOpen = true; openedAt = now(); el.classList.add('is-open'); el.setAttribute('aria-hidden', 'false'); try { kit.sfx.sweep(400, 900, 0.18, 'triangle', 0.08); } catch (_) { /* muted */ } if (o.onOpen) o.onOpen(); return api; },
+    get busy() { return isOpen || (S.view.ownerDocument.defaultView || globalThis).performance.now() - usedAt < 60; },
+    get locked() { return locked; },
+    set locked(v) { locked = !!v; if (locked) api.close(); },
+    open() { if (isOpen || S.cardOpen || locked) return api; isOpen = true; openedAt = now(); el.classList.add('is-open'); el.setAttribute('aria-hidden', 'false'); try { kit.sfx.sweep(400, 900, 0.18, 'triangle', 0.08); } catch (_) { /* muted */ } if (o.onOpen) o.onOpen(); return api; },
     close() { if (!isOpen) return api; isOpen = false; el.classList.remove('is-open'); el.setAttribute('aria-hidden', 'true'); try { kit.sfx.sweep(900, 400, 0.18, 'triangle', 0.08); } catch (_) { /* muted */ } if (o.onClose) o.onClose(); return api; },
     toggle() { return isOpen ? api.close() : api.open(); },
     select(i) { sel = Math.max(0, Math.min(R.length - 1, i)); paintSel(); return api; },
     get(id) { const r = R.find((x) => x.id === id); return r ? r.value : undefined; },
-    set(id, v) { const r = R.find((x) => x.id === id); if (r) { r.value = v; show(r); } return api; },
+    set(id, v) { const r = R.find((x) => x.id === id); if (r) { r.value = v; show(r); save(); } return api; },
+    values() { return Object.fromEntries(R.map((r) => [r.id, r.value])); },
+    reset() { for (const r of R) if (r.value !== r.def) { r.value = r.def; show(r); if (r.onChange) r.onChange(r.value, r); if (o.onChange) o.onChange(r.id, r.value); } save(); return api; },
     destroy() { for (const off of offs.splice(0)) off(); el.remove(); },
   };
-  const guard = () => isOpen && !S.cardOpen && now() - openedAt > 0.12;
+  const guard = () => isOpen && R.length && !S.cardOpen && now() - openedAt > 0.12;
   const offs = [
     kit.keys.on('up', () => { if (guard()) { api.select((sel - 1 + R.length) % R.length); try { kit.sfx.blip(); } catch (_) { /* muted */ } } }),
     kit.keys.on('down', () => { if (guard()) { api.select((sel + 1) % R.length); try { kit.sfx.blip(); } catch (_) { /* muted */ } } }),
     kit.keys.on('left', () => { if (guard()) change(-1); }),
     kit.keys.on('right', () => { if (guard()) change(1); }),
   ];
-  if (closeKey !== o.toggleKey) offs.push(kit.keys.on(closeKey, () => { if (guard()) api.close(); }));
-  if (o.toggleKey) offs.push(kit.keys.on(o.toggleKey, () => { if (S.cardOpen) return; if (!isOpen) api.open(); else if (now() - openedAt > 0.12) api.close(); }));
+  if (closeKey !== o.toggleKey) offs.push(kit.keys.on(closeKey, () => { if (guard()) { stamp(); api.close(); } }));
+  if (o.toggleKey) offs.push(kit.keys.on(o.toggleKey, () => { if (S.cardOpen || locked) return; stamp(); if (!isOpen) api.open(); else if (now() - openedAt > 0.12) api.close(); }));
+  offs.push(S.onFrame(() => { if (isOpen && S.cardOpen) api.close(); }));
   reg(S).offs.push(() => { for (const off of offs.splice(0)) off(); });
   return api;
+}
+
+/* ───────────────────────────── PAD CHECK (intro) ───────────────────────────── */
+
+const PAD_GRID = ['w', 'up', 'a', 'left', 'space', 'right', 's', 'down', 'd'];
+/**
+ * "Test your pads": the game's keycaps in board layout (W ↑ A / ← SPACE → / S ↓ D, CLICK last). Each press lights its
+ * cap and calls sound(key). Resolves when every pad was touched, or on SPACE once SPACE is lit (first press tests,
+ * second continues), or after idleS seconds with no press. A pad untouched for nudgeS gets a pulse + a caption.
+ * Run it before your intro card and before your gameplay handlers go live (phase !== 'play').
+ * opts { keys (default meta.controls), sound(key), idleS=15, nudgeS=8, title='TEST YOUR PADS', line, skip }
+ * → Promise<{ tested: [keys], all: bool }>
+ */
+export function padCheck(S, kit, o = {}) {
+  const keys = (o.keys || ['left', 'up', 'right', 'down', 'space']).filter((k) => MAKEY_KEYS.includes(k));
+  if (o.skip || !keys.length) return Promise.resolve({ tested: [], all: false });
+  ensureCss(S);
+  const doc = S.view.ownerDocument;
+  const el = doc.createElement('div'); el.className = 'fx-pads'; el.setAttribute('data-keys-ignore', '');
+  const caps = {};
+  const gridEl = doc.createElement('div'); gridEl.className = 'fx-pads__grid';
+  for (const k of PAD_GRID) {                       // always the board's 3×3; keys the game doesn't use are blank cells
+    const c = doc.createElement('span');
+    if (keys.includes(k)) { c.className = 's25-key fx-pads__cap'; c.textContent = S.keycap(k); caps[k] = c; } else c.style.visibility = 'hidden';
+    gridEl.appendChild(c);
+  }
+  if (keys.includes('click')) { const c = doc.createElement('span'); c.className = 's25-key fx-pads__cap'; c.textContent = S.keycap('click'); c.style.gridColumn = '1 / -1'; caps.click = c; gridEl.appendChild(c); }
+  el.innerHTML = `<div class="fx-pads__kick">${o.title || 'TEST YOUR PADS'}</div>`;
+  const line = doc.createElement('div'); line.className = 'fx-pads__line'; line.textContent = o.line || 'Touch every pad!';
+  el.append(gridEl, line);
+  S.view.appendChild(el);
+  const on = new Set();
+  let lastT = S.time, nudgeT = S.time, done = null;
+  const finish = (res) => { if (!done) return; const d = done; done = null; for (const off of offs.splice(0)) off(); el.remove(); d(res); };
+  const offs = [];
+  const p = new Promise((res) => { done = res; });
+  offs.push(kit.keys.on(keys, (k) => {
+    if (!done || S.cardOpen) return;
+    lastT = nudgeT = S.time;
+    if (k === 'space' && on.has('space') && on.size < keys.length) { finish({ tested: [...on], all: false }); return; }
+    on.add(k); caps[k].classList.add('is-on'); caps[k].classList.remove('is-nudge');
+    try { if (o.sound) o.sound(k); else kit.sfx.blip(); } catch (_) { /* muted */ }
+    if (on.size === keys.length) {
+      line.textContent = 'ALL PADS WORK!';
+      try { S.shout('ALL PADS WORK!'); } catch (_) { /* no shout */ }
+      kit.after(900).then(() => finish({ tested: [...on], all: true }));
+    } else if (on.has('space')) line.textContent = 'Touch SPACE again to start.';
+  }));
+  offs.push(S.onFrame(() => {
+    if (!done) return;
+    if (S.time - lastT > (o.idleS || 15)) { finish({ tested: [...on], all: false }); return; }
+    if (S.time - nudgeT > (o.nudgeS || 8)) {
+      nudgeT = S.time;
+      const k = keys.find((x) => !on.has(x));
+      if (k) { caps[k].classList.add('is-nudge'); kit.hud.caption(`Is the ${S.keycap(k)} clip on? Touch it!`); }
+    }
+  }));
+  reg(S).offs.push(() => finish({ tested: [...on], all: false }));
+  return p;
 }
 
 /* ───────────────────────────── utils ───────────────────────────── */
@@ -1038,5 +1143,5 @@ export function mulberry(seed = 1) {
 export default {
   HOLIDAY, BULBS, ORNAMENTS, SNOW_BURST, GOLD_BURST, XMAS_BURST, FRAMES, CAMERA, MAKEY_KEYS, KEY_WORD, JINGLES, stageLook, playJingle,
   snowfall, moodLight, snowyGround, winterBackdrop, xmasTree, star, gift, giftPile, snowman, candyCane, stringLights, houseWithChimney,
-  sleigh, firework, keyPin, dressBezel, bendPanel, glowPoints, mergeParts, toy, mulberry,
+  sleigh, firework, keyPin, dressBezel, bendPanel, padCheck, glowPoints, mergeParts, toy, mulberry,
 };

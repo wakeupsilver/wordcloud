@@ -80,7 +80,7 @@ export function mount(root, ctx) {
       { id: 'chase', label: 'LIGHT CHASE', values: [false, true], value: false, onChange: (v) => { G.chase = v; if (!v) { lights.setAll(G.lit); lights2.setAll(G.lit); } } },
       { id: 'boom', label: 'FIREWORK', values: ['gold', 'red', 'ice', 'mix'], value: 'mix', onChange: (v) => boom(0) },
       { id: 'walk', label: 'WALK SPEED', values: { min: 1, max: 3, step: 1 }, value: 2 },
-    ], { toggleKey: 'click', closeKey: 'space' });
+    ], { toggleKey: 'click', closeKey: 'space', locked: true });
   }
   const BOOM = { gold: F.GOLD_BURST, red: [F.HOLIDAY.berry, '#ff8a9a', '#ffffff'], ice: [F.HOLIDAY.ice, F.HOLIDAY.frost, '#ffffff'], mix: F.BULBS };
 
@@ -142,7 +142,7 @@ export function mount(root, ctx) {
   }
   function finish() { if (G.completed) return; G.completed = true; ctx.complete({ stars: 3, score: G.opened * 100 + (G.lit ? 50 : 0) }); }
 
-  const act = (fn) => (...a) => { if (!alive || G.phase !== 'play' || S.cardOpen || (bend && bend.isOpen)) return; G.presses++; fn(...a); };
+  const act = (fn) => (...a) => { if (!alive || G.phase !== 'play' || S.cardOpen || (bend && bend.busy)) return; G.presses++; fn(...a); };
   const offs = [
     keys.on('left', act(() => !G.busy && walk(-1, 0))), keys.on('right', act(() => !G.busy && walk(1, 0))),
     keys.on('up', act(() => !G.busy && walk(0, -1))), keys.on('down', act(() => !G.busy && walk(0, 1))),
@@ -165,12 +165,19 @@ export function mount(root, ctx) {
 
   let alive = true;
   async function start() {
+    // PAD CHECK (docs/GAME-DESIGN.md §1.2): once per session; each pad plays its own note
+    G.phase = 'pads';
+    const res = await F.padCheck(S, kit, { keys: meta.controls, skip: !!ctx.store.get('padsChecked', false),
+      sound: (k) => sfx.note(64 + meta.controls.indexOf(k) * 2, 0.14, 'triangle', 0.14) });
+    if (!alive) return;
+    if (res.all) ctx.store.set('padsChecked', true);
+    G.phase = 'intro';
     await S.card({ kicker: 'FESTIVE SAMPLER', title: 'Snowy Night', lines: ['Walk with the arrows and open 3 gifts.', 'SPACE switches on the lights!'],
       keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     G.phase = 'play';
     S.rail.glow('space', true);
-    if (remix && bend) kit.hud.message('CLICK opens the BEND panel');
+    if (remix && bend) { bend.locked = false; kit.hud.message('CLICK opens the BEND panel'); }
   }
 
   const hooks = {
@@ -181,6 +188,7 @@ export function mount(root, ctx) {
       const press = async (k) => { await keys.press(k, 40); await kit.after(60); while (G.busy && alive) await kit.after(30); };
       while (alive && !G.completed) {
         if (S.cardOpen) { await kit.tap('space', 300, 40); continue; }
+        if (G.phase === 'pads') { for (const k of meta.controls) { if (G.phase !== 'pads') break; await keys.press(k, 40); await kit.after(80); } await kit.after(300); continue; }
         if (G.phase !== 'play') { await kit.after(120); continue; }
         if (!G.lit) { await press('space'); continue; }
         const g = gifts.find((x) => !x.open);
