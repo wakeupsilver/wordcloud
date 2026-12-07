@@ -851,7 +851,7 @@ export function createStage25d(root, kit, opts = {}) {
   raf = win.requestAnimationFrame(loop);
 
   const S = {
-    THREE, scene, camera, renderer, view, shell, frameEl: frame,
+    THREE, scene, camera, renderer, view, shell, frameEl: frame, camTarget,   // camTarget: move it to pan the camera (an overworld follow-cam)
     get tier() { return tier; }, get reducedMotion() { return reducedMotion; },
     /** True while one-switch scanning walks the rail. */
     get scanning() { return !!(kit.scan && kit.scan.on); },

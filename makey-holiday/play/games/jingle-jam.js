@@ -159,7 +159,7 @@ export function mount(root, ctx) {
   const railFor = (b) => ({ key: b.key, label: b.back ? backLabel(b.m) : b.name + ' BELL', color: b.color });
   const backLabel = (m) => (m >= 70 ? 'HI ' : m < 60 ? 'LO ' : '') + noteName(m) + (m >= 60 && m < 70 ? ' BELL' : '');
   const rail = remix
-    ? [...['left', 'down', 'space', 'up', 'right'].map((k) => railFor(BELLS.find((b) => b.key === k))), { key: 'click', label: 'BEND', color: F.HOLIDAY.bend },
+    ? [...['left', 'down', 'space', 'up', 'right'].map((k) => railFor(BELLS.find((b) => b.key === k))), { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend },
       ...['w', 'a', 's', 'd'].map((k) => railFor(BELLS.find((b) => b.key === k)))]
     : [...FRONT.map((k) => railFor(BELLS.find((b) => b.key === k))), { key: 'click', label: 'JINGLE', color: '#c9a227' }];
 
@@ -969,12 +969,12 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     if (remix) {
-      await S.card({ kicker: 'BEND IT: BELL LAB', title: 'Bell Lab', lines: ['Make 9 pads: add W A S D on the back!', 'Every pad rings. CLICK bends the bells.', { text: 'Set LOOP to REC, press SPACE, and jam on your loop.', small: true }],
+      await S.card({ kicker: 'FREE PLAY · BELL LAB', title: 'Bell Lab', lines: ['Make 9 pads: add W A S D on the back!', 'Every pad rings. CLICK opens SETTINGS.', { text: 'Set LOOP to REC, press SPACE, and jam on your loop.', small: true }],
         keys: [{ key: 'space', label: 'JAM', primary: true }] });
       if (!alive) return;
       bend.locked = false;
       applyScale();
-      kit.hud.message('CLICK opens the BEND panel');
+      kit.hud.message('CLICK or ⚙ opens SETTINGS');
       runToy();
       return;
     }

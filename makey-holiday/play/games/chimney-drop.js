@@ -173,7 +173,7 @@ export function mount(root, ctx) {
     { key: 'up', label: 'BACK ST', color: P1C }, { key: 'down', label: 'FRONT ST', color: P1C },
     { key: 'left', label: 'WHOA', color: '#8a72e8', hold: true }, { key: 'right', label: 'ZOOM', color: '#ff8a1e', hold: true },
     { key: 'space', label: 'DROP', color: '#e0a800' },
-    remix ? { key: 'click', label: 'BEND', color: F.HOLIDAY.bend } : { key: 'click', label: 'DROP', color: '#e0a800' },
+    remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'DROP', color: '#e0a800' },
     ...(remix ? [] : [{ key: 'w', label: 'BACK ST', color: P2C }, { key: 's', label: 'FRONT ST', color: P2C }, { key: 'd', label: 'DROP', color: P2C }]),
   ];
   const G = {
@@ -622,7 +622,7 @@ export function mount(root, ctx) {
     if (!alive) return;
     if (!G.completed) {
       G.phase = 'card';
-      await S.card({ kicker: 'FREE FLIGHT', title: 'Town Lit!', stars: [3, 3], lines: [`${G.gifts} gifts down the chimneys.`, 'Keep flying, or BEND the night with CLICK!'], keys: [{ key: 'space', label: 'FLY ON', primary: true }] });
+      await S.card({ kicker: 'FREE FLIGHT', title: 'Town Lit!', stars: [3, 3], lines: [`${G.gifts} gifts down the chimneys.`, 'Keep flying, or change the night with ⚙ SETTINGS!'], keys: [{ key: 'space', label: 'FLY ON', primary: true }] });
       finish(3, G.gifts * 10);
       if (alive) G.phase = 'play';
     }
@@ -992,13 +992,13 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     if (remix) {
-      await S.card({ kicker: 'BEND · FREE FLIGHT', title: 'Snow Night', lines: ['Every house wants a gift tonight!', 'Each gift lights 4 bulbs in the town.', { text: 'CLICK opens BEND: speed, gravity, snow and more.', small: true }], keys: [{ key: 'space', label: 'FLY', primary: true }] });
+      await S.card({ kicker: 'FREE FLIGHT', title: 'Snow Night', lines: ['Every house wants a gift tonight!', 'Each gift lights 4 bulbs in the town.', { text: 'CLICK or ⚙ opens SETTINGS: speed, gravity, snow and more.', small: true }], keys: [{ key: 'space', label: 'FLY', primary: true }] });
       if (!alive) return;
       bend.locked = false;
       G.route = null; G.phase = 'play'; G.helpUntil = S.time + 12;
       S.hud.set('gifts', '0'); S.hud.set('town', '0%');
       kit.hud.caption('[sleigh bells]');
-      kit.hud.message('CLICK opens the BEND panel', 2600);
+      kit.hud.message('CLICK or ⚙ opens SETTINGS', 2600);
       return;
     }
     const pick = await S.card({ kicker: 'CHIMNEY DROP', title: "Santa's Night Run", lines: [{ text: 'Make it from: a box sleigh, foil reins on ← → and a foil gift on SPACE.', small: true }, 'Fly over the roofs. Drop each gift', 'when the ring turns GOLD!'], keys: [{ key: 'space', label: 'PLAY', primary: true }, { key: 'down', label: '2 PLAYERS' }] });
@@ -1040,7 +1040,7 @@ export function mount(root, ctx) {
     await kit.after(700);
     if (!alive) return;
     const avg = Math.round(G.levelStars.reduce((a, b) => a + b, 0) / Math.max(1, G.levelStars.length));
-    await S.card({ kicker: 'MERRY MAKEY!', title: 'All Delivered!', stars: [avg, 3], lines: ['Every house got its gifts tonight.', { text: 'Ho ho ho! Try BEND for a free flight.', small: true }], keys: [{ key: 'space', label: 'DONE', primary: true }] });
+    await S.card({ kicker: 'MERRY MAKEY!', title: 'All Delivered!', stars: [avg, 3], lines: ['Every house got its gifts tonight.', { text: 'Ho ho ho! Tap ⚙ for a free flight with your own settings.', small: true }], keys: [{ key: 'space', label: 'DONE', primary: true }] });
     finish(avg, G.deliveries * 10);
   }
   function padSound(k) {

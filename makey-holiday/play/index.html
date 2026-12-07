@@ -25,6 +25,9 @@
   .arcade-back:hover { background: #ffcf33; }
   .arcade-back:focus-visible { outline: 3px solid #ffcf33; outline-offset: 3px; }
   .arcade-back svg { width: 16px; height: 16px; }
+  .gear-btn { padding: 0 12px; cursor: pointer; }
+  .gear-btn svg { width: 20px; height: 20px; }
+  .gear-btn.is-on { background: #f84bf7; color: #fff; }
   .arcade-back--float { position: fixed; left: 10px; bottom: 10px; z-index: 30; }
   @media (max-width: 520px) { .arcade-back .arcade-back__word { display: none; } .arcade-back { padding: 0 12px; } }
 </style>
@@ -37,7 +40,7 @@ import { loadQuest } from '../shared/quests.js';
 import save from '../shared/save.js';
 
 const params = new URLSearchParams(location.search);
-// No ?game=? Read it from the hash: #jingle-jam plays, #jingle-jam-bend (or -remix) opens BEND.
+// No ?game=? Read it from the hash: #jingle-jam plays, #jingle-jam-bend (or -remix) opens free play + settings.
 const hashId = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
 const hashBend = /-(bend|remix)$/.test(hashId);
 const gameParam = params.get('game') || (/^[a-z0-9_-]+$/.test(hashId) ? hashId.replace(/-(bend|remix|play)$/, '') : '') || null;
@@ -74,9 +77,10 @@ window.__host = handle;
 {
   const back = document.createElement('a');
   back.className = 'arcade-back';
-  back.href = '../index.html';
-  back.setAttribute('aria-label', 'Back to the Frosty Bender Arcade');
-  back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8L9 2V6H14V10H9V14Z" fill="currentColor"/></svg><span class="arcade-back__word">Arcade</span>';
+  const isWorld = gameId === 'holiday-world';
+  back.href = isWorld ? '../games.html' : '../index.html?from=' + encodeURIComponent(gameId);
+  back.setAttribute('aria-label', isWorld ? 'See all the games as a list' : 'Back to Makey Holiday World');
+  back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8L9 2V6H14V10H9V14Z" fill="currentColor"/></svg><span class="arcade-back__word">' + (isWorld ? 'All games' : 'World') + '</span>';
   back.addEventListener('pointerdown', (e) => e.stopPropagation());
   back.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') return;                       // follow the link
@@ -84,8 +88,31 @@ window.__host = handle;
       e.preventDefault(); back.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ }
     }
   });
+  // Settings gear. In a game it opens free play, where the settings panel lives; there it toggles the panel,
+  // and a ▶ PLAY pill goes back to the levels.
+  const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 1.5h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9-2.7-.5v-3.4l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>';
+  const link = (cls, label, html, href) => {
+    const a = document.createElement('a');
+    a.className = 'arcade-back ' + cls; a.href = href; a.setAttribute('aria-label', label); a.title = label; a.innerHTML = html;
+    a.addEventListener('pointerdown', (e) => e.stopPropagation());
+    a.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && (e.key === ' ' || e.key.startsWith('Arrow'))) { e.preventDefault(); a.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ } } });
+    return a;
+  };
+  const withMode = (m) => { const q = new URLSearchParams(location.search); q.set('game', gameId); q.delete('level'); if (m === 'play') q.delete('mode'); else q.set('mode', m); return '?' + q.toString(); };
+  const extra = [];
+  if (gameId && !isWorld && mode === 'play') extra.push(link('gear-btn', 'Settings (free play)', GEAR, withMode('remix')));
+  if (gameId && mode === 'remix') {
+    const gear = link('gear-btn is-on', 'Settings', GEAR, '#');
+    gear.addEventListener('click', (e) => {
+      e.preventDefault();
+      const b = [...document.querySelectorAll('.s25-tool')].find((x) => /^SETTINGS/.test(x.getAttribute('aria-label') || ''));
+      if (b) b.click();
+      gear.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ }
+    });
+    extra.push(link('', 'Play the levels', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2L14 8L3 14Z" fill="currentColor"/></svg><span class="arcade-back__word">Play</span>', withMode('play')), gear);
+  }
   const btns = document.querySelector('.mmk-hud__btns');
-  if (btns) btns.prepend(back); else { back.classList.add('arcade-back--float'); document.body.appendChild(back); }
+  if (btns) { btns.prepend(back, ...extra); } else { back.classList.add('arcade-back--float'); document.body.appendChild(back); }
 }
 window.__ready = true;
 addEventListener('pagehide', () => handle.destroy());

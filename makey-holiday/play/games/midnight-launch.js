@@ -173,7 +173,7 @@ export function mount(root, ctx) {
     rail: [
       ...LANES.map((k) => ({ key: k, label: LANE_WORD[k], color: LANE_COL[k] })),
       { key: 'space', label: remix ? 'SHOW' : 'BOOM', color: '#e0a800' },
-      remix ? { key: 'click', label: 'BEND', color: F.HOLIDAY.bend } : { key: 'click', label: 'BOOM', color: '#e0a800' },
+      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'BOOM', color: '#e0a800' },
       ...(remix ? [] : ['a', 's', 'w', 'd'].map((k) => ({ key: k, label: LANE_WORD[P2_LANE[k]], color: P2COL }))),
     ],
     scanKeys: () => (G.twoP ? null : ['left', 'down', 'up', 'right', 'space', 'click']),
@@ -984,7 +984,7 @@ export function mount(root, ctx) {
     renderStrip();
     S.hud.set('count', null); S.hud.set('show', 'SKY PAINTER');
     spacePin.set(`<span class="s25-key">SPACE</span> PLAY SHOW`); spacePin.show(true);
-    tell('Launch shells! CLICK opens BEND.', 2600);
+    tell('Launch shells! CLICK opens SETTINGS.', 2600);
     if (bend) bend.locked = false;
     kit.every(2000, () => { if (alive && G.toy) ctx.store.set('skyStrip', G.toy.strip); });
   }
@@ -997,8 +997,8 @@ export function mount(root, ctx) {
     if (!alive) return;
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
-    const k = await S.card({ kicker: remix ? 'BEND: SKY PAINTER' : 'NEW YEAR', title: 'Midnight Launch',
-      lines: remix ? [DIY, 'Launch shells with ← ↓ ↑ →, then SPACE plays your show.', { text: 'CLICK opens the BEND panel: tempo, bursts, gravity!', small: true }]
+    const k = await S.card({ kicker: remix ? 'FREE PLAY · SKY PAINTER' : 'NEW YEAR', title: 'Midnight Launch',
+      lines: remix ? [DIY, 'Launch shells with ← ↓ ↑ →, then SPACE plays your show.', { text: 'CLICK or ⚙ opens SETTINGS: tempo, bursts, gravity!', small: true }]
         : [DIY, 'Count down to midnight with SPACE.', 'Then burst the shells in the rings to Auld Lang Syne!'],
       keys: remix ? [{ key: 'space', label: 'PLAY', primary: true }] : [{ key: 'space', label: 'PLAY', primary: true }, { key: 'down', label: '2 PLAYERS' }] });
     if (!alive) return;

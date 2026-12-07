@@ -278,7 +278,7 @@ export function mount(root, ctx) {
       { key: 'left', label: 'STEP', color: STEP_C }, { key: 'right', label: 'STEP', color: STEP_C },
       { key: 'space', label: 'RUN', color: '#8ec640' },
       { key: 'click', label: 'UNDO', color: '#ff5fa2' },
-      ...(remix ? [{ key: 'w', label: 'BEND', color: F.HOLIDAY.bend }] : []),
+      ...(remix ? [{ key: 'w', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []),
     ],
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
     hud: remix
@@ -1177,7 +1177,7 @@ export function mount(root, ctx) {
       G.undoStack = [];
       S.hud.set('saved', (ctx.store.get('boards', []) || []).length);
       kit.hud.level(0, 0);
-      await S.card({ kicker: 'BEND · BUILD-A-BOARD', title: 'BUILD A BOARD',
+      await S.card({ kicker: 'FREE PLAY · BUILD-A-BOARD', title: 'BUILD A BOARD',
         lines: [{ text: 'Make a puzzle for a friend, then code it yourself.', small: false }, 'Arrows move. SPACE stamps. W bends.'],
         keys: [{ key: 'space', label: 'BUILD', primary: true }] });
       if (!alive) return;

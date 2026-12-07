@@ -173,7 +173,7 @@ export function mount(root, ctx) {
       { key: 'left', label: 'LEFT', color: RAIL_COL.left }, { key: 'up', label: 'BACK', color: RAIL_COL.up },
       { key: 'right', label: 'RIGHT', color: RAIL_COL.right }, { key: 'down', label: 'FRONT', color: RAIL_COL.down },
       { key: 'space', label: 'READ IT', color: '#ff8a1e' },
-      remix ? { key: 'click', label: 'BEND', color: F.HOLIDAY.bend } : { key: 'click', label: 'READ IT', color: '#ff8a1e' },
+      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'READ IT', color: '#ff8a1e' },
     ],
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
     hud: remix ? [{ id: 'mail', label: 'SILLY', value: '0' }] : [{ id: 'mail', label: 'SORTED', value: '0/6' }, { id: 'tries', label: 'TRIES', value: '0' }],
@@ -807,7 +807,7 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     if (remix) {
-      await S.card({ kicker: 'NORTH POLE POST · BEND', title: 'Silly Sentences', lines: [
+      await S.card({ kicker: 'NORTH POLE POST · FREE PLAY', title: 'Silly Sentences', lines: [
         'Make it from: 4 paper-bag sacks with foil patches.',
         'Each sack drops a word into the letter.',
         { text: 'SPACE reads it. CLICK bends the voice!', small: true }], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
@@ -819,7 +819,7 @@ export function mount(root, ctx) {
       setPic(null);
       G.phase = 'play';
       bend.locked = false;
-      kit.hud.message('Touch the 4 sacks! CLICK opens BEND');
+      kit.hud.message('Touch the 4 sacks! CLICK opens SETTINGS');
       return;
     }
     await S.card({ kicker: 'NORTH POLE POST', title: 'Sort the Mail!', lines: [

@@ -4,7 +4,7 @@
 //   ← / A = RED ball · ↑ / W = gold STAR · → / D = blue BELL · ↓ / S = green candy CANE
 // Levels: 1 Ornament Practice (guided, cannot fail) · 2 Copy the Garland · 3 What Comes Next? · 4 Snow Memory.
 // Remix (BEND): "Decorate Anything": free trimming or a configurable race (HOOKS, RIVAL, PATTERN, BOUNCY, SHAKE TREE).
-// CLICK opens the BEND panel there; SPACE = LIGHTS (OFF / ON / CHASE / TWINKLE).
+// CLICK or ⚙ opens SETTINGS there; SPACE = LIGHTS (OFF / ON / CHASE / TWINKLE).
 
 import { createStage25d } from '../kit/stage25d.js';
 import * as F from '../kit/festive.js';
@@ -200,7 +200,7 @@ export function mount(root, ctx) {
     ...F.stageLook('xmas3'),
     label: 'Two Christmas trees side by side on the snow, a garland showing an ornament pattern between them, a gold high-five star in the middle and Pip the elf',
     rail: [...railP1, { key: 'space', label: remix ? 'LIGHTS' : 'HI-FIVE', color: '#e0a800' },
-      ...(remix ? [{ key: 'click', label: 'BEND', color: F.HOLIDAY.bend }] : []), ...railP2],
+      ...(remix ? [{ key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []), ...railP2],
     scanKeys: () => (twoP ? null : ['left', 'up', 'right', 'down', 'space', 'click']),
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
     hud: remix
@@ -1020,7 +1020,7 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     if (remix) {
       G.phase = 'intro';
-      await S.card({ kicker: 'BEND IT · TREE TRIM', title: 'Decorate Anything', lines: ['Arrows add ornaments. SPACE switches the lights.', 'CLICK opens BEND: more hooks, race Pip, bouncy!'],
+      await S.card({ kicker: 'FREE PLAY · TREE TRIM', title: 'Decorate Anything', lines: ['Arrows add ornaments. SPACE switches the lights.', 'CLICK or ⚙ opens SETTINGS: more hooks, race Pip, bouncy!'],
         keys: [{ key: 'space', label: 'PLAY', primary: true }] });
       if (!alive) return;
       bend.locked = false;

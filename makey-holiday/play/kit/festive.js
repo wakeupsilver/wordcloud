@@ -965,7 +965,7 @@ export function dressBezel(S, o = {}) {
  * A slide-out remix panel of live variables, driven only by Makey keys (↑↓ pick a row, ←→ change it,
  * closeKey closes). Rows: { id, label, values:[…] | { min, max, step }, value, onChange(v, row), format(v)?, type:'key'? }
  * A row with type:'key' picks from MAKEY_KEYS and shows keycaps. Arrays wrap around; ranges stop at the ends.
- * opts { title='BEND IT!', toggleKey (opens/closes, e.g. 'click'), closeKey='space', onOpen, onClose, onChange(id, v),
+ * opts { title='SETTINGS', toggleKey (opens/closes, e.g. 'click'), closeKey='space', onOpen, onClose, onChange(id, v),
  *        store (ctx.store: values persist under storeKey='bend'), swapKeys=true (two key rows never share a key),
  *        side='right'|'left' (put it where your action is NOT), locked=false (bend.locked = true/false: e.g. locked during
  *        the pad check so CLICK can be tested without opening the panel) }
@@ -982,10 +982,10 @@ export function bendPanel(S, kit, rows, o = {}) {
   const doc = S.view.ownerDocument;
   const el = doc.createElement('aside');
   el.className = 'fx-bend' + (o.side === 'left' ? ' fx-bend--left' : '');
-  el.setAttribute('aria-label', 'Bend panel: change the game');
+  el.setAttribute('aria-label', 'Settings: change the game');
   el.setAttribute('aria-hidden', 'true');
   el.setAttribute('data-keys-ignore', '');
-  const kick = doc.createElement('div'); kick.className = 'fx-bend__kick'; kick.textContent = o.title || 'BEND IT!';
+  const kick = doc.createElement('div'); kick.className = 'fx-bend__kick'; kick.textContent = o.title || 'SETTINGS';
   const list = doc.createElement('div'); list.className = 'fx-bend__rows';
   const foot = doc.createElement('div'); foot.className = 'fx-bend__foot';
   const closeKey = o.closeKey || 'space';

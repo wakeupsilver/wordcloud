@@ -2,7 +2,7 @@
 // A tiny showcase of play/kit/festive.js on the GameBender stage (docs/STYLE.md). Every festive prop is in one
 // winter diorama. Tally walks the snow with the ARROWS to three gifts (each pops open); SPACE switches the
 // lights (tree, ornaments, string lights, cottage windows). Open all three with the lights on → fireworks.
-// Level 1 only, cannot be failed. Remix mode: CLICK opens the BEND panel (snow, chase, fireworks color).
+// Level 1 only, cannot be failed. Remix mode: CLICK or ⚙ opens SETTINGS (snow, chase, fireworks color).
 
 import { createStage25d } from '../kit/stage25d.js';
 import * as F from '../kit/festive.js';
@@ -27,7 +27,7 @@ export function mount(root, ctx) {
       { key: 'left', label: 'WALK', color: '#ff5fa2' }, { key: 'up', label: 'WALK', color: '#ff5fa2' },
       { key: 'down', label: 'WALK', color: '#ff5fa2' }, { key: 'right', label: 'WALK', color: '#ff5fa2' },
       { key: 'space', label: 'LIGHTS', color: '#e0a800' },
-      ...(remix ? [{ key: 'click', label: 'BEND', color: F.HOLIDAY.bend }] : []),
+      ...(remix ? [{ key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []),
     ],
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
     hud: [{ id: 'gifts', label: 'GIFTS', value: '0/3' }, { id: 'lights', label: 'LIGHTS', value: 'OFF' }],
@@ -177,7 +177,7 @@ export function mount(root, ctx) {
     if (!alive) return;
     G.phase = 'play';
     S.rail.glow('space', true);
-    if (remix && bend) { bend.locked = false; kit.hud.message('CLICK opens the BEND panel'); }
+    if (remix && bend) { bend.locked = false; kit.hud.message('CLICK or ⚙ opens SETTINGS'); }
   }
 
   const hooks = {

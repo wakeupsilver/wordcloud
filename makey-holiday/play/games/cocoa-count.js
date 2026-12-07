@@ -4,7 +4,7 @@
 // alternate white / pink so groups show, a gold "order line" marks the order, a running count and a number
 // sentence (5 + 5 + 5 = 15 → 3 × 5 = 15) sit on the mug. Overshoot and the extra marshmallows pop forward and
 // wobble, foam puffs, and the café reindeer slurps the spill. ← → scoop size, ↓ SPOON OUT, ↑ / CLICK SERVE.
-// Remix ("Cocoa Lab"): free pouring with a number line; ↑ DRINKS; CLICK opens the BEND panel.
+// Remix ("Cocoa Lab"): free pouring with a number line; ↑ DRINKS; CLICK or ⚙ opens SETTINGS.
 // Pure logic + content checks: ./cocoa-count-data.js (selfTest()).
 
 import { createStage25d } from '../kit/stage25d.js';
@@ -205,7 +205,7 @@ export function mount(root, ctx) {
       { key: 'left', label: 'SMALLER', color: '#ff5fa2' }, { key: 'right', label: 'BIGGER', color: '#ff5fa2' },
       { key: 'up', label: remix ? 'DRINK' : 'SERVE', color: '#1f9e5a' }, { key: 'down', label: 'SPOON', color: '#2fa8e8' },
       { key: 'space', label: 'POUR', color: '#e0a800', hold: true },
-      remix ? { key: 'click', label: 'BEND', color: F.HOLIDAY.bend } : { key: 'click', label: 'SERVE', color: '#1f9e5a' },
+      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'SERVE', color: '#1f9e5a' },
     ],
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
     hud: remix ? [{ id: 'cups', label: 'DRINKS', value: '0' }, { id: 'scoop', label: 'SCOOP', value: '2' }]
@@ -1079,7 +1079,7 @@ export function mount(root, ctx) {
     applyTopping(bend.get('topping'));
     setFrame(bend.get('mug'));
     pinL.show(true); pinR.show(true); pinPour.show(true); pinSpoon.show(false); pinServe.show(false);
-    await S.card({ kicker: 'BEND MODE', title: 'Cocoa Lab', lines: ['Pour anything into the giant mug!', '↑ DRINKS it. CLICK bends the café.'], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
+    await S.card({ kicker: 'FREE PLAY', title: 'Cocoa Lab', lines: ['Pour anything into the giant mug!', '↑ DRINKS it. CLICK opens SETTINGS.'], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     await customerIn(3);
     if (!alive) return;
@@ -1089,7 +1089,7 @@ export function mount(root, ctx) {
     G.phase = 'play';
     bend.locked = false;
     S.rail.glow('space', true);
-    kit.hud.message('CLICK opens the BEND panel', 2200);
+    kit.hud.message('CLICK or ⚙ opens SETTINGS', 2200);
   }
 
   /* ───────────── keys (after the BEND panel) ───────────── */
