@@ -10,6 +10,13 @@
   Test hooks: window.__ready (true once mounted, or once the error card shows), window.__events (every
   host event), window.__game (set by the game). Posts {type:'mmw:play', event, …} to window.parent.
 -->
+<!-- One THREE for the whole page: the kit imports this exact URL, and three.js addons import the bare 'three'. -->
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 <link rel="stylesheet" href="../shared/base.css">
 <link rel="stylesheet" href="./host.css" data-mm-host-css>
 <style>
@@ -29,6 +36,9 @@
   .gear-btn svg { width: 20px; height: 20px; }
   .gear-btn.is-on { background: #f84bf7; color: #fff; }
   .arcade-back--float { position: fixed; left: 10px; bottom: 10px; z-index: 30; }
+  /* Makey Holiday World: the host bar is icons only (approved deviation from STYLE §2.1). */
+  .arcade-back--grid { padding: 0; width: 44px; justify-content: center; }
+  .arcade-back--grid svg { width: 22px; height: 22px; }
   @media (max-width: 520px) { .arcade-back .arcade-back__word { display: none; } .arcade-back { padding: 0 12px; } }
 </style>
 </head>
@@ -52,12 +62,12 @@ window.__events = [];
 window.__ready = false;
 const post = (msg) => { if (window.parent !== window) { try { window.parent.postMessage(msg, location.origin); } catch { /* detached */ } } };
 
-function record(e) {
+let record = function recordEvent(e) {
   window.__events.push(e);
   post({ type: 'mmw:play', ...e });
   // Standalone play still counts: a finished game marks the quest's PLAY beat (only in play mode).
   if (e.event === 'complete' && questId && mode === 'play' && !e.replay) save.recordPlay(questId, { stars: e.stars, score: e.score });
-}
+};
 
 let quest = null;
 if (questId) {
@@ -68,7 +78,24 @@ const gameId = gameParam || (quest && quest.play && quest.play.game) || '';
 if (quest) document.body.dataset.pathway = quest.pathway;
 document.title = `${(quest && quest.title) || gameId || 'Mini-game'} · Makey Makey World`;
 
-const handle = mountGame(document.getElementById('game'), { gameId, quest, mode, level, onEvent: record });
+// Makey Holiday World: the world keeps its progress (bells, hats, played worlds) in the save, and every holiday game's
+// best stars are noted there too, so the world can light that landmark's marquee when you come back.
+const HOLIDAY_GAMES = ['jingle-jam', 'midnight-launch', 'chimney-drop', 'cocoa-count', 'tree-trim-duel', 'robo-reindeer', 'north-pole-post'];
+const worldStore = save.store('holiday-world');
+const isWorldGame = gameId === 'holiday-world';
+if (HOLIDAY_GAMES.includes(gameId)) {
+  const prevRecord = record;
+  record = (e) => {
+    prevRecord(e);
+    if (e.event === 'complete' && mode === 'play') {
+      try { const best = worldStore.get('best', {}) || {}; best[gameId] = Math.max(best[gameId] || 0, e.stars || 1); worldStore.set('best', best); } catch { /* storage blocked */ }
+    }
+  };
+}
+const handle = mountGame(document.getElementById('game'), {
+  gameId, quest, mode, level, onEvent: (e) => record(e),
+  ...(isWorldGame && !quest ? { store: worldStore, menuKey: false } : {}),
+});
 await handle.ready;
 window.__host = handle;
 
@@ -80,7 +107,10 @@ window.__host = handle;
   const isWorld = gameId === 'holiday-world';
   back.href = isWorld ? '../games.html' : '../index.html?from=' + encodeURIComponent(gameId);
   back.setAttribute('aria-label', isWorld ? 'See all the games as a list' : 'Back to Makey Holiday World');
-  back.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8L9 2V6H14V10H9V14Z" fill="currentColor"/></svg><span class="arcade-back__word">' + (isWorld ? 'All games' : 'World') + '</span>';
+  back.innerHTML = isWorld
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/></svg>'
+    : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8L9 2V6H14V10H9V14Z" fill="currentColor"/></svg><span class="arcade-back__word">World</span>';
+  if (isWorld) { back.classList.add('arcade-back--grid'); back.setAttribute('aria-label', 'All games'); back.title = 'All games'; }
   back.addEventListener('pointerdown', (e) => e.stopPropagation());
   back.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') return;                       // follow the link

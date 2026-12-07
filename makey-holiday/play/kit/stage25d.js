@@ -20,6 +20,11 @@
 //     camera: { fov: 24, tilt: 26, target: [0, 4, 0], fit: [28, 14], sway: 0.35 },
 //     sky: ['#7fe3ff', '#ffe1f0'], ground: '#bff3d6',
 //     quality: 'auto' | 'low' | 'high',                 // also ?quality=low|high in the page URL
+//     // opt-in extras (an overworld with its own render pipeline; every other game leaves them out):
+//     render: (renderer, scene, camera, dt) => {},      // draw the frame yourself (e.g. an EffectComposer); S.setRender(fn) too
+//     manualCamera: true,                               // the stage never places the camera (you do it in onFrame)
+//     autoTier: false,                                  // no automatic HIGH → LOW drop on slow frames
+//     antialias: false,                                 // override the canvas MSAA choice (default: tier === 'high')
 //   });
 //
 // THE STAGE (S)
@@ -29,6 +34,8 @@
 //   S.onFrame(fn(dt, t)) → off                 every rendered frame; dt/t are GAME seconds (stop on pause,
 //                                              0 during a hit-pause, ×speed under ?speed=)
 //   S.stats() → { calls, triangles, fps, tier }   (budget: ≤ 100 draw calls, ≥ 30 fps)
+//   S.onResize(fn(w, h)) → off                 after the view is laid out (w, h in CSS px); S.size → { w, h }
+//   S.setRender(fn | null)                     opts.render, set later
 //   S.destroy()                                disposes every geometry/material/texture, the renderer, DOM
 //
 // BUILDING (all return THREE objects already added to `parent` (default: the scene))
@@ -368,7 +375,7 @@ export function createStage25d(root, kit, opts = {}) {
   }
 
   // ── three.js ──
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', alpha: false, powerPreference: tier === 'low' ? 'low-power' : 'default' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.antialias != null ? !!opts.antialias : tier === 'high', alpha: false, powerPreference: tier === 'low' ? 'low-power' : 'default' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const maxPR = () => (tier === 'low' ? 1 : 1.5);
   renderer.setPixelRatio(Math.min(win.devicePixelRatio || 1, maxPR()));
@@ -797,8 +804,11 @@ export function createStage25d(root, kit, opts = {}) {
     const [fw, fh] = camO.fit;
     camDist = Math.max((fh / 2) / t, (fw / 2) / (t * camera.aspect)) * 1.02;
     camera.updateProjectionMatrix();
-    placeCamera(0);
+    if (!opts.manualCamera) placeCamera(0);
+    for (const fn of resizeFns) { try { fn(vw, vh); } catch (err) { console.error('[stage25d] onResize', err); } }
   }
+  const resizeFns = [];
+  let renderHook = typeof opts.render === 'function' ? opts.render : null;
   const tiltR = THREE.MathUtils.degToRad(camO.tilt);
   function placeCamera(t) {
     const sway = reducedMotion ? 0 : camO.sway;
@@ -822,7 +832,7 @@ export function createStage25d(root, kit, opts = {}) {
     const realDt = lastRender ? Math.min(0.1, (now - lastRender) / 1000) : 1 / 60;
     lastRender = now;
     fpsN++; fpsT += realDt;
-    if (fpsT >= 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; if (fps < 26 && tier === 'high') { if (++slowFrames >= 3) setTier('low'); } else slowFrames = 0; }
+    if (fpsT >= 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; if (fps < 26 && tier === 'high' && opts.autoTier !== false) { if (++slowFrames >= 3) setTier('low'); } else slowFrames = 0; }
     let dt = Math.max(0, Math.min(0.1, kit.time - lastKT));
     lastKT = kit.time;
     if (hitT > 0) { hitT -= dt; dt = 0; }
@@ -832,7 +842,7 @@ export function createStage25d(root, kit, opts = {}) {
     stepParts(dt);
     stepClouds(dt);
     for (const f of followers) { f.obj.getWorldPosition(_p); f.m.position.set(_p.x, f.y, _p.z); const k = Math.max(0.3, 1 - Math.max(0, _p.y - (f.obj.userData.floor || 0)) * 0.12); f.m.scale.set(f.r * 2 * k, 1, f.r * 2 * k); }
-    placeCamera(gameT);
+    if (!opts.manualCamera) placeCamera(gameT);
     if (bumpAmt > 0.2) {
       const a = bumpAmt; bumpAmt *= Math.pow(0.0005, realDt);
       view.style.transform = `translate(${((Math.random() - 0.5) * 2 * a).toFixed(1)}px,${((Math.random() - 0.5) * 2 * a).toFixed(1)}px)`;
@@ -840,7 +850,7 @@ export function createStage25d(root, kit, opts = {}) {
     for (const p of pins) placePin(p);
     const scanning = !!(kit.scan && kit.settings && kit.settings.oneSwitch && kit.scan.on);
     if (scanning !== railScanning) { railScanning = scanning; rail.classList.toggle('is-scanning', scanning); }
-    renderer.render(scene, camera);
+    if (renderHook) renderHook(renderer, scene, camera, realDt); else renderer.render(scene, camera);
   }
   function setTier(t) {
     tier = t; shell.dataset.tier = t;
@@ -866,6 +876,11 @@ export function createStage25d(root, kit, opts = {}) {
     /** Close the open card (its promise resolves with `key`, default null). */
     closeCard(key = null) { if (cardOpen) cardOpen.close(key); },
     onFrame(fn) { fns.push(fn); return () => { const i = fns.indexOf(fn); if (i >= 0) fns.splice(i, 1); }; },
+    /** fn(w, h) after every layout (CSS px of the view). Returns off(). */
+    onResize(fn) { resizeFns.push(fn); return () => { const i = resizeFns.indexOf(fn); if (i >= 0) resizeFns.splice(i, 1); }; },
+    /** Draw frames with fn(renderer, scene, camera, realDt) instead of renderer.render (null: back to the default). */
+    setRender(fn) { renderHook = typeof fn === 'function' ? fn : null; },
+    get size() { return { w: vw, h: vh }; },
     mat, geo, box, cyl, sphere, cone, group, instanced, blob, blobs, mat2d, sprite, backdrop,
     burst, bump, hitPause, shout, pin, project, card,
     keycap: (n) => KEYCAP[n] || String(n).toUpperCase(),
@@ -896,7 +911,7 @@ export function createStage25d(root, kit, opts = {}) {
       shell.remove();
       if (kit.el) kit.el.classList.remove('s25-on');
       releaseCss(doc);
-      fns.length = 0; pins.length = 0; sprites.length = 0; parts.length = 0;
+      fns.length = 0; resizeFns.length = 0; renderHook = null; pins.length = 0; sprites.length = 0; parts.length = 0;
     },
   };
   return S;
