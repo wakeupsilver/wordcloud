@@ -282,18 +282,28 @@ export function mount(root, ctx) {
   S.scene.add(strings);
   const ringGeo = new T.TorusGeometry(RING_R, 0.16, 10, 40);
   const rings = {};
+  const fillGeo = new T.CircleGeometry(RING_R - 0.05, 40);
   for (const k of LANES) {
     const m = new T.MeshBasicMaterial({ color: LANE_COL[k], transparent: true, opacity: 0.55 });
     const mesh = new T.Mesh(ringGeo, m);
     mesh.position.set(LANE_X[k], RING_Y, TUBE_Z);
     S.scene.add(mesh);
-    rings[k] = { mesh, m, k: 0 };
+    // the "press now" fill: a disc inside the ring that brightens while a shell is in its window
+    const fm = new T.MeshBasicMaterial({ color: LANE_COL[k], transparent: true, opacity: 0, depthWrite: false });
+    const fill = new T.Mesh(fillGeo, fm);
+    fill.position.set(LANE_X[k], RING_Y, TUBE_Z - 0.12);
+    S.scene.add(fill);
+    rings[k] = { mesh, m, fill, fm, k: 0, base: 1 };
   }
   const halo = F.glowPoints(S, 4, { size: 6.5 });
   LANES.forEach((k, i) => halo.set(i, LANE_X[k], RING_Y, TUBE_Z - 0.1, LANE_COL[k], 0.12)); halo.count(4); halo.commit();
-  // shells: bright cores + a short trail
-  const cores = F.glowPoints(S, 20, { size: 1.9, renderOrder: 5 });
-  const trail = F.glowPoints(S, 100, { size: 0.75, renderOrder: 5 });
+  // shells: a solid ball in the tube's color with an ink outline (readable over lit windows), a glow and a spark trail
+  const SHELL_R = 0.46;
+  const balls = S.instanced(S.geo.sphere(1, 16), S.mat('#ffffff', { basic: true }), 16, { colors: true });
+  const ballInk = S.instanced(S.geo.sphere(1, 16), new T.MeshBasicMaterial({ color: INK, side: T.BackSide }), 16);
+  balls.mesh.renderOrder = 6; ballInk.mesh.renderOrder = 5; balls.count(0); ballInk.count(0);
+  const cores = F.glowPoints(S, 32, { size: 3.2, renderOrder: 4 });
+  const trail = F.glowPoints(S, 120, { size: 1.15, renderOrder: 5 });
 
   // crowd in party hats (sprites)
   const SKIN = ['#f3c7a5', '#d9a07a', '#a9714b', '#7a4a2e', '#f6d3b8'];
@@ -347,13 +357,15 @@ export function mount(root, ctx) {
   const tubePins = {};
   for (const k of LANES) {
     tubePins[k] = S.pin(`<span class="s25-key">${S.keycap(k)}</span><span class="s25-key ml-p2">${S.keycap(LANE_P2[k])}</span> ${LANE_WORD[k]}`,
-      V3(LANE_X[k], 0.95, TUBE_Z + 2.4), { html: true, cls: 's25-pill ml-tubepin', anchor: 'top' });
+      V3(LANE_X[k], 1.25, TUBE_Z + 1.3), { html: true, cls: 's25-pill ml-tubepin', anchor: 'center' });
   }
   const ringPins = {};
   for (const k of LANES) { ringPins[k] = S.pin(`<span class="s25-key">${S.keycap(k)}</span>`, V3(LANE_X[k], RING_Y, TUBE_Z + 0.3), { html: true, cls: 'ml-bigkey' }); ringPins[k].show(false); }
   const countPin = S.pin('', V3(TOWER.x, TOWER.clockY - 0.4, TOWER.z + 2.6), { cls: 'ml-count' }); countPin.show(false);
   const towerBanner = S.pin('HAPPY NEW YEAR!', V3(TOWER.x, 6.6, TOWER.z + 2.6), { cls: 'ml-banner' }); towerBanner.show(false);
-  const spacePin = F.keyPin(S, 'space', 'COUNT', V3(0, 3.1, TUBE_Z + 1), { anchor: 'top', cls: 's25-pill--big' }); spacePin.show(false);
+  const spacePin = F.keyPin(S, 'space', 'BOOM', V3(0, 4.4, TUBE_Z), { anchor: 'center' }); spacePin.show(false);
+  // during the countdown the COUNT key sits on the tower, right under the big digit (clear of the tubes)
+  const countKey = F.keyPin(S, 'space', 'COUNT', V3(TOWER.x, TOWER.clockY - 0.4, TOWER.z + 2.6), { anchor: 'top', offset: [0, 86], cls: 's25-pill--big' }); countKey.show(false);
   const wordPin = S.pin('', V3(0, 9.9, 0), { cls: 'ml-word' }); wordPin.show(false);
 
   /* ── BEND panel (remix): created before our key handlers ── */
@@ -369,7 +381,7 @@ export function mount(root, ctx) {
     ], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'left' });
   }
   const ringWin = () => (bend ? { BIG: 0.45, HUGE: 0.6, GIANT: 0.8 }[bend.get('ring')] : 0.45);
-  function applyRing() { const s = bend ? { BIG: 1, HUGE: 1.2, GIANT: 1.4 }[bend.get('ring')] : 1; for (const k of LANES) rings[k].mesh.scale.setScalar(s); }
+  function applyRing() { const s = bend ? { BIG: 1, HUGE: 1.2, GIANT: 1.4 }[bend.get('ring')] : 1; for (const k of LANES) { rings[k].base = s; rings[k].mesh.scale.setScalar(s); rings[k].fill.scale.setScalar(s); } }
   applyRing();
   const yearWord = () => { const d = new Date(); return String(d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)); };
 
@@ -505,7 +517,7 @@ export function mount(root, ctx) {
     songTick();
     const W = ringWin();
     const inWin = { left: 0, down: 0, up: 0, right: 0 }, bigLane = {};
-    let nc = 0, nt = 0;
+    let nc = 0, nt = 0, nb = 0;
     for (const s of G.shells) {
       if (s.gone) continue;
       const p = 1 - (s.hitT - G.t) / s.rise;
@@ -521,11 +533,16 @@ export function mount(root, ctx) {
       const pe = s.frozen ? Math.min(1, p) : p;
       const y = pe <= 1 ? TUBE_TOP + (RING_Y - TUBE_TOP) * (1 - Math.pow(1 - pe, 1.6) * 0.15 - (1 - pe) * 0.85) : RING_Y + (pe - 1) * (RING_Y - TUBE_TOP) * 0.35;
       const x = LANE_X[s.lane], c = LANE_COL[s.lane];
-      if (nc < cores.max) { cores.set(nc++, x, y, TUBE_Z + 0.2, '#ffffff', 1); }
-      if (nc < cores.max) { cores.set(nc++, x, y, TUBE_Z + 0.15, c, 0.9); }
-      for (let i = 1; i <= 5 && nt < trail.max; i++) trail.set(nt++, x + (S.reducedMotion ? 0 : Math.sin(i * 2.1 + s.hitT) * 0.08), y - i * 0.32, TUBE_Z + 0.1, i < 2 ? '#fff2c4' : c, 1 - i / 6);
+      if (nb < 16) {
+        balls.set(nb, x, y, TUBE_Z + 0.35, SHELL_R, SHELL_R, SHELL_R, 0, c);
+        ballInk.set(nb, x, y, TUBE_Z + 0.35, SHELL_R + 0.09, SHELL_R + 0.09, SHELL_R + 0.09, 0);
+        nb++;
+      }
+      if (nc < cores.max) cores.set(nc++, x, y, TUBE_Z + 0.1, c, 0.85);
+      for (let i = 1; i <= 6 && nt < trail.max; i++) trail.set(nt++, x + (S.reducedMotion ? 0 : Math.sin(i * 2.1 + s.hitT) * 0.1), y - SHELL_R - i * 0.36, TUBE_Z + 0.2, i < 3 ? '#fff2c4' : c, 1 - i / 7);
     }
     cores.count(nc); cores.commit(); trail.count(nt); trail.commit();
+    balls.count(nb); ballInk.count(nb); balls.commit(); ballInk.commit();
     const ec = G.phase === 'echoFollow' && G.echo && G.echo.seq[G.echo.step];
     if (ec) { inWin[ec] = 1; bigLane[ec] = 1; }
     G.shells = G.shells.filter((s) => !s.gone || false);
@@ -536,6 +553,10 @@ export function mount(root, ctx) {
       r.k = r.k > 1 ? Math.max(1, r.k - dt * 2) : r.k + (target - r.k) * Math.min(1, dt * 10);
       r.m.opacity = 0.45 + 0.55 * Math.min(1, r.k);
       r.m.color.set(LANE_COL[k]).lerp(WHITE, Math.min(0.6, r.k * 0.45));
+      // press-now cue: the ring grows a little and fills with its color (a steady fade, never a blink)
+      const kk = Math.min(1, r.k);
+      r.mesh.scale.setScalar(r.base * (1 + 0.14 * kk)); r.fill.scale.setScalar(r.base * (1 + 0.14 * kk));
+      r.fm.opacity = 0.5 * kk;
       halo.dim(i, 0.12 + 0.75 * Math.min(1.2, r.k));
       const want = !!bigLane[k] && (G.phase === 'guided' || G.phase === 'show' || G.phase === 'echoFollow');
       const glyph = G.phase === 'echoFollow' && G.echo && G.echo.leader === 1 ? LANE_P2[k] : k;
@@ -655,13 +676,15 @@ export function mount(root, ctx) {
     S.burst(V3(0, 2.4, TUBE_Z + 1), { count: 14, colors: F.GOLD_BURST, up: 6, speed: 2.4, size: 0.45, life: 0.7 });
     sfx.note(72 + (10 - G.countVal), 0.18, 'triangle', 0.14);
     cheer(6, 0.4);
-    if (!G.countSaid[i]) { G.countSaid[i] = true; sfx.say(G.countVal === 0 ? 'Midnight!' : SAY[G.countVal], { rate: 1.1 }); }
+    if (!G.countSaid[i]) { G.countSaid[i] = true; sayCount(G.countVal); }
   }
+  // the crowd says the number; the giant digit on the tower is its caption, so the bottom caption is cleared
+  function sayCount(v) { sfx.say(v === 0 ? 'Midnight!' : SAY[v], { rate: 1.1 }); kit.hud.caption(null); }
   async function countdown(from) {
     G.phase = 'count'; setHints('count');
     G.countN = from; G.countLit = 0; G.countHit = []; G.countSaid = [];
     S.hud.set('count', `0/${from + 1}`); S.hud.set('show', null);
-    countPin.show(true); spacePin.set(`<span class="s25-key">SPACE</span> COUNT`); spacePin.show(true);
+    countPin.show(true); countKey.show(true);
     S.rail.glow('space', true);
     for (let v = from, i = 0; v >= 0; v--, i++) {
       if (!alive) return;
@@ -673,12 +696,12 @@ export function mount(root, ctx) {
       sfx.note(v === 0 ? 48 : 84, 0.06, 'square', 0.04);
       await kit.after(1200 * 0.72);
       if (!alive) return;
-      if (!G.countSaid[i]) { G.countSaid[i] = true; sfx.say(v === 0 ? 'Midnight!' : SAY[v], { rate: 1.1 }); }
+      if (!G.countSaid[i]) { G.countSaid[i] = true; sayCount(v); }
       await kit.after(1200 * 0.28);
     }
     G.countIdx = -1;
     S.rail.glow('space', false);
-    spacePin.show(false);
+    countKey.show(false);
     setClock(60);
     countPin.inner.textContent = '12:00'; countPin.inner.classList.add('is-zero', 'is-lit');
     F.playJingle(sfx, 'midnight');
@@ -799,7 +822,9 @@ export function mount(root, ctx) {
       G.phase = 'card';
       const last = li === LEVELS.length - 1;
       await S.card({ kicker: last ? 'HAPPY NEW YEAR!' : `LEVEL ${li + 1} DONE`, title: last ? 'Midnight Magic' : 'Sky Lit!', stars: [stars, 3],
-        lines: [`You burst ${G.hits} of ${G.total} shells.`, { text: stars < 3 ? 'Watch the ring: press when the shell is inside.' : `${G.countLit} of ${G.countN + 1} numbers counted. Super show!`, small: true }],
+        lines: G.total && G.hits / G.total < 0.25
+          ? ['Watch the ring: press when the shell is inside!', { text: `You burst ${G.hits} of ${G.total} shells. Try F for slow-mo.`, small: true }]
+          : [`You burst ${G.hits} of ${G.total} shells.`, { text: stars < 3 ? 'Watch the ring: press when the shell is inside.' : `${G.countLit} of ${G.countN + 1} numbers counted. Super show!`, small: true }],
         keys: [{ key: 'space', label: last ? 'DONE' : 'NEXT', primary: true }] });
     }
     const avg = G.stars.length ? Math.round(G.stars.reduce((a, b) => a + b, 0) / G.stars.length) : 3;

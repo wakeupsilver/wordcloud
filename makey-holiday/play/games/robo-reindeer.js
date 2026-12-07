@@ -248,6 +248,17 @@ const CSS = `
 .rr-gear{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 6px;border-radius:999px;background:#ffcf33;color:${INK};border:4px solid ${INK};
   box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px;animation:rr-pop .4s ease-out}
 .rr-gear b{font-size:26px;line-height:1}
+.rr-sm .rr-code{min-width:0;gap:8px;padding:14px 10px 8px 12px;bottom:8px}
+.rr-sm .rr-chips{gap:6px;min-height:50px}
+.rr-sm .rr-slot,.rr-sm .rr-chip{width:44px;height:44px;border-radius:11px;font-size:26px}
+.rr-sm .rr-chip__n{min-width:22px;height:22px;line-height:18px;top:-11px;left:-9px}
+.rr-sm .rr-keys{gap:5px;padding-left:8px}
+.rr-sm .rr-key{font-size:18px;padding:2px 8px 2px 3px}
+.rr-sm .rr-key .s25-key{min-width:26px;height:24px;font-size:12px}
+.rr-sm .rr-loop__tag b{font-size:24px}
+.rr-sm .rr-loop.is-loop .rr-bracket{padding:9px 10px 7px 10px}
+.rr-sm .rr-say{max-width:240px;left:10px;top:20px;font-size:18px;padding:10px 14px 11px}
+.rr-sm .rr-edit{font-size:18px;max-width:380px}
 @keyframes rr-pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes rr-shake{15%{transform:translateX(-6px) rotate(-5deg)}35%{transform:translateX(6px) rotate(4deg)}55%{transform:translateX(-4px) rotate(-2deg)}75%{transform:translateX(2px)}100%{transform:none}}
 @keyframes rr-breathe{50%{transform:translateY(-3px)}}
@@ -278,6 +289,12 @@ export function mount(root, ctx) {
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
   const doc = S.view.ownerDocument;
   const rm = () => S.reducedMotion;
+  /** S.notYet with a shout that reads on the pale snow board (the kit's pink is too light here). */
+  const notYet = (k, o = {}) => {
+    const r = S.notYet(k, { ...o, shout: false });
+    if (o.shout !== false) S.shout(o.shout || 'NOT YET!', null, { color: '#9f44fb', size: 42 });
+    return r;
+  };
   const tScale = () => Math.max(1, (kit.settings && kit.settings.timeScale) || 1);
   F.dressBezel(S, { kicker: F.HOLIDAY.berry });
   const style = doc.createElement('style'); style.textContent = CSS; S.shell.appendChild(style);
@@ -405,15 +422,17 @@ export function mount(root, ctx) {
 
   // ── pins: what each key does, on the board ──
   const keyHtml = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
+  let compact = false;
   const edgeAt = {
-    up: () => world(V3(0, TOP, -(G.board.h * TS) / 2 - 1.1)),
-    down: () => world(V3(0, TOP, (G.board.h * TS) / 2 + 0.5)),
+    up: () => world(V3(compact ? (G.board.w * TS) * 0.3 : 0, TOP, -(G.board.h * TS) / 2 - 1.1)),
+    down: () => world(compact ? V3((G.board.w * TS) / 2 + 0.6, TOP, (G.board.h * TS) / 2 - 0.4) : V3(0, TOP, (G.board.h * TS) / 2 + 0.5)),
     left: () => world(V3(-(G.board.w * TS) / 2 - 0.55, TOP, 0)),
     right: () => world(V3((G.board.w * TS) / 2 + 0.55, TOP, 0)),
   };
   const edgePins = {};
   for (const d of ['up', 'down', 'left', 'right']) {
     edgePins[d] = S.pin(keyHtml(d), edgeAt[d], { html: true, cls: 's25-pill', anchor: d === 'left' ? 'right' : d === 'right' ? 'left' : d === 'up' ? 'bottom' : 'top' });
+    edgePins[d].baseAnchor = edgePins[d].o.anchor;
     edgePins[d].show(false);
   }
   const setEdgeWords = (w) => { for (const d in edgePins) edgePins[d].set(w ? `${keyHtml(d)} ${w}` : keyHtml(d)); };
@@ -559,15 +578,15 @@ export function mount(root, ctx) {
   function addBlock(d) {
     if (G.guided) {
       const need = G.sol[G.prog.length];
-      if (!need) { S.notYet(d, { right: 'space', shout: 'RUN IT!' }); say('My code is ready. Press SPACE to RUN!'); return; }
+      if (!need) { notYet(d, { right: 'space', shout: 'RUN IT!' }); say('My code is ready. Press SPACE to RUN!'); return; }
       if (d !== need) {
-        S.notYet(d, { right: need }); headPreview(need); bolt.squashV -= 3;
+        notYet(d, { right: need }); headPreview(need); bolt.squashV -= 3;
         say(`The gift is that way: try ${ARROW[need]}!`, 2600);
         return;
       }
     }
     if (G.limit && G.prog.length >= G.limit) {
-      S.notYet(d, { right: ['space', 'click'], shout: 'FULL!' });
+      notYet(d, { right: ['space', 'click'], shout: 'FULL!' });
       say(`My code line is full! RUN it, or UNDO a block.`);
       return;
     }
@@ -599,12 +618,12 @@ export function mount(root, ctx) {
 
   async function runProgram() {
     if (!G.prog.length) {
-      S.notYet('space', { right: ORDER, shout: 'ADD BLOCKS!' });
+      notYet('space', { right: ORDER, shout: 'ADD BLOCKS!' });
       say('Snap some arrow blocks in first!'); return;
     }
     if (G.guided && G.prog.length < G.sol.length) {
       const need = G.sol[G.prog.length];
-      S.notYet('space', { right: need }); say(`One more block: ${ARROW[need]}`); return;
+      notYet('space', { right: need }); say(`One more block: ${ARROW[need]}`); return;
     }
     const id = ++G.runId;
     G.phase = 'running'; G.ghost = null; G.bug = -1;
@@ -688,6 +707,7 @@ export function mount(root, ctx) {
   }
   async function bonk(bk, ms) {
     G.phase = 'returning';
+    G.bug = bk.block;
     updateRunKey();
     const n = bk.block + 1;
     const dir = G.prog[bk.block];
@@ -707,8 +727,7 @@ export function mount(root, ctx) {
     await anim(rm() ? 1 : 220, (k) => bolt.g.position.lerpVectors(lean, from, ease(k)));
     const what = bk.why === 'tree' ? 'a tree' : 'the edge of the board';
     kit.hud.caption(`[bonk] Bolt hit ${what} at block ${n}.`, 2600);
-    G.bug = bk.block;
-    const el = chipEl(bk.block);
+    const el = G.bug === bk.block && bk.block < G.prog.length ? chipEl(bk.block) : null;
     if (el) { el.classList.remove('is-run'); el.classList.add('is-bug'); }
     if (G.repeat > 1) { lapEl.textContent = `LAP ${bk.lap + 1} BONK!`; lapEl.classList.add('is-bump'); }
     S.shout('BONK!', world(bolt.g.position.clone().add(V3(0, 2.4, 0))), { color: '#ffffff', size: 44 });
@@ -735,10 +754,13 @@ export function mount(root, ctx) {
     bolt.squashV -= 4;
     say(`Hmm, ${left} gift${left > 1 ? 's' : ''} left! My footprints show where your code took me.`, 4200);
     const pins = [];
+    const leftIdx = G.board.gifts.map((gp, gi) => gi).filter((gi) => !(G.mask & (1 << gi)));
+    const dist = (gi) => Math.abs(G.board.gifts[gi][0] - G.bx) + Math.abs(G.board.gifts[gi][1] - G.by);
+    const pinned = new Set(leftIdx.length > 2 ? [leftIdx.reduce((m, gi) => (dist(gi) < dist(m) ? gi : m), leftIdx[0])] : leftIdx);   // pins never pile up
     G.board.gifts.forEach((gp, gi) => {
       if (G.mask & (1 << gi)) return;
       const g = gifts[gi];
-      pins.push(S.pin('OVER HERE!', () => world(g.obj.position.clone().add(V3(0, 1.6, 0))), { cls: 's25-pill s25-pill--ink', anchor: 'bottom' }));
+      if (pinned.has(gi)) pins.push(S.pin('OVER HERE!', () => world(g.obj.position.clone().add(V3(0, 1.6, 0))), { cls: 's25-pill s25-pill--ink', anchor: 'bottom' }));
       const y0 = TOP;
       if (!rm()) anim(1200, (k) => { g.obj.position.y = y0 + Math.abs(Math.sin(k * Math.PI * 3)) * 0.5 * (1 - k * 0.5); }).then(() => { g.obj.position.y = y0; });
     });
@@ -858,8 +880,8 @@ export function mount(root, ctx) {
     }
     if (rung >= 3) {
       const nb = nextBlock();
-      if (DIRS[nb]) { G.ghost = { i: G.prog.length, d: nb }; renderCode(); S.rail.glow(nb, true); kit.after(2500).then(() => { if (alive && !G.guided) S.rail.glow(nb, false); }); }
-      else if (nb === 'click') { S.notYet('click', { right: 'click', shout: false }); say('Something is off. UNDO a block or two first.'); }
+      if (DIRS[nb]) { G.ghost = { i: G.prog.length, d: nb }; renderCode(); S.rail.glow(nb, true); edgePins[nb].set(`${keyHtml(nb)} STEP`); kit.after(2500).then(() => { if (alive && !G.guided) S.rail.glow(nb, false); }); }
+      else if (nb === 'click') { notYet('click', { right: 'click', shout: false }); say('Something is off. UNDO a block or two first.'); }
       else { S.rail.glow('space', true); say('Your code looks ready. RUN it!'); }
     }
   }
@@ -899,7 +921,7 @@ export function mount(root, ctx) {
       const LV = LEVELS[L - 1];
       G.level = L; G.levelFailed = 0;
       kit.hud.level(L, LEVELS.length);
-      setEdgeWords(L === 1 ? 'STEP' : '');
+      setEdgeWords(L <= 2 ? 'STEP' : '');
       G.phase = 'card';
       await S.card({ kicker: `LEVEL ${L} OF ${LEVELS.length}`, title: LV.title, lines: LV.lines, keys: [{ key: 'space', label: 'GO', primary: true }] });
       if (!alive) return;
@@ -1054,7 +1076,7 @@ export function mount(root, ctx) {
   }
   function enterTry() {
     const b = cloneB(G.draft);
-    const fail = (line) => { bend.set('mode', 'EDIT'); enterEdit(); say(line, 4200); S.notYet('w', { right: 'space', shout: false }); };
+    const fail = (line) => { bend.set('mode', 'EDIT'); enterEdit(); say(line, 4200); notYet('w', { right: 'space', shout: false }); };
     if (!b.start) return fail('Stamp a BOLT start first: SPACE cycles to it.');
     if (!b.gifts.length) return fail('Stamp a GIFT for Bolt to find!');
     const repeat = bend.get('repeat'), o = runOpts();
@@ -1101,7 +1123,7 @@ export function mount(root, ctx) {
   const offs = [
     keys.on(['up', 'down', 'left', 'right'], (k) => {
       if (!gate()) return;
-      if (G.phase === 'play') addBlock(k);
+      if (G.phase === 'play' || G.phase === 'returning') addBlock(k);
       else if (G.phase === 'edit') moveCursor(k);
       else if (G.phase === 'running') sfx.tick();
     }),
@@ -1109,10 +1131,11 @@ export function mount(root, ctx) {
       if (!gate()) return;
       if (G.phase === 'play') runProgram();
       else if (G.phase === 'edit') stamp();
+      else if (G.phase === 'returning') { notYet('space', { shout: 'WAIT!' }); kit.hud.caption('Wait, Bolt is walking home! You can still fix the code.', 2200); }
     }),
     keys.on('click', () => {
       if (!gate()) return;
-      if (G.phase === 'play') undo();
+      if (G.phase === 'play' || G.phase === 'returning') undo();
       else if (G.phase === 'edit') undoStamp();
     }),
     keys.on('f', () => { if (alive && !S.cardOpen && !(bend && bend.isOpen)) onHint(); }),
@@ -1120,6 +1143,12 @@ export function mount(root, ctx) {
 
   // ── per frame: Bolt's facing, head, squash, nose glow, snow lump ──
   S.onFrame((dt, t) => {
+    const c = S.view.clientWidth < 900;
+    if (c !== compact) {
+      compact = c;
+      S.shell.classList.toggle('rr-sm', c);
+      edgePins.down.o.anchor = c ? 'left' : 'top';
+    }
     bolt.g.rotation.y = bolt.face;
     bolt.head.rotation.y += (bolt.headTo - bolt.head.rotation.y) * Math.min(1, dt * 10);
     bolt.head.rotation.x = rm() ? 0 : Math.sin(t * 1.6) * 0.04;

@@ -92,10 +92,11 @@ const PAD = { up: [0, 0.82], down: [0, -0.82], left: [-1.45, 0], right: [1.45, 0
 const PAD_OF = { S: 'up', C: 'down', R: 'left', B: 'right' };
 const NOTE = [0, 2, 4, 5, 7, 9, 11, 12];
 const CSS = `
-.ttd-tag{display:inline-flex;align-items:center;gap:8px;padding:3px 8px 4px 4px;border-radius:999px;background:#fff;color:${INK};border:3px solid ${INK};
+.ttd-tag{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px 4px;border-radius:18px;background:#fff;color:${INK};border:3px solid ${INK};
   box-shadow:3px 3px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.03em;line-height:1.1;white-space:nowrap}
 .ttd-who{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;padding:3px 10px 2px;border-radius:999px;border:3px solid ${INK}}
 .ttd-tag--p0 .ttd-who{background:${PCOL[0]}} .ttd-tag--p1 .ttd-who{background:${PCOL[1]}}
+.ttd-row{display:inline-flex;align-items:center;gap:6px}
 .ttd-wins{color:#e0a800;font-size:22px;-webkit-text-stroke:1px ${INK};letter-spacing:1px}
 .ttd-lead{font-family:'Bungee','Arial Black',sans-serif;font-size:16px;padding:2px 8px 1px;border-radius:8px;background:#ffcf33;border:2px solid ${INK};transform:rotate(-4deg)}
 .ttd-tag.is-done{background:#e9ffd6}
@@ -104,6 +105,8 @@ const CSS = `
 .ttd-capw--p0 .s25-key{background:#d2fbfb} .ttd-capw--p1 .s25-key{background:#ffd6ec}
 .s25-pill.is-want{background:#ffcf33}
 .ttd-capw.is-want .s25-key{background:#ffcf33;outline:4px solid #fff;outline-offset:1px}
+.ttd-msg{white-space:normal;max-width:min(330px,34vw);text-align:center;justify-content:center;font-size:19px;line-height:1.25;padding:5px 14px 6px}
+.ttd-msg.is-new{animation:s25-pop .3s ease-out}
 .ttd-q{font-family:'Bungee','Arial Black',sans-serif;font-size:22px;padding:2px 11px 1px}
 .ttd-hintword{font-size:19px;padding:2px 10px 3px}
 .ttd-bub{font-family:'Bungee','Arial Black',sans-serif;font-size:30px;padding:4px 16px 6px}
@@ -381,13 +384,24 @@ export function mount(root, ctx) {
     const off = side === 'left' ? [-36, 20] : side === 'right' ? [36, 20] : side === 'up' ? [40, -2] : [40, 2];
     return S.pin(`<span class="s25-key">${S.keycap(keyOf(pi, L))}</span>`, () => padWorld(pi, L), { html: true, cls: `ttd-capw ttd-capw--p${pi}`, anchor: 'center', offset: off });
   }));
-  const tagPins = [0, 1].map((pi) => S.pin('', () => V3(pi ? 10.9 : -10.9, pi ? 4.9 : 4.4, TREE_Z), { html: true, cls: `ttd-tag ttd-tag--p${pi}`, anchor: 'bottom' }));
+  const tagPins = [0, 1].map((pi) => S.pin('', () => V3(pi ? 9.0 : -9.0, pi ? 5.0 : 4.6, TREE_Z), { html: true, cls: `ttd-tag ttd-tag--p${pi}`, anchor: pi ? 'bottom-left' : 'bottom-right' }));
   const hiPin = F.keyPin(S, 'space', remix ? 'LIGHTS' : 'HI-FIVE', V3(0, 3.75, 3.4), { anchor: 'bottom' });
   const gTitle = S.pin('', V3(0, 7.75, GZ), { cls: 's25-pill s25-pill--ink', anchor: 'center' });
   gTitle.show(false);
   const qPins = Array.from({ length: 16 }, (_, i) => S.pin('?', () => slotPos(i, R.n || 8), { cls: 's25-pill s25-pill--ink ttd-q', anchor: 'center' }));
   qPins.forEach((p) => p.show(false));
   const hintPill = S.pin('', V3(0, 0, 0), { cls: 's25-pill ttd-hintword', anchor: 'top' });
+  // in-stage message bubble (between the trees, under the garland): instructions and sound captions live here so they
+  // never cover a board or its keycaps, at any viewport size
+  const msgPin = S.pin('', V3(0, 6.3, 0), { cls: 's25-pill s25-pill--read ttd-msg', anchor: 'center' });
+  msgPin.show(false);
+  let msgTok = 0;
+  function msg(text, ms = 3200) {
+    const my = ++msgTok;
+    msgPin.set(text); msgPin.show(true);
+    msgPin.inner.classList.remove('is-new'); void msgPin.inner.offsetWidth; msgPin.inner.classList.add('is-new');
+    kit.after(ms).then(() => { if (alive && my === msgTok) msgPin.show(false); });
+  }
   hintPill.show(false);
 
 
@@ -395,9 +409,10 @@ export function mount(root, ctx) {
     const lead = R.active && !R.free && isOn(P[1]) && P[0].filled !== P[1].filled ? (P[0].filled > P[1].filled ? 0 : 1) : -1;
     for (const pl of P) {
       const who = pl.i === 0 ? (twoP ? 'P1' : 'YOU') : twoP ? 'P2' : 'PIP';
-      const wins = remix ? '' : `<span class="ttd-wins">${'★'.repeat(pl.lvWins)}</span>`;
+      const wins = remix || !pl.lvWins ? '' : `<span class="ttd-wins">${'★'.repeat(pl.lvWins)}</span>`;
       const ld = lead === pl.i && !pl.done ? '<span class="ttd-lead">LEAD!</span>' : '';
-      const show = pl.kind === 'off' ? `<span class="ttd-who">${who}</span> Zzz…` : `<span class="ttd-who">${who}</span> ${pl.done ? 'DONE!' : pl.filled + '/' + R.n} ${wins}${ld}`;
+      const line2 = (wins + ld).trim() ? `<span class="ttd-row">${wins}${ld}</span>` : '';
+      const show = pl.kind === 'off' ? `<span class="ttd-row"><span class="ttd-who">${who}</span> Zzz…</span>` : `<span class="ttd-row"><span class="ttd-who">${who}</span> ${pl.done ? 'DONE!' : pl.filled + '/' + R.n}</span>${line2}`;
       tagPins[pl.i].set(show, true);
       tagPins[pl.i].inner.classList.toggle('is-done', pl.done);
       S.hud.set('p' + pl.i, pl.kind === 'off' ? 'Zzz' : `${pl.filled}/${R.n}`);
@@ -437,7 +452,7 @@ export function mount(root, ctx) {
     if (key) S.notYet(key, { right: keyOf(pl.i, want), shout: false });
     else sfx.sweep(520, 190, 0.28, 'sine', 0.1);
     sfx.sweep(300, 640, 0.18, 'triangle', 0.06, 0.12);    // the "boing" of the tree shaking it back
-    kit.hud.caption(`${pl.i === 0 ? (twoP ? 'P1: ' : '') : twoP ? 'P2: ' : 'Pip: '}The tree wants a ${ORN[want].name} there`);
+    msg(`${pl.i === 0 ? (twoP ? 'P1: ' : '') : twoP ? 'P2: ' : 'Pip: '}The tree wants a ${ORN[want].name} there`);
     if (pl.kind === 'pip') { pip.setMood('oops'); kit.after(900).then(() => alive && pip.setMood(R.kind === 'next' ? 'think' : 'happy')); }
   }
 
@@ -486,7 +501,7 @@ export function mount(root, ctx) {
       S.bump(3);
       sfx.win();
       if (!other.done) kit.after(500).then(() => alive && R.active && !other.done && S.shout('KEEP GOING!', trees[other.i].top, { color: '#ffffff', size: 36 }));
-      if (pl.kind === 'pip') { pip.setMood('proud'); pip.hop(0.7, 400); kit.hud.caption('Pip wins this round! Finish your tree.'); }
+      if (pl.kind === 'pip') { pip.setMood('proud'); pip.hop(0.7, 400); msg('Pip wins this round! Finish your tree.'); }
       else if (other.kind === 'pip') { pip.setMood('oops'); }
     } else {
       S.shout('DONE!', tr.top, { color: '#ffffff', size: 40 });
@@ -521,14 +536,14 @@ export function mount(root, ctx) {
   }
   function cover(on) {
     R.covered = on;
-    if (on) { sfx.noise(0.4, { filter: 2600, gain: 0.1 }); for (let i = 0; i < R.n; i++) S.burst(slotPos(i, R.n), { count: 4, colors: F.SNOW_BURST, up: 2, speed: 1.5, size: 0.7 }); kit.hud.caption('[whoosh] Snow covers the garland! Trim from memory.'); }
+    if (on) { sfx.noise(0.4, { filter: 2600, gain: 0.1 }); for (let i = 0; i < R.n; i++) S.burst(slotPos(i, R.n), { count: 4, colors: F.SNOW_BURST, up: 2, speed: 1.5, size: 0.7 }); msg('[whoosh] Snow covers the garland! Trim from memory.'); }
   }
   function peek() {
     if (!R.active || R.kind !== 'memory') return false;
-    if (!R.covered) { kit.hud.message('The garland is still showing. Look!'); return true; }
+    if (!R.covered) { msg('The garland is still showing. Look!'); return true; }
     P[0].peeks++; if (twoP) P[1].peeks++;
     R.covered = false; sfx.sweep(900, 1400, 0.2, 'triangle', 0.08);
-    kit.hud.caption('Peek! The snow melts for 2 seconds.');
+    msg('Peek! The snow melts for 2 seconds.');
     const my = R.id;
     kit.after(2000).then(() => { if (alive && R.id === my && R.active) cover(true); });
     return true;
@@ -537,11 +552,11 @@ export function mount(root, ctx) {
   function onHint() {
     if (!R.active) return;
     if (R.kind === 'memory') { peek(); return; }
-    if (R.free) { kit.hud.message('Any ornament key adds that ornament!'); return; }
+    if (R.free) { msg('Any ornament key adds that ornament!'); return; }
     const pl = P[0];
     if (R.kind === 'guide') {
       for (const p of P) if (p.kind === 'human' && !p.done) { p.ghost = { L: R.pattern[p.filled], until: nowT() + 2 }; S.rail.flash(keyOf(p.i, R.pattern[p.filled])); }
-      kit.hud.message('Press the key that glows!');
+      msg('Press the key that glows!');
       return;
     }
     if (!hints) return;
@@ -593,7 +608,7 @@ export function mount(root, ctx) {
     hints = kit.hint(R.kind === 'guide' ? ['Look at the garland: which ornament glows?', 'Find that ornament on your board.', 'Press the key that glows!']
       : R.kind === 'memory' ? ['Press F to peek at the garland for 2 seconds.']
       : R.free ? [] : ['Say the garland out loud: ' + [...R.pattern.slice(0, 4)].map((c) => ORN[c].word.toLowerCase()).join(', ') + '…', 'Find the part that repeats.', 'Look at your tree: a ghost shows the next one.']);
-    gTitle.set(R.free ? 'DECORATE ANYTHING!' : { guide: 'COPY ONE AT A TIME', copy: 'COPY THE GARLAND!', next: 'WHAT COMES NEXT?', memory: 'REMEMBER IT!' }[R.kind]);
+    gTitle.set(R.free ? 'YOUR GARLAND: DECORATE ANYTHING!' : { guide: 'COPY ONE AT A TIME', copy: 'COPY THE GARLAND!', next: 'WHAT COMES NEXT?', memory: 'REMEMBER IT!' }[R.kind]);
     G.titleOn = true;
     setTags();
     G.phase = 'reveal';
@@ -617,7 +632,7 @@ export function mount(root, ctx) {
       S.shout('GO!', V3(0, 7.2, 0), { color: F.HOLIDAY.berry, size: 58 });
       sfx.chord([60, 64, 67], 0.4);
       sfx.say('Go!');
-    } else if (!R.free) { kit.hud.message('Press the key that glows!'); }
+    } else if (!R.free) { msg('Press the key that glows!'); }
     R.active = true; R.startT = nowT();
     G.phase = 'race';
     guideGlow();
@@ -643,7 +658,7 @@ export function mount(root, ctx) {
     G.phase = 'ready';
     S.rail.glow('space', true);
     hiPin.inner.classList.add('is-want');
-    kit.hud.caption(line || 'High-five! Both slap the SPACE star to start.');
+    msg(line || 'High-five! Both slap the SPACE star to start.');
     return new Promise((res) => { hiDone = res; });
   }
   function doHighFive() {
@@ -730,18 +745,19 @@ export function mount(root, ctx) {
   }
 
   /* ── BEND (remix): Decorate Anything ── */
-  let bend = null, toyRestart = false;
+  let bend = null, toyRestart = false, pendingRestart = false;
   const RIVAL_SPEED = { SLEEPY: 3.0, NORMAL: 1.9, ZIPPY: 1.1 };
   if (remix) {
-    const restart = () => { toyRestart = true; };
+    const restart = () => { pendingRestart = true; };
     bend = F.bendPanel(S, kit, [
       { id: 'hooks', label: 'HOOKS', values: { min: 4, max: 16, step: 1 }, value: 8, onChange: restart },
-      { id: 'rival', label: 'RIVAL', values: ['OFF', 'SLEEPY', 'NORMAL', 'ZIPPY', 'FRIEND'], value: 'NORMAL', onChange: restart, format: (v) => (v === 'FRIEND' ? 'P2 W A S D' : v === 'OFF' ? 'OFF' : 'PIP ' + v) },
+      { id: 'rival', label: 'RIVAL', values: ['OFF', 'SLEEPY', 'NORMAL', 'ZIPPY', 'FRIEND'], value: 'OFF', onChange: restart, format: (v) => (v === 'FRIEND' ? 'P2 W A S D' : v === 'OFF' ? 'OFF' : 'PIP ' + v) },
       { id: 'pattern', label: 'PATTERN', values: ['COPY', 'NEXT', 'MEMORY', 'SURPRISE'], value: 'COPY', onChange: restart },
       { id: 'bouncy', label: 'BOUNCY', values: [false, true], value: false },
       { id: 'shake', label: 'SHAKE TREE', values: ['—', 'SHAKE!'], value: '—', onChange: (v) => { if (v === 'SHAKE!') { bend.set('shake', '—'); shake(); } } },
       { id: 'reset', label: 'RESET', values: ['—', 'RESET!'], value: '—', onChange: (v) => { if (v === 'RESET!') { bend.set('reset', '—'); bend.reset(); restart(); } } },
-    ], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'right' });
+    ], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'right',
+      onClose: () => { if (pendingRestart) { pendingRestart = false; toyRestart = true; } } });
   }
   function shake() {
     sfx.noise(0.35, { filter: 1600, gain: 0.12 }); sfx.sweep(700, 200, 0.4, 'triangle', 0.1);
@@ -759,6 +775,7 @@ export function mount(root, ctx) {
     relabel(2, twoP ? 'P2' : 'PIP'); relabel(1, twoP ? 'P1' : 'YOU');
     setPipH(twoP ? 2.9 : 3.3);
   }
+  let firstL = null;
   async function toyLoop() {
     while (alive) {
       applyRival();
@@ -770,16 +787,20 @@ export function mount(root, ctx) {
       const kind = free ? 'copy' : { COPY: 'copy', NEXT: 'next', MEMORY: 'memory' }[pat];
       const shakeIt = toyRestart === 'shake';
       toyRestart = false;
+      const round = playRound({ pattern: free ? 'R'.repeat(n) : remixPattern(n, rnd), free, kind, prefill: kind === 'next' ? Math.floor(n / 2) : 0, pipSpeed: RIVAL_SPEED[rv] || 1.9, showMs: 4000, shake: shakeIt });
+      if (firstL && free && R.active) attempt(0, firstL, keyOf(0, firstL));     // the key that asked for a new tree is its first ornament
+      firstL = null;
       const res = await Promise.race([
-        playRound({ pattern: free ? 'R'.repeat(n) : remixPattern(n, rnd), free, kind, prefill: kind === 'next' ? Math.floor(n / 2) : 0, pipSpeed: RIVAL_SPEED[rv] || 1.9, showMs: 4000, shake: shakeIt }),
+        round,
         new Promise((res2) => { const off = S.onFrame(() => { if (toyRestart || !alive) { off(); res2('abort'); } }); }),
       ]);
       if (!alive) return;
       if (res === 'abort') { R.active = false; roundDone = null; continue; }
       // a finished tree: lights show, then wait for a key (or a BEND change) and start fresh
-      kit.hud.caption('Press any ornament key for a new tree!');
+      msg('Press any ornament key for a new tree!');
       G.phase = 'toyDone';
       await new Promise((res2) => { const off = S.onFrame(() => { if (toyRestart || !alive || G.toyNext) { off(); res2(); } }); });
+      firstL = G.toyNext || null;
       G.toyNext = false;
       if (!toyRestart) toyRestart = 'shake';
     }
@@ -792,7 +813,6 @@ export function mount(root, ctx) {
     for (const tr of trees) tr.obj.children.forEach((c) => { if (c.isMesh && c.material && c.material.map && c.renderOrder === -1) c.visible = on; });
     G.chase = G.lights === 'CHASE'; G.twinkle = G.lights === 'TWINKLE';
     S.hud.set('round', G.lights); S.hud.flash('round');
-    hiPin.set(`<span class="s25-key">SPACE</span> LIGHTS ${G.lights === 'TWINKLE' ? 'OFF NEXT' : ''}`.trim(), true);
     if (on) { F.playJingle(sfx, 'twinkle'); S.burst(V3(0, 2.4, 3.4), { count: 16, colors: F.BULBS, up: 4 }); } else F.playJingle(sfx, 'off');
     popStar();
   }
@@ -804,8 +824,8 @@ export function mount(root, ctx) {
       if (!ok()) return;
       const m = letterOf(k); if (!m) return;
       if (m.pi === 1 && P[1].kind !== 'human') return;     // back pins only play in 2P
-      if (remix && G.phase === 'toyDone') { G.toyNext = true; return; }
-      if (G.phase !== 'race') { if (G.phase === 'ready') { S.rail.glow('space', true); kit.hud.message('High-five first: SPACE!'); } return; }
+      if (remix && (G.phase === 'toyDone' || (G.phase === 'roundEnd' && R.free))) { if (m.pi === 0) G.toyNext = m.L; return; }
+      if (G.phase !== 'race') { if (G.phase === 'ready') { S.rail.glow('space', true); msg('High-five first: SPACE!'); } return; }
       attempt(m.pi, m.L, k);
     }),
     keys.on('space', () => {
@@ -891,6 +911,12 @@ export function mount(root, ctx) {
     const n = R.n;
     for (let i = 0; i < 16; i++) {
       const q = qPins[i];
+      if (R.free && i < n && G.phase !== 'card') {             // free trimming: the garland copies YOUR tree, as you make it
+        const h = P[0].hooks[i];
+        q.show(false);
+        if (h) { slotPos(i, n, _a); const sz = Math.min(0.98, (2 * GX / Math.max(1, n - 1)) * 0.78); put(h.L, _a.x, _a.y, _a.z, sz, sz, 0, rm ? 0 : Math.sin(t * 1.1 + i * 0.7) * 0.06); }
+        continue;
+      }
       const L = R.pattern[i];
       if (i >= n || R.free || !L || G.phase === 'card' || G.phase === 'intro' || G.phase === 'pads' || G.phase === 'pads2') { q.show(false); continue; }
       slotPos(i, n, _a);
@@ -982,7 +1008,7 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     if (remix) {
       G.phase = 'intro';
-      await S.card({ kicker: 'BEND IT · TREE TRIM', title: 'Decorate Anything', lines: ['Arrows add ornaments. SPACE switches the lights.', 'CLICK opens BEND: hooks, rival Pip, patterns!'],
+      await S.card({ kicker: 'BEND IT · TREE TRIM', title: 'Decorate Anything', lines: ['Arrows add ornaments. SPACE switches the lights.', 'CLICK opens BEND: more hooks, race Pip, bouncy!'],
         keys: [{ key: 'space', label: 'PLAY', primary: true }] });
       if (!alive) return;
       bend.locked = false;

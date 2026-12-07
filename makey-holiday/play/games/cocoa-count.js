@@ -9,7 +9,7 @@
 
 import { createStage25d } from '../kit/stage25d.js';
 import * as F from '../kit/festive.js';
-import { LEVELS, mugRows, judge, bestForm, plan, marks, validSizes, minTensOnes, customerOrder } from './cocoa-count-data.js';
+import { LEVELS, judge, bestForm, plan, marks, validSizes, minTensOnes, customerOrder } from './cocoa-count-data.js';
 
 export { selfTest } from './cocoa-count-data.js';
 
@@ -21,10 +21,13 @@ export const meta = {
 };
 
 const INK = F.INK;
-const CUBE = 0.5, PITCH = 0.56, GAP = 0.24;           // marshmallow size, slot pitch, the 5|5 gap of the ten-frame
-const COUNTER_TOP = 1.72, MUG_BASE = 0.3, MM_Z = 0.85;
-const CUST_X = -10.6, CUST_Z = -2.4, MUG_HOME = [0, COUNTER_TOP, 0.25];
-const SPOON_AT = [6.9, COUNTER_TOP, 0.95], JAR_AT = [9.8, COUNTER_TOP, 0.5];
+const CUBE = 0.46, PITCH = 0.56, GAP = 0.24;          // ten-frame tray: cell cube, pitch, the 5|5 gap
+const COUNTER_TOP = 1.72, MM_Z = 0.2;
+const MUG_X = -1.4, MUG_R = 1.75, MUG_H = 4.7, TRAY_X = 5.5, TRAY_Z = -0.35;
+const FRAMES_N = [10, 20, 50, 100];
+const PILE_S = { 10: 0.95, 20: 0.8, 50: 0.62, 100: 0.5 };   // marshmallow size in the mug per frame
+const CUST_X = -10.6, CUST_Z = -2.4, MUG_HOME = [MUG_X, COUNTER_TOP, 0.35];
+const SPOON_AT = [-5.8, COUNTER_TOP, 1.0], JAR_AT = [11.1, COUNTER_TOP, 0.1];
 const SCOOP_COL = ['#fffaf2', '#ff9cc6'];
 const TOPPINGS = {
   MARSHMALLOWS: { colors: ['#fffaf2', '#ff9cc6'], s: [1, 1, 1] },
@@ -269,17 +272,23 @@ export function mount(root, ctx) {
   F.giftPile(S, { at: [12.2, 0, -3.4], items: [[-0.8, 0.4, 0.8, F.HOLIDAY.berry, 0.3], [0.5, 0.6, 0.7, F.HOLIDAY.gold, -0.2]] });
   const signPin = S.pin('<span class="cc-scoopn">☕ COCOA COUNT CAFÉ</span>', V3(-8.2, 11.4, WALL_Z + 0.3), { html: true, cls: 's25-pill s25-pill--big' });
 
-  /* ───────────── the mug: a glass ten-frame ───────────── */
+  /* ───────────── the mug: a tall glass of cocoa ───────────── */
   const mugG = S.group({ at: MUG_HOME });
-  const glassMat = S.mat('#d8f3ff', { transparent: true, opacity: 0.2 });
-  const glass = new T.Mesh(S.geo.box(6.5, 1, 2.5, 0.3), glassMat); glass.renderOrder = 4; mugG.add(glass);
-  const cocoa = S.box(6.15, 1, 1.05, { r: 0.12, color: '#7a3f22', parent: mugG, at: [0, 0, 0] });
-  const base = S.box(6.6, MUG_BASE, 2.2, { r: 0.12, color: '#e8f7ff', parent: mugG, at: [0, MUG_BASE / 2, 0] });
-  const rim = S.group({ parent: mugG });
-  for (const [w, d, x, z] of [[6.8, 0.22, 0, 1.24], [6.8, 0.22, 0, -1.24], [0.22, 2.7, -3.3, 0], [0.22, 2.7, 3.3, 0]]) S.box(w, 0.2, d, { r: 0.06, color: '#ffffff', parent: rim, at: [x, 0, z] });
-  const handle = new T.Mesh(new T.TorusGeometry(0.9, 0.26, 10, 22, Math.PI), S.mat('#e8f7ff')); ownGeo.push(handle.geometry);
-  handle.rotation.z = -Math.PI / 2; mugG.add(handle);
-  const wells = S.instanced(S.geo.box(1, 1, 1, 0.12), S.mat('#5e2f18'), 100, { parent: mugG });
+  const glassMat = S.mat('#d8f3ff', { transparent: true, opacity: 0.24 });
+  const glass = S.cyl(MUG_R, MUG_R * 0.93, MUG_H, { seg: 32, parent: mugG, at: [0, MUG_H / 2, 0], mat: glassMat }); glass.renderOrder = 4;
+  S.cyl(MUG_R * 0.95, MUG_R * 0.9, 0.24, { seg: 32, color: '#e8f7ff', parent: mugG, at: [0, 0.12, 0] });
+  const rimM = new T.Mesh(new T.TorusGeometry(MUG_R, 0.1, 8, 40), S.mat('#ffffff')); ownGeo.push(rimM.geometry);
+  rimM.rotation.x = Math.PI / 2; rimM.position.y = MUG_H; mugG.add(rimM);
+  const handle = new T.Mesh(new T.TorusGeometry(1.2, 0.3, 12, 26, Math.PI * 1.15), S.mat('#e8f7ff')); ownGeo.push(handle.geometry);
+  handle.rotation.z = -Math.PI * 0.575; handle.position.set(MUG_R + 0.1, MUG_H * 0.52, 0); mugG.add(handle);
+  const cocoa = S.cyl(MUG_R - 0.1, MUG_R * 0.93 - 0.1, 1, { seg: 32, color: '#6e3519', parent: mugG });
+  const cocoaTop = S.cyl(MUG_R - 0.1, MUG_R - 0.1, 0.06, { seg: 32, color: '#b8763f', parent: mugG });
+  // the ten-frame tray beside the mug: a light board, faint cells, filled cells pop in
+  const trayG = S.group({ at: [TRAY_X, COUNTER_TOP, TRAY_Z] });
+  trayG.rotation.x = -0.06;
+  const board = S.box(6.4, 1, 0.16, { r: 0.07, color: '#fffaf0', parent: trayG });
+  const boardEdge = S.box(6.7, 1, 0.12, { r: 0.08, color: '#e2bf92', parent: trayG, at: [0, 0, -0.08] });
+  const wells = S.instanced(S.geo.box(1, 1, 1, 0.08), S.mat('#f1e4cc'), 100, { parent: trayG });
   const mmGeo = {
     MARSHMALLOWS: S.geo.box(1, 1, 1, 0.2),
     SPRINKLES: S.geo.cyl(0.5, 0.5, 1, 8),
@@ -292,35 +301,65 @@ export function mount(root, ctx) {
     ]),
   };
   ownGeo.push(mmGeo.SNOWFLAKES, mmGeo['TINY REINDEER']);
+  mmGeo.MARSHMALLOWS = S.geo.box(1, 1, 1, 0.34);
   const mmIns = S.instanced(mmGeo.MARSHMALLOWS, S.mat('#ffffff'), 120, { parent: mugG, colors: true });
-  const ghostIns = S.instanced(S.geo.box(1, 1, 1, 0.2), S.mat('#fff6e8', { transparent: true, opacity: 0.5 }), 100, { parent: mugG });
+  const trayIns = S.instanced(S.geo.box(1, 1, 1, 0.22), S.mat('#ffffff'), 100, { parent: trayG, colors: true });
+  const ghostIns = S.instanced(S.geo.box(1, 1, 1, 0.2), S.mat('#fff6e8', { transparent: true, opacity: 0.5 }), 100, { parent: trayG });
   ghostIns.mesh.renderOrder = 3;
-  const lineIns = S.instanced(S.geo.box(1, 1, 1), S.mat('#ffcf33', { emissive: '#8a6a00' }), 3, { parent: mugG, colors: true });
+  const lineIns = S.instanced(S.geo.box(1, 1, 1), S.mat('#ffcf33', { emissive: '#8a6a00' }), 3, { parent: trayG, colors: true });
   const flyIns = S.instanced(mmGeo.MARSHMALLOWS, S.mat('#ffffff'), 12, { colors: true });
   const steam = F.glowPoints(S, 8, { size: 1.3 });
   const slotX = (c) => (c - 4.5) * PITCH + (c >= 5 ? GAP / 2 : -GAP / 2);
-  const slotY = (r) => MUG_BASE + 0.28 + CUBE / 2 + r * PITCH;
+  const slotY = (r) => 0.3 + CUBE / 2 + r * PITCH;
   const slot = (i) => [slotX(i % 10), slotY(Math.floor(i / 10)), MM_Z];
-  const M = { rows: 2, H: 2, cap: 20, s: 1 };
-  function setMugRows(rows) {
-    M.rows = rows; M.cap = rows * 10;
-    M.H = slotY(rows - 1) + CUBE / 2 + 0.3;
-    M.s = rows <= 3 ? 1.3 : rows <= 5 ? 1.12 : 1;
-    mugG.scale.setScalar(M.s);
-    glass.scale.y = M.H; glass.position.y = M.H / 2;
-    cocoa.scale.y = M.H - MUG_BASE - 0.22; cocoa.position.y = MUG_BASE + (M.H - MUG_BASE - 0.22) / 2;
-    rim.position.y = M.H;
-    const hs = Math.max(0.75, Math.min(1.5, M.H / 3.2));
-    handle.scale.set(hs, hs, 1); handle.position.set(3.25, M.H * 0.52, 0);
-    for (let i = 0; i < M.cap; i++) { const [x, y] = slot(i); wells.set(i, x, y, MM_Z - 0.32, 0.52, 0.52, 0.06); }
-    wells.count(M.cap); wells.commit();
-    layoutMachine();
-    rulerBuild();
+  const M = { F: 10, rows: 1, cap: 100, s: 0.95, cocoaY: 2, trayTop: 1, pile: [] };
+  const frameFor = (n) => FRAMES_N.find((f) => f >= n) || 100;
+  /** Pile spots in the mug for a frame size: layers of puffy marshmallows on the cocoa, front ones first. */
+  function pileFor(F) {
+    const sz = PILE_S[F] || 0.5, step = sz * 1.04, rIn = MUG_R - 0.16 - sz * 0.5, lift = step * 0.78;
+    const layer = (par) => {
+      const pts = [];
+      for (let ix = -6; ix <= 6; ix++) for (let iz = -6; iz <= 6; iz++) {
+        const x = (ix + (par ? 0.5 : 0)) * step, z = (iz + (par ? 0.5 : 0)) * step;
+        if (x * x + z * z <= rIn * rIn + 1e-6) pts.push([x, z]);
+      }
+      return pts.sort((p, q) => q[1] - p[1] || Math.abs(p[0]) - Math.abs(q[0]));
+    };
+    const out = []; let L = 0;
+    while (out.length < F) { for (const [x, z] of layer(L % 2)) if (out.length < F) out.push([x, L, z]); L++; }
+    const cy = Math.max(0.8, Math.min(MUG_H * 0.62, MUG_H - 0.2 - L * lift));
+    const rnd = (k) => { const v = Math.sin(k * 12.9898 + F * 78.233) * 43758.5453; return v - Math.floor(v); };
+    return { sz, cy, pts: out.map(([x, l, z], i) => [x + (rnd(i) - 0.5) * 0.08, cy + sz * 0.42 + l * lift, z + (rnd(i + 50) - 0.5) * 0.08, (rnd(i + 99) - 0.5) * 0.9]) };
   }
+  function setFrame(F, animate) {
+    const changed = F !== M.F;
+    M.F = F; M.rows = F / 10;
+    if (remix) M.cap = F;
+    const h = M.rows * PITCH + 0.5;
+    board.scale.y = h; board.position.y = h / 2; boardEdge.scale.y = h + 0.24; boardEdge.position.y = h / 2;
+    M.trayTop = h;
+    for (let i = 0; i < 100; i++) { const [x, y] = slot(i); wells.set(i, x, y, 0.1, 0.5, 0.5, 0.03); }
+    wells.count(F); wells.commit();
+    const pl = pileFor(F);
+    M.s = pl.sz; M.cocoaY = pl.cy; M.pile = pl.pts;
+    cocoa.scale.y = pl.cy - 0.2; cocoa.position.y = 0.2 + (pl.cy - 0.2) / 2; cocoaTop.position.y = pl.cy;
+    const now = S.time;
+    MM.forEach((m, i) => {
+      const [x, y, z, ry] = M.pile[Math.min(i, M.pile.length - 1)];
+      if (animate && changed) { m.fx = m.x; m.fy = m.y; m.fz = m.z; m.t0 = now; m.dur = 0.25; m.spin = 0; }
+      m.x = x; m.y = y; m.z = z; m.ry = ry;
+    });
+    if (changed || !ruler.length) rulerBuild(); else rulerPaint();
+    orderLine(G.order && !G.hideTarget ? G.order.n : 0);
+    if (G.ghostTo) showGhosts(G.total, G.ghostTo);
+  }
+  /** Play: the frame is the smallest of 10/20/50/100 that holds the order and what is poured. */
+  function fitFrame() { if (!remix) setFrame(frameFor(Math.max(G.order ? G.order.n : 1, G.total)), true); }
   const mugWorld = (x, y, z) => mugG.localToWorld(V3(x, y, z));
+  const trayWorld = (x, y, z) => trayG.localToWorld(V3(x, y, z));
 
   /* ───────────── the marshmallow machine ───────────── */
-  const machG = S.group({ at: [0, 9, -0.1] });
+  const machG = S.group({ at: [MUG_X, 9, -0.1] });
   const CHUTE_Y = -2.05;                                  // chute mouth, machine-local
   {
     const P = [
@@ -349,21 +388,20 @@ export function mount(root, ctx) {
   const bulb = F.glowPoints(S, 1, { size: 1.6 });
   const machState = { y: 9, wob: 0, lever: 0, bulb: '#8ec640' };
   function layoutMachine() {
-    machState.y = COUNTER_TOP + M.H * M.s + 2.55;
-    const glow = machState.bulb;
+    machState.y = COUNTER_TOP + MUG_H + 2.6;
     machG.position.y = machState.y;
-    bulb.set(0, 0, machState.y + 2.72, -0.1, glow, 0.9); bulb.count(1); bulb.commit();
+    bulb.set(0, MUG_X, machState.y + 2.72, -0.1, machState.bulb, 0.9); bulb.count(1); bulb.commit();
   }
-  function setBulb(c) { machState.bulb = c; bulb.set(0, 0, machState.y + 2.72, -0.1, c, 0.9); bulb.commit(); }
-  const chuteWorld = () => V3(0, machState.y + CHUTE_Y, 0);
+  function setBulb(c) { machState.bulb = c; bulb.set(0, MUG_X, machState.y + 2.72, -0.1, c, 0.9); bulb.commit(); }
+  const chuteWorld = () => V3(MUG_X, machState.y + CHUTE_Y, 0);
 
   // dial + key pins on the machine
   const dialEl = document.createElement('div'); dialEl.className = 'cc-dial'; dialEl.innerHTML = '<div><small>SCOOP</small><b>1</b></div>';
   const dialNum = dialEl.querySelector('b');
-  const dialPin = S.pin(dialEl, () => V3(0, machState.y + 0.02, 1.2), { anchor: 'center' });
-  const pinL = F.keyPin(S, 'left', 'SMALLER', () => V3(-2.8, machState.y + 0.05, 0.4), { anchor: 'right' });
-  const pinR = F.keyPin(S, 'right', 'BIGGER', () => V3(2.8, machState.y + 0.05, 0.4), { anchor: 'left' });
-  const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(3.6, machState.y + 1.85, 0.2), { anchor: 'left' });
+  const dialPin = S.pin(dialEl, () => V3(MUG_X, machState.y + 0.02, 1.2), { anchor: 'center' });
+  const pinL = F.keyPin(S, 'left', 'SMALLER', () => V3(MUG_X - 0.75, machState.y - 1.7, 0.6), { anchor: 'right' });
+  const pinR = F.keyPin(S, 'right', 'BIGGER', () => V3(MUG_X + 0.75, machState.y - 1.7, 0.6), { anchor: 'left' });
+  const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.6, machState.y + 1.85, 0.2), { anchor: 'left' });
 
   /* ───────────── spoon, tip jar, café reindeer ───────────── */
   const spoonG = S.group({ at: SPOON_AT });
@@ -392,7 +430,7 @@ export function mount(root, ctx) {
   const pinServe = F.keyPin(S, 'up', remix ? 'DRINK' : 'SERVE', () => V3(-9.4, COUNTER_TOP - 0.1, 1.75), { anchor: 'top' });
   // the café reindeer pup who slurps spills
   const pup = S.sprite({ draw: DRAW.reindeer, w: 256, h2: 320, height: 3.4, at: [15, -2.2, -1.2], mood: 'happy' });
-  const puddle = S.sphere(1, { seg: 16, color: '#fff1dc', at: [4.7, COUNTER_TOP + 0.02, 1.25], sy: 0.12 });
+  const puddle = S.sphere(1, { seg: 16, color: '#fff1dc', at: [MUG_X - 2.6, COUNTER_TOP + 0.02, 1.35], sy: 0.12 });
   puddle.scale.set(0.001, 0.001, 0.001);
 
   /* ───────────── customers ───────────── */
@@ -413,19 +451,19 @@ export function mount(root, ctx) {
   /* ───────────── DOM models on the mug: count, sentence, ruler, order line, gap ───────────── */
   const countEl = document.createElement('div'); countEl.className = 'cc-count'; countEl.innerHTML = '<small>IN THE MUG</small><b>0</b><small class="cc-sc"></small>';
   const countNum = countEl.querySelector('b'), countSc = countEl.querySelector('.cc-sc');
-  const countPin = S.pin(countEl, () => mugWorld(-3.55, Math.max(1.5, M.H * 0.6), 1.2), { anchor: 'right' });
+  const countPin = S.pin(countEl, () => V3(mugG.position.x, 0.86, 1.9), { anchor: 'center' });
   const sentEl = document.createElement('div'); sentEl.className = 'cc-sent';
-  if (!remix) S.pin(sentEl, () => V3(mugG.position.x, 0.78, 1.8), { anchor: 'center' });
+  if (!remix) S.pin(sentEl, () => V3(TRAY_X + 0.6, 0.86, 1.9), { anchor: 'center' });
   let ruler = [];
   const starEl = document.createElement('div'); starEl.className = 'cc-star';
-  const starPin = S.pin(starEl, () => mugWorld(3.45, slotY(Math.floor(Math.max(0, (G.order ? G.order.n : 1) - 1) / 10)), MM_Z), { anchor: 'left' });
+  const starPin = S.pin(starEl, () => trayWorld(3.55, slotY(Math.floor(Math.max(0, (G.order ? G.order.n : 1) - 1) / 10)), MM_Z), { anchor: 'left' });
   starPin.show(false);
   function rulerBuild() {
     for (const r of ruler) r.pin.remove();
     ruler = [];
     for (let r = 0; r < M.rows; r++) {
       const el = document.createElement('div'); el.className = 'cc-tick'; el.textContent = String((r + 1) * 10);
-      ruler.push({ el, pin: S.pin(el, () => mugWorld(3.45, slotY(r), MM_Z), { anchor: 'left' }) });
+      ruler.push({ el, pin: S.pin(el, () => trayWorld(3.55, slotY(r), MM_Z), { anchor: 'left' }) });
     }
     rulerPaint();
   }
@@ -436,16 +474,16 @@ export function mount(root, ctx) {
     if (n > 0) { starEl.textContent = `★ ${n}`; starPin.show(true); } else starPin.show(false);
   }
   const gapEl = document.createElement('div'); gapEl.className = 'cc-gap';
-  const gapPin = S.pin(gapEl, () => mugWorld(3.3, M.H + 0.35, 1.2), { anchor: 'left' });
+  const gapPin = S.pin(gapEl, () => V3(mugG.position.x, -0.05, 1.9), { anchor: 'top' });
   gapPin.show(false);
   const bigEl = document.createElement('div'); bigEl.className = 'cc-big3';
-  const bigPin = S.pin(bigEl, () => mugWorld(0, M.H + 0.3, 1.3), { anchor: 'bottom' });
+  const bigPin = S.pin(bigEl, () => trayWorld(0, M.trayTop + 0.35, 0.3), { anchor: 'bottom' });
   bigPin.show(false);
   let markPins = [];
   // order line: the edge of the first n slots (a staircase in a ten-frame)
   function orderLine(n) {
     if (!n || n <= 0) { lineIns.count(0); lineIns.commit(); return; }
-    const f = Math.floor(n / 10), r = n % 10, th = 0.08, z = MM_Z + 0.24;
+    const f = Math.floor(n / 10), r = n % 10, th = 0.09, z = MM_Z + 0.28;
     const L = slotX(0) - PITCH / 2, Rx = slotX(9) + PITCH / 2;
     const top = (row) => slotY(row) + PITCH / 2 - 0.01;
     const segs = [];
@@ -465,7 +503,7 @@ export function mount(root, ctx) {
   function showGhosts(from, to) {
     G.ghostTo = to > from ? to : (to || 0);
     let k = 0;
-    for (let i = from; i < Math.min(to, 100); i++) { const [x, y, z] = slot(i); ghostIns.set(k++, x, y, z, CUBE * 0.92, CUBE * 0.92, CUBE * 0.92); }
+    for (let i = from; i < Math.min(to, 100); i++) { const [x, y, z] = slot(i); ghostIns.set(k++, x, y, z, CUBE, CUBE, CUBE); }
     ghostIns.count(k); ghostIns.commit();
   }
   function clearMarks() { for (const p of markPins) p.remove(); markPins = []; }
@@ -576,9 +614,11 @@ export function mount(root, ctx) {
     if (G.ghostTo) showGhosts(G.total, G.ghostTo);
     if (!remix && lv.id === 1 && G.total === 1 && G.oi === 0) kit.hud.message('Keep holding SPACE: 1, 2, 3…', 2200);
     const now = S.time, rm = S.reducedMotion, from = mugG.worldToLocal(chuteWorld());
+    fitFrame();
     for (let j = 0; j < s; j++) {
-      const [x, y, z] = slot(k0 + j);
-      MM.push({ x, y, z, color: scoopColor(si), t0: now + j * (rm ? 0.02 : 0.045), dur: rm ? 0.2 : 0.26 + (from.y - y) * 0.02, fx: from.x + (Math.random() - 0.5) * 0.4, fy: from.y, fz: from.z + 0.2, spin: rm ? 0 : (Math.random() - 0.5) * 6, ry: (Math.random() - 0.5) * 0.4 });
+      const [x, y, z, ry] = M.pile[Math.min(k0 + j, M.pile.length - 1)];
+      MM.push({ x, y, z, ry, color: scoopColor(si), t0: now + j * (rm ? 0.02 : 0.045), dur: rm ? 0.2 : 0.26 + (from.y - y) * 0.02, fx: from.x + (Math.random() - 0.5) * 0.4, fy: from.y, fz: from.z + 0.2, spin: rm ? 0 : (Math.random() - 0.5) * 6 });
+      MM[MM.length - 1].land = MM[MM.length - 1].t0 + MM[MM.length - 1].dur;
     }
     machState.lever = 1; machState.wob = Math.max(machState.wob, 0.25);
     sfx.sweep(520, 300, 0.12, 'triangle', 0.06);
@@ -589,7 +629,7 @@ export function mount(root, ctx) {
       sfx.noise(0.06, { filter: 1800, gain: 0.05 });
       sfx.say(String(total), { interrupt: true });
       countPaint(true);
-      S.shout(`${total}!`, mugWorld(0, Math.min(slotY(Math.floor((total - 1) / 10)) + 1.1, M.H + 0.4), 1), { size: 40, color: si % 2 ? '#ff9cc6' : '#ffffff' });
+      S.shout(`${total}!`, mugWorld(0, MUG_H + 0.6, 1), { size: 40, color: si % 2 ? '#ff9cc6' : '#ffffff' });
       rulerPaint();
       if (total % 10 === 0) sfx.note(84, 0.1, 'triangle', 0.08);
     });
@@ -618,7 +658,7 @@ export function mount(root, ctx) {
   function overshoot(s, n, prev) {
     if (G.phase !== 'play') return;
     sfx.sweep(700, 260, 0.35, 'sine', 0.1);
-    S.burst(mugWorld(0, M.H + 0.2, 0.6), { count: 18, colors: ['#fff1dc', '#ffffff', '#ffd9b0'], up: 3, speed: 2.4, size: 0.7 });
+    S.burst(mugWorld(0, MUG_H + 0.2, 0.6), { count: 18, colors: ['#fff1dc', '#ffffff', '#ffd9b0'], up: 3, speed: 2.4, size: 0.7 });
     if (cur) { cur.spr.setMood('oops'); cur.spr.hop(0.3, 300); }
     S.rail.glow('down', true);
     if (L().mode === 'factors' && n % s !== 0 && prev < n) {
@@ -647,7 +687,7 @@ export function mount(root, ctx) {
     if (G.order && G.total <= G.order.n) { G.overShown = false; if (cur && !G.busy) cur.spr.setMood('wait'); S.rail.glow('down', false); }
     if (G.stopped && (!G.order || remix || G.total < G.order.n)) { G.stopped = false; S.rail.glow('up', false); }
     if (remix && G.goal && G.total < G.goal) G.stopped = false;
-    G.underShown = false; gapPin.show(false); if (G.ghostTo) showGhosts(G.total, G.ghostTo);
+    G.underShown = false; gapPin.show(false); fitFrame(); if (G.ghostTo) showGhosts(G.total, G.ghostTo);
     sentPaint(); countPaint(true); overPaint(); rulerPaint(); scoopCountPaint(); nlinePaint();
     sfx.say(String(G.total), { interrupt: true });
   }
@@ -722,7 +762,7 @@ export function mount(root, ctx) {
   }
   async function spill() {
     const rm = S.reducedMotion;
-    S.burst(mugWorld(0, M.H + 0.2, 0.5), { count: 30, colors: ['#fff1dc', '#ffffff', '#ffd9b0', '#c98a55'], up: 5, speed: 3.5, size: 0.8 });
+    S.burst(mugWorld(0, MUG_H + 0.2, 0.5), { count: 30, colors: ['#fff1dc', '#ffffff', '#ffd9b0', '#c98a55'], up: 5, speed: 3.5, size: 0.8 });
     S.bump(2);
     sfx.noise(0.35, { filter: 700, gain: 0.08 });
     const pz = { k: 0 };
@@ -730,13 +770,13 @@ export function mount(root, ctx) {
     const offP = S.onFrame(() => { const k = Math.max(0.001, pz.k); puddle.scale.set(1.5 * k, 0.12 * k + 0.001, 1.1 * k); });
     await kit.after(450);
     // the café reindeer pops up and slurps it
-    pup.setBase(-2.2); pup.obj.position.x = 5.1; pup.setMood('happy');
+    pup.setBase(-2.2); pup.obj.position.x = -6.9; pup.setMood('happy');
     const up = { y: -2.2 };
     const offU = S.onFrame(() => pup.setBase(up.y));
     await kit.tween(up, { y: 0.9 }, rm ? 80 : 320, 'out');
     if (!alive) return;
     pup.setMood('slurp');
-    S.shout('SLURP!', V3(5.1, COUNTER_TOP + 3.2, 1), { size: 40, color: '#ff9cc6' });
+    S.shout('SLURP!', V3(-6.9, COUNTER_TOP + 3.2, 1), { size: 40, color: '#ff9cc6' });
     sfx.noise(0.3, { filter: 900, gain: 0.1 });
     kit.hud.caption('[slurp!] The café reindeer drinks the spill.', 1800);
     for (let i = 0; i < 3; i++) { pup.squash(0.25); await kit.after(160); if (!alive) return; }
@@ -757,7 +797,7 @@ export function mount(root, ctx) {
     if (lv.id > 1) sfx.say(best.replace('×', 'times'), { interrupt: true });
     say(`<span class="big">Yum!</span><span class="sm">${best}</span>`, 'sip');
     hearts(cur.spr.obj.position.x + 0.4, 5.2);
-    S.burst(mugWorld(0, M.H, 0.6), { count: 24, colors: ['#ff5fa2', '#ff9cc6', '#ffffff', '#ffcf33'], up: 5, speed: 3, size: 0.7 });
+    S.burst(mugWorld(0, MUG_H, 0.6), { count: 24, colors: ['#ff5fa2', '#ff9cc6', '#ffffff', '#ffcf33'], up: 5, speed: 3, size: 0.7 });
     if (Date.now() - lastPraise > 3000) { lastPraise = Date.now(); S.shout(kit.praise().toUpperCase(), V3(0, machState.y + 1.6, 1), { size: 44, color: '#ffcf33' }); }
     G.cups++;
     S.hud.set('cups', `${G.cups}/${lv.orders.length}`); S.hud.flash('cups');
@@ -864,7 +904,7 @@ export function mount(root, ctx) {
     kit.hud.level(G.li + 1, LEVELS.length);
     S.hud.set('cups', `0/${lv.orders.length}`);
     S.hud.set('bonus', lv.mode === 'free' ? '⚙ 0' : null);
-    setMugRows(mugRows(lv));
+    setFrame(10);
     G.sizes = lv.sizes.slice(); G.sizeIdx = 0; dialPaint(false);
     const fixed = lv.mode === 'fixed';
     S.rail.off('left', fixed); S.rail.off('right', fixed);
@@ -922,7 +962,7 @@ export function mount(root, ctx) {
     G.levelStars.push(stars);
     ctx.progress((G.li + 1) / LEVELS.length, `level ${lv.id} done`);
     F.playJingle(sfx, 'open');
-    S.burst(mugWorld(0, M.H, 0.6), { count: 40, colors: F.GOLD_BURST, up: 7, speed: 4 });
+    S.burst(mugWorld(0, MUG_H, 0.6), { count: 40, colors: F.GOLD_BURST, up: 7, speed: 4 });
     if (G.li + 1 >= LEVELS.length) return finish();
     const extra = lv.mode === 'free' ? `Bonus gears: ${G.bonus} of ${lv.orders.length}.` : G.wrong ? `Mugs sent back: ${G.wrong}.` : 'Every cup just right!';
     await S.card({ kicker: `LEVEL ${lv.id} DONE`, title: lv.name, stars: [stars, 3], lines: [`${G.cups} cups served!`, { text: extra, small: true }], keys: [{ key: 'space', label: 'NEXT', primary: true }] });
@@ -963,7 +1003,7 @@ export function mount(root, ctx) {
   function applyMug() {
     const cap = bend.get('mug');
     while (G.total > cap && G.scoops.length) { const s = G.scoops.pop(); G.total -= s; MM.splice(MM.length - s, s); }
-    setMugRows(cap / 10);
+    setFrame(cap);
     newGoal();
     sentPaint(); countPaint(false); nlinePaint();
   }
@@ -997,7 +1037,7 @@ export function mount(root, ctx) {
     if (cur) { cur.spr.setMood('sip'); cur.spr.hop(0.5, 380); }
     if (hit) { sfx.good(); hearts(CUST_X + 0.4, 5.2); }
     if (G.total) say(`<span class="big">${bestForm(G.scoops, 0)}</span><span class="sm">${hit ? 'Right on the ★!' : 'Yum!'}</span>`, 'sip');
-    S.burst(mugWorld(0, M.H, 0.6), { count: 22, colors: ['#ff9cc6', '#ffffff', '#c98a55'], up: 4, speed: 3 });
+    S.burst(mugWorld(0, MUG_H, 0.6), { count: 22, colors: ['#ff9cc6', '#ffffff', '#c98a55'], up: 4, speed: 3 });
     await kit.after(900);
     if (!alive) return;
     MM.length = 0; G.scoops = []; G.total = 0;
@@ -1015,7 +1055,7 @@ export function mount(root, ctx) {
     G.li = 4;                                 // a factors-style lab level (only used for labels)
     applySizes(false);
     applyTopping(bend.get('topping'));
-    setMugRows(bend.get('mug') / 10);
+    setFrame(bend.get('mug'));
     pinL.show(true); pinR.show(true); pinPour.show(true); pinSpoon.show(false); pinServe.show(false);
     await S.card({ kicker: 'BEND MODE', title: 'Cocoa Lab', lines: ['Pour anything into the giant mug!', '↑ DRINKS it. CLICK bends the café.'], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
@@ -1065,16 +1105,26 @@ export function mount(root, ctx) {
       if (k < 0) { x = m.fx; y = m.fy; z = m.fz; sc = 0.001; }
       else if (k < 1) { const e = 1 - (1 - k) * (1 - k); x = m.fx + (m.x - m.fx) * e; y = m.fy + (m.y - m.fy) * k * k; z = m.fz + (m.z - m.fz) * e; rx = (1 - k) * m.spin; }
       else if (!rm) { const b = t - m.t0 - m.dur; if (b < 0.2) sy = 1 - 0.28 * Math.sin((b / 0.2) * Math.PI); }
-      if (i >= n && k >= 1) { z += 0.45; y += 0.1; if (!rm) { y += Math.sin(t * 5 + i) * 0.06; rx = Math.sin(t * 4 + i * 1.7) * 0.18; } }
-      const c = CUBE * sc;
-      mmIns.set(i, x, y - (1 - sy) * CUBE * 0.5, z, c * ts.s[0] * (2 - sy), c * ts.s[1] * sy, c * ts.s[2], m.ry, m.color, rx, ts.rz || 0);
+      const over = i >= n && k >= 1;
+      if (over && !rm) { y += 0.08 + Math.sin(t * 5 + i) * 0.06; rx = Math.sin(t * 4 + i * 1.7) * 0.15; }
+      const c = M.s * sc;
+      mmIns.set(i, x, y - (1 - sy) * c * 0.4, z, c * ts.s[0] * (2 - sy), c * ts.s[1] * sy * 0.88, c * ts.s[2], m.ry, m.color, rx, ts.rz || 0);
+      // the same marshmallow as a filled ten-frame cell on the tray
+      const [tx, ty, tz] = slot(i);
+      const b = t - m.land;
+      let ps = b < 0 ? 0.001 : b < 0.22 && !rm ? 1 + 0.25 * Math.sin((b / 0.22) * Math.PI) : 1;
+      let oz = 0, oy = 0, orx = 0;
+      if (over) { oz = 0.3; if (!rm) { oy = Math.sin(t * 5 + i) * 0.05; orx = Math.sin(t * 4 + i * 1.7) * 0.2; } }
+      trayIns.set(i, tx, ty + oy, tz + oz, CUBE * ps, CUBE * ps, CUBE * ps, 0, m.color, orx);
     }
     mmIns.count(MM.length); mmIns.commit();
+    trayIns.count(Math.min(100, MM.length)); trayIns.commit();
     // spooned-out flyers
     for (let i = FLY.length - 1; i >= 0; i--) if (t - FLY[i].t0 > FLY[i].dur) FLY.splice(i, 1);
     FLY.forEach((f, i) => {
       const k = Math.min(1, (t - f.t0) / f.dur), e = 1 - (1 - k) * (1 - k);
-      flyIns.set(i, f.fx + (f.tx - f.fx) * e, f.fy + (f.ty - f.fy) * e + Math.sin(k * Math.PI) * 1.2, f.fz + (f.tz - f.fz) * e, CUBE * (1 - k * 0.8), CUBE * (1 - k * 0.8), CUBE * (1 - k * 0.8), k * 4, f.color);
+      const fs = M.s * 0.9 * (1 - k * 0.8);
+      flyIns.set(i, f.fx + (f.tx - f.fx) * e, f.fy + (f.ty - f.fy) * e + Math.sin(k * Math.PI) * 1.2, f.fz + (f.tz - f.fz) * e, fs, fs * 0.88, fs, k * 4, f.color);
     });
     flyIns.count(Math.min(12, FLY.length)); flyIns.commit();
     // machine wobble + lever
@@ -1087,7 +1137,7 @@ export function mount(root, ctx) {
     spoonArm.rotation.z = (rm ? 0.3 : 1) * 0.5 * Math.sin(spoonState.dip * Math.PI);
     spoonArm.position.y = 0.3 + 0.5 * Math.sin(spoonState.dip * Math.PI);
     // steam curls from the mug (slow)
-    const mx = mugG.position.x, top = COUNTER_TOP + M.H * M.s + 0.3;
+    const mx = mugG.position.x, top = COUNTER_TOP + MUG_H + 0.3;
     for (let i = 0; i < 8; i++) {
       const ph = ((rm ? 0.3 : t * 0.28) + i / 8) % 1;
       steam.set(i, mx - 2 + (i % 4) * 1.3 + Math.sin(ph * 6 + i) * 0.25, top + ph * 1.6, 0.6, '#ffffff', Math.sin(ph * Math.PI) * 0.4);
@@ -1099,7 +1149,8 @@ export function mount(root, ctx) {
   let alive = true, run = 0;
   async function start() {
     G.phase = 'pads';
-    setMugRows(remix ? 5 : mugRows(LEVELS[0]));
+    layoutMachine();
+    setFrame(remix ? 50 : 10);
     sentPaint(); countPaint(false); dialPaint(false); scoopCountPaint();
     const padSound = { space: () => { sfx.note(64, 0.12, 'sine', 0.2); sfx.noise(0.06, { filter: 1800, gain: 0.05 }); }, left: () => sfx.note(67, 0.08, 'triangle', 0.12), right: () => sfx.note(71, 0.08, 'triangle', 0.12),
       down: () => sfx.sweep(900, 600, 0.1, 'triangle', 0.08), up: () => sfx.noise(0.25, { filter: 900, gain: 0.1 }), click: () => sfx.note(88, 0.08, 'triangle', 0.1) };

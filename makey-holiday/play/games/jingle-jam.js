@@ -119,7 +119,7 @@ const LEVELS = [
   { n: 3, name: 'Ring the Song', kicker: 'LEVEL 3 OF 4' },
   { n: 4, name: 'Lead the Band', kicker: 'LEVEL 4 OF 4' },
 ];
-const TIER_Y = [3.2, 6.9, 10.0];         // beam heights of the three rack tiers (bottom: ↓, middle: ← SPACE →, top: ↑)
+const TIER_Y = [2.9, 6.9, 10.0];         // beam heights of the three rack tiers (bottom: ↓, middle: ← SPACE →, top: ↑)
 const TIER_Z = [2.2, 0, -1.6];
 const BEAT = 0.34;                       // seconds per beat when the choir sings (≈ 176 bpm: a sleigh-ride trot)
 
@@ -130,19 +130,20 @@ const CSS = `
 .jj-bellpin .jj-n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:50%;background:var(--c);border:3px solid ${INK};color:${INK};font-size:17px;line-height:1}
 .jj-bellpin.is-next{background:#ffcf33;transform:scale(1.18);animation:jj-bob 1.1s ease-in-out infinite}
 .jj-bellpin.is-dim{opacity:.7}
+.jj-bellpin--key{padding:3px 5px 4px}
 .jj-bellpin.is-dim.is-next{opacity:1}
 @keyframes jj-bob{50%{transform:scale(1.18) translateY(-5px)}}
 .s25[data-motion=reduced] .jj-bellpin.is-next{animation:none}
-.jj-ribbon{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;padding:5px 12px 6px 10px;
+.jj-ribbon{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;padding:2px 10px 3px 8px;
   background:#e8112d;border:4px solid ${INK};border-radius:14px;box-shadow:4px 4px 0 ${INK};pointer-events:none;white-space:nowrap}
 .jj-ribbon[hidden]{display:none}
-.jj-ribbon::before,.jj-ribbon::after{content:'';position:absolute;top:8px;width:18px;height:26px;background:#a50c22;border:4px solid ${INK};z-index:-1}
+.jj-ribbon::before,.jj-ribbon::after{content:'';position:absolute;top:5px;width:16px;height:20px;background:#a50c22;border:4px solid ${INK};z-index:-1}
 .jj-ribbon::before{left:-16px;border-right:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%)}
 .jj-ribbon::after{right:-16px;border-left:none;clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%)}
 .jj-ribbon__lab{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:20px;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 ${INK},2px 0 0 ${INK},-2px 0 0 ${INK},0 -2px 0 ${INK}}
-.jj-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 3px 3px;border-radius:999px;background:var(--c);border:3px solid ${INK};
+.jj-chip{display:inline-flex;align-items:center;gap:4px;padding:0 9px 1px 2px;border-radius:999px;background:var(--c);border:3px solid ${INK};
   font-family:'Bungee','Arial Black',sans-serif;font-size:19px;color:${INK};opacity:.5}
-.jj-chip .s25-key{min-width:30px;height:28px;font-size:14px;box-shadow:0 2px 0 ${INK}}
+.jj-chip .s25-key{min-width:26px;height:22px;font-size:13px;padding:0 5px;box-shadow:0 2px 0 ${INK}}
 .jj-chip.is-now{opacity:1;transform:scale(1.12);box-shadow:3px 3px 0 ${INK}}
 .jj-chip.is-jingle{background:#fff}
 .jj-sign{font-size:30px;padding:8px 14px 10px}
@@ -186,9 +187,9 @@ export function mount(root, ctx) {
   const snow = F.snowfall(S, { count: 110 });
   snow.setAmount(0.6);
   const houses = [
-    F.houseWithChimney(S, { at: [-12.5, 0, -10], ry: 0.35, lit: false }),
-    F.houseWithChimney(S, { at: [12.8, 0, -10.5], ry: -0.4, lit: false, wall: '#e9d2b0', roof: '#1f9e5a', smoke: false }),
-    F.houseWithChimney(S, { at: [-3.5, 0, -15], ry: 0.1, lit: false, wall: '#c96f6f', roof: '#2e5db8', smoke: false }),
+    // the village sits far back on the sides, so the bell stand stays the one hero prop
+    F.houseWithChimney(S, { at: [-21, 0, -26], ry: 0.45, lit: false, wall: '#9a6a4a', roof: '#8a1428' }),
+    F.houseWithChimney(S, { at: [21.5, 0, -27], ry: -0.5, lit: false, wall: '#a8927a', roof: '#17643c', smoke: false }),
   ];
 
   // the wooden bell rack: posts, three tiers of beams with snow on top, gold finials, ropes. One draw.
@@ -272,7 +273,7 @@ export function mount(root, ctx) {
   const globePin = S.pin('SONG', () => globe.localToWorld(V3(0, 3.6, 0)), { cls: 's25-pill', anchor: 'bottom' });
 
   // the sleigh-bell shaker (CLICK): a red strap ring of little gold bells on a candy-striped post
-  const shaker = S.group({ at: remix ? [9.6, 0, 5.4] : [11.9, 0, 4.4] });
+  const shaker = S.group({ at: remix ? [9.6, 0, 5.4] : [11.2, 0, 4.4] });
   const shParts = [{ g: new T.CylinderGeometry(0.14, 0.18, 3.0, 8), at: [0, 1.5, 0], color: '#ffffff' }];
   for (let k = 0; k < 6; k++) shParts.push({ g: new T.TorusGeometry(0.19, 0.06, 5, 10), at: [0, 0.4 + k * 0.48, 0], rot: [Math.PI / 2, 0, 0], color: F.HOLIDAY.berry });
   F.toy(S, shParts, { parent: shaker });
@@ -297,20 +298,21 @@ export function mount(root, ctx) {
   const allElves = (mood, ms) => FRONT.forEach((k) => elfMood(k, mood, ms));
 
   /* ── pins: every key's job on its object ── */
-  const pinSide = (b) => (b.key === 'left' || b.key === 'w' || b.key === 's' ? -1 : 1);
   const bellPins = {};
   for (const b of Object.values(bells)) {
     const el = S.view.ownerDocument.createElement('div');
     el.className = 's25-pill jj-bellpin';
     el.style.setProperty('--c', b.color);
-    el.innerHTML = `<span class="s25-key">${S.keycap(b.key)}</span><span class="jj-n">${noteName(b.m)}</span>`;
-    const side = b.key === 'down' || b.key === 's' || b.key === 'd' ? 0 : pinSide(b);
-    const pin = S.pin(el, () => (side === 0 ? bellLip(b) : b.pivot.localToWorld(V3(side * (1.45 * b.s + 0.2), -b.H * 0.55, 0))),
-      { anchor: side === 0 ? 'top' : side < 0 ? 'right' : 'left', offset: side === 0 ? [0, 2] : [side * 4, 0] });
+    // every pin sits straight under its own bell (no pin between two bells); the Bell Lab shows the keycap only
+    el.innerHTML = `<span class="s25-key">${S.keycap(b.key)}</span>` + (remix ? '' : `<span class="jj-n">${noteName(b.m)}</span>`);
+    if (remix) el.classList.add('jj-bellpin--key');
+    const pin = S.pin(el, () => bellLip(b), { anchor: 'top', offset: [0, 2] });
     bellPins[b.key] = { pin, el };
   }
-  const setPinNote = (k, m) => { const p = bellPins[k]; if (p) p.el.querySelector('.jj-n').textContent = noteName(m); };
-  const shakerPin = F.keyPin(S, 'click', remix ? 'BEND' : 'JINGLE', () => shaker.localToWorld(V3(1.3, 4.5, 0)), { anchor: 'bottom-right' });
+  const setPinNote = (k, m) => { const n = bellPins[k] && bellPins[k].el.querySelector('.jj-n'); if (n) n.textContent = noteName(m); };
+  // under the hoop, on the post, inside the frame. In the Bell Lab CLICK = BEND lives on the rail, so no pin there.
+  const shakerPin = F.keyPin(S, 'click', 'JINGLE', () => shaker.localToWorld(V3(1.1, 2.0, 0.3)), { anchor: 'bottom-right' });
+  if (remix) shakerPin.show(false);
   // the ghost-note ribbon (L3, L4, Bell Lab): the next 3 notes
   const ribbon = S.view.ownerDocument.createElement('div');
   ribbon.className = 'jj-ribbon'; ribbon.hidden = true;

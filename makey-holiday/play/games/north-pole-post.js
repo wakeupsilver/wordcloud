@@ -127,7 +127,7 @@ const CSS = `
 .npp-env__stamp canvas{width:60px;height:60px}
 .npp-env__word{position:relative;z-index:1;font-weight:700;font-size:68px;line-height:1.0;letter-spacing:.02em}
 .npp-env__word.is-sentence{font-size:38px;font-weight:600;line-height:1.25;margin-top:12px}
-.npp-env__word.is-silly{font-size:30px;max-width:500px}
+.npp-env__word.is-silly{font-size:28px;max-width:440px}
 .npp-env__word b{background:#ffcf33;padding:0 10px;border-radius:10px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);font-weight:800}
 .npp-env__word .npp-slot{display:inline-block;min-width:1.6em;padding:0 8px;margin:2px 0;border-radius:10px;border:3px dashed #a89fc0;color:#8c84a6;font-size:.62em;
   font-family:'Fjalla One','Arial Narrow',sans-serif;letter-spacing:.05em;vertical-align:middle}
@@ -141,7 +141,8 @@ const CSS = `
 .npp-stamp.is-off{background:#9a47ff;opacity:.9}
 .npp-stamp.is-peel{animation:npp-peel .5s ease-in forwards}
 .npp-env.is-new{animation:npp-pop .45s ease-out}
-.npp-env__read{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap}
+.npp-env__read{position:relative;z-index:1;margin-top:10px;white-space:nowrap;font-size:20px;padding:3px 12px 4px}
+.npp-env__read .s25-key{min-width:30px;height:28px;font-size:14px}
 .npp-sack{display:inline-flex;align-items:center;gap:10px;padding:6px 16px 7px 8px;border-radius:18px;background:#fff;color:${INK};border:4px solid ${INK};
   box-shadow:4px 4px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:30px;letter-spacing:.04em;line-height:1;transition:transform .2s}
 .npp-sack .s25-key{min-width:44px;height:42px;font-size:22px;background:var(--sc,#fff)}
@@ -337,10 +338,10 @@ export function mount(root, ctx) {
   const glowK = { left: 0, up: 0, right: 0, down: 0 }, glowWant = { left: 0, up: 0, right: 0, down: 0 };
 
   // sack label pins: [key] LABEL + the sack's example word
-  const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x + 2.0, s.base.y + 1.6, s.base.z + 0.6),
+  const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x - 1.6, s.base.y + 1.6, s.base.z + 0.6),
     right: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), down: (s) => V3(s.base.x + 1.9, s.base.y + 2.7, s.base.z) };
-  const PIN_ANCHOR = { left: 'bottom-right', up: 'left', right: 'bottom-left', down: 'left' };
-  const PIN_OFF = remix ? { left: [20, 0], up: [0, 0], right: [-20, 0], down: [0, 0] } : { left: [60, 0], up: [0, 0], right: [-60, 0], down: [0, 0] };
+  const PIN_ANCHOR = { left: 'bottom-right', up: 'right', right: 'bottom-left', down: 'left' };
+  const PIN_OFF = { left: [70, 0], up: [0, 0], right: [-70, 0], down: [0, 0] };
   for (const k of SACK_KEYS) {
     const s = sacks[k];
     s.pin = S.pin('', () => PIN_AT[k](s), { html: true, cls: 'npp-sack', anchor: PIN_ANCHOR[k], offset: PIN_OFF[k] });
@@ -387,6 +388,16 @@ export function mount(root, ctx) {
   const env = S.pin(envEl, () => envPos, { anchor: 'center' });
   env.show(false);
   const envFx = { s: 1, r: 0 };
+  // the READ IT rail button follows the READ KEY row (remix): its glyph shows the key, a click presses that key
+  const readBtn = S.shell.querySelectorAll('.s25-tool')[4];
+  function setReadRail(k) {
+    if (!readBtn) return;
+    const gl = readBtn.querySelector('.s25-tool__glyph');
+    gl.textContent = S.keycap(k); gl.classList.toggle('is-word', S.keycap(k).length > 2);
+    setRail('space', 'READ IT');
+    readBtn.setAttribute('aria-label', `READ IT (${S.keycap(k)})`);
+  }
+  if (readBtn && remix) readBtn.addEventListener('click', () => { const rk = bend && bend.get('readKey'); if (rk && rk !== 'space') keys.press(rk, 90); });
   function setReadPin(k) { envRead.innerHTML = `<span class="s25-key">${S.keycap(k)}</span> READ IT`; }
   setReadPin('space');
   function setPic(name) {
@@ -428,7 +439,7 @@ export function mount(root, ctx) {
       { id: 'places', label: 'PLACES', values: ['WINTER', 'SPACE', 'HOME'], value: 'WINTER', onChange: () => { G.sentence.place = null; renderSentence(); } },
       { id: 'frame', label: 'SENTENCE', values: ['LONG', 'SHORT'], value: 'LONG', onChange: () => { applyFrame(); } },
       { id: 'auto', label: 'AUTO READ', values: [true, false], value: true },
-      { id: 'readKey', label: 'READ KEY', type: 'key', values: ['space', 'w', 'a', 's', 'd'], value: 'space', onChange: (v) => setReadPin(v) },
+      { id: 'readKey', label: 'READ KEY', type: 'key', values: ['space', 'w', 'a', 's', 'd'], value: 'space', onChange: (v) => { setReadPin(v); setReadRail(v); } },
       { id: 'reset', label: 'RESET', values: ['—', 'RESET!'], value: '—', onChange: (v) => { if (v === 'RESET!') { bend.reset(); bend.set('reset', '—'); } } },
     ], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'right' });
   }
@@ -438,6 +449,12 @@ export function mount(root, ctx) {
   function bulbsTo(n) { const lit = Math.round((n / Math.max(1, G.total)) * NB); for (let i = 0; i < NB; i++) bulbs.setLit(i, i < lit); }
 
   function say(text, o) { try { return sfx.say(text, o); } catch (_) { kit.hud.caption(text); return Promise.resolve(false); } }
+  // speak one thing, caption another (L3: the caption must not spell the missing letter)
+  const speakOnly = Object.getPrototypeOf(sfx).say;
+  function sayAs(spoken, caption) {
+    kit.hud.caption(caption);
+    try { return speakOnly.call(Object.getPrototypeOf(sfx), spoken); } catch (_) { return Promise.resolve(false); }
+  }
 
   async function present(my) {
     const it = G.level.items[G.idx];
@@ -469,7 +486,8 @@ export function mount(root, ctx) {
   function readIt() {
     const it = G.item; if (!it) return;
     if (remix) { readSentence(); return; }
-    say(it.say);
+    if (it.kind === 'smudge') sayAs(it.say, `Listen… ${it.shown.replace('_', ' _ ')}`);
+    else say(it.say);
     S.rail.flash('space');
   }
 
@@ -478,12 +496,13 @@ export function mount(root, ctx) {
     if (!it || G.busy) return;
     if (!sack) {   // a sleeping sack: it snores, nothing else
       sacks[k].wig = 0.5; sfx.note(45, 0.25, 'sine', 0.08); kit.hud.caption('Zzz… this sack is asleep.');
-      S.notYet(k, { right: it.answer }); return;
+      S.notYet(k, { right: it.answer, shout: false }); S.shout('NOT YET!', sacks[k].top(), { color: '#ffffff', size: 40 }); return;
     }
     const right = k === it.answer;
     // guided (L1) or second miss: no throw, just a not-yet and the glow
     if (!right && (G.level.n === 1 || G.itemMisses >= 1)) {
-      S.notYet(k, { right: it.answer });
+      S.notYet(k, { right: it.answer, shout: false });
+      S.shout('NOT YET!', sacks[k].top(), { color: '#ffffff', size: 40 });
       sacks[k].wig = 0.6;
       if (G.level.n === 1) say(wrongLine(it, sack));
       glowSack(it.answer, true, true);
@@ -727,13 +746,20 @@ export function mount(root, ctx) {
     keys.on(SACK_KEYS, (k) => { if (!ok()) return; if (remix) pull(k); else choose(k); }),
     keys.on(['space', 'click', 'w', 'a', 's', 'd'], (k) => {
       if (!ok()) return;
-      if (remix) { if (k === 'click') return; if (k === 'space' || k === bend.get('readKey')) readSentence(); return; }
+      if (remix) {
+        if (k === 'click') return;
+        const rk = bend.get('readKey');
+        if (k === rk) readSentence();
+        else if (k === 'space') { kit.hud.caption(`READ IT is on ${S.keycap(rk)} now.`); sfx.tick(); }
+        return;
+      }
       if (k === 'space' || k === 'click') { readIt(); pip.squash(0.15); }
     }),
     keys.on('f', () => { if (!alive || S.cardOpen) return; if (remix) { if (G.phase === 'play') kit.hud.message('Touch each sack, then READ IT!'); return; } hint(); }),
   ];
 
   /* ── frame ── */
+  let lastFit = -1;
   S.onFrame((dt, t) => {
     const rm = S.reducedMotion;
     for (let i = flights.length - 1; i >= 0; i--) {
@@ -745,7 +771,13 @@ export function mount(root, ctx) {
       if (f.moveEnv) envPos.copy(at);
       if (k >= 1) { flights.splice(i, 1); f.done(); }
     }
-    envEl.style.transform = `scale(${envFx.s.toFixed(3)}) rotate(${envFx.r.toFixed(1)}deg)`;
+    const fit = Math.max(0.6, Math.min(1, (S.view.clientWidth || 1110) / 1110));
+    envEl.style.transform = `scale(${(envFx.s * fit).toFixed(3)}) rotate(${envFx.r.toFixed(1)}deg)`;
+    if (fit !== lastFit) {   // small stages: the sack labels shrink with the envelope
+      lastFit = fit;
+      const ORIGIN = { left: '100% 100%', up: '100% 50%', right: '0 100%', down: '0 50%' };
+      for (const k of SACK_KEYS) { const st = sacks[k].pin.inner.style; st.transformOrigin = ORIGIN[k]; st.transform = fit < 1 ? `scale(${fit.toFixed(3)})` : ''; }
+    }
     for (const k of SACK_KEYS) {
       const s = sacks[k];
       s.wig = Math.max(0, s.wig - dt * 1.4);
@@ -779,7 +811,7 @@ export function mount(root, ctx) {
       if (!alive) return;
       G.total = 5; bulbsTo(0);
       applyFrame();
-      setReadPin(bend.get('readKey'));
+      setReadPin(bend.get('readKey')); setReadRail(bend.get('readKey'));
       envFx.s = 1; env.show(true); envEl.classList.add('is-new');
       setPic(null);
       G.phase = 'play';
@@ -811,7 +843,7 @@ export function mount(root, ctx) {
         if (G.phase !== 'play') { await kit.after(120); continue; }
         if (remix) {
           for (const k of frameSlots().map((id) => Object.keys(SILLY_SACKS).find((x) => SILLY_SACKS[x].id === id))) { await press(k); await kit.after(450); }
-          if (!bend.get('auto')) { await press('space'); }
+          if (!bend.get('auto')) { await press(bend.get('readKey')); }
           await kit.after(600);
           continue;
         }

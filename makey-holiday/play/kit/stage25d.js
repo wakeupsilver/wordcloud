@@ -155,7 +155,15 @@ const CSS = `
   font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:16px;letter-spacing:.06em}
 .s25-bubble.is-new{animation:s25-pop .3s ease-out}
 .s25-shout{position:absolute;left:0;top:0;font-family:'Bungee','Arial Black',sans-serif;font-size:var(--sz,56px);color:var(--col,#ffcf33);white-space:nowrap;
-  -webkit-text-stroke:3px ${INK};paint-order:stroke fill;text-shadow:4px 4px 0 ${INK};animation:s25-shout 1s ease-out forwards}
+  -webkit-text-stroke:3px ${INK};paint-order:stroke fill;animation:s25-shout 1s ease-out forwards;
+  text-shadow:3px 0 0 ${INK},-3px 0 0 ${INK},0 3px 0 ${INK},0 -3px 0 ${INK},2px 2px 0 ${INK},-2px 2px 0 ${INK},2px -2px 0 ${INK},-2px -2px 0 ${INK},6px 6px 0 ${INK}}
+.s25-shout--pill{padding:2px 22px 6px;border-radius:999px;background:#fff;border:5px solid ${INK};box-shadow:5px 5px 0 ${INK};-webkit-text-stroke:2px ${INK};
+  text-shadow:2px 0 0 ${INK},-2px 0 0 ${INK},0 2px 0 ${INK},0 -2px 0 ${INK},3px 3px 0 ${INK}}
+.mmk.s25-on .mmk-toast{top:72px;z-index:5;color:${INK};background:#ffcf33;border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif}
+.mmk.s25-on .mmk-body:has(.mmk-hintbox:not([hidden])) .mmk-toast{left:138px;transform:none;max-width:calc(100% - min(360px,46%) - 200px);white-space:normal;font-size:18px}
+.mmk.s25-on .mmk-hintbox{top:74px;right:42px;z-index:5;width:min(360px,46%);padding:12px 16px 4px;background:#fff;color:${INK};border:4px solid ${INK};border-radius:18px;
+  box-shadow:5px 5px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;font-weight:600;font-size:20px;line-height:1.3}
+.mmk.s25-on .mmk-hintbox__kicker{display:inline-block;padding:2px 10px 3px;border-radius:8px;background:#8ec640;color:#173300;border:3px solid ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:14px;letter-spacing:.04em}
 @keyframes s25-shout{0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}
   35%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1}100%{transform:translate(-50%,-110%) scale(1) rotate(0);opacity:0}}
 .s25[data-motion=reduced] .s25-shout{animation:s25-fade 1s ease-out forwards;transform:translate(-50%,-50%)}
@@ -772,7 +780,7 @@ export function createStage25d(root, kit, opts = {}) {
     if (b) { b.classList.remove('is-nope'); void b.offsetWidth; b.classList.add('is-nope'); win.setTimeout(() => b.classList.remove('is-nope'), 450); }
     const rights = o.right == null ? [] : [].concat(o.right);
     for (const r of rights) { const rb = railBtns[r]; if (rb) { rb.classList.remove('is-right'); void rb.offsetWidth; rb.classList.add('is-right'); win.setTimeout(() => rb.classList.remove('is-right'), 1600); } }
-    if (o.shout !== false) shout(o.shout || 'NOT YET!', o.pos || null, { color: '#ff5fa2', size: 40 });
+    if (o.shout !== false) shout(o.shout || 'NOT YET!', o.pos || null, { color: '#ff5fa2', size: 40 }).classList.add('s25-shout--pill');
     bump(2);
     if (o.line && typeof opts.say === 'function') { try { opts.say(o.line); } catch (_) { /* game gone */ } }
     return nopeRow;

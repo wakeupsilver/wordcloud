@@ -147,12 +147,13 @@ export function buildReindeer(S, o = {}) {
 /* ───────────────────────────── the game ───────────────────────────── */
 
 const CSS = `
-.cd-wish{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px 3px;border-radius:14px;background:#fff;border:3px solid #1f1a2e;box-shadow:3px 3px 0 #1f1a2e}
+.cd-wish{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 9px 4px;border-radius:16px;background:#fff;border:4px solid var(--sc,#ffcf33);box-shadow:0 0 0 3px #1f1a2e,4px 4px 0 3px #1f1a2e}
 .cd-wish__row{display:flex;gap:2px}
 .cd-wish__n{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;line-height:1;color:#1f1a2e;letter-spacing:.03em}
-.cd-wish--later{background:#1f1a2e;border-color:#fff}
+.cd-wish--later{background:rgba(31,26,46,.7);border:0;box-shadow:none;padding:1px 8px 2px;border-radius:9px}
 .cd-wish--later .cd-wish__n{color:#fff}
-.cd-sock{display:block;width:22px;height:28px}
+.cd-sock{display:block;width:30px;height:38px}
+.cd-x2{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;padding:1px 6px;border-radius:8px;background:#1f1a2e;color:#ffcf33;margin-left:-2px}
 .cd-zzz{font-family:'Lexend','Segoe UI',sans-serif;font-weight:700;font-size:18px;color:#e6ecff;padding:1px 9px 2px;border-radius:10px;background:rgba(31,26,46,.55)}
 .cd-arrow{display:inline-flex;align-items:center;gap:6px;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:20px;padding:4px 12px 5px;border-radius:999px;background:#fff;color:#1f1a2e;border:3px solid #1f1a2e;box-shadow:3px 3px 0 #1f1a2e}
 .cd-arrow.is-p2{background:#ffd6e8}
@@ -230,7 +231,15 @@ export function mount(root, ctx) {
     { g: new T.BoxGeometry(0.5, 0.06, 0.5), at: [0, STACK_H + 0.17, 0], color: '#2a1a24' },
   ]);
   const vcMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: S.mat('#ffffff').gradientMap });
-  const stacks = S.instanced(stackGeo, vcMat, allPools.length);
+  const stacks = S.instanced(stackGeo, vcMat, allPools.length, { colors: true });
+  // vertical light beacons over wish chimneys (1 additive instanced draw)
+  const beamGeo = new T.CylinderGeometry(0.32, 0.55, 1, 14, 1, true).translate(0, 0.5, 0);
+  const beams = S.instanced(beamGeo, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.32, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }), allPools.length, { colors: true });
+  beams.mesh.renderOrder = 3;
+  // the streets the sleigh is not on are dimmed so its own street pops
+  const dimCache = new Map();
+  const dimOf = (m) => { if (!dimCache.has(m)) { const c = m.clone(); c.color = new T.Color('#8e97c4'); dimCache.set(m, c); } return dimCache.get(m); };
+  for (const ph of allPools) { ph.body = ph.h.obj.children.find((c) => c.isMesh); ph.bodyMat = ph.body.material; ph.dim = false; }
   // shared chimney smoke (4 puffs per lit chimney)
   const smoke = S.instanced(S.geo.sphere(1, 9), S.mat('#e9ecf8'), allPools.length * 4);
   // soft glows: ring, beacons, porches, window flashes, Rudolph's nose (1 draw) + small sparks (1 draw)
@@ -277,10 +286,13 @@ export function mount(root, ctx) {
   const players = [makeSleigh(0), makeSleigh(1)];
   players[1].g.visible = false;
   const ringMatGold = new T.MeshBasicMaterial({ color: '#ffcf33', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
-  const ringMatIdle = [new T.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }), new T.MeshBasicMaterial({ color: '#ffd6e8', transparent: true, opacity: 0.65, depthWrite: false, depthTest: false })];
+  const ringMatIdle = [new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false }), new T.MeshBasicMaterial({ color: '#ffc2dd', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false })];
+  const ringInk = new T.MeshBasicMaterial({ color: '#1f1a2e', transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
+  const inkGeo = new T.TorusGeometry(1, 0.3, 8, 44).rotateX(Math.PI / 2);
   const ringGeo = new T.TorusGeometry(1, 0.17, 8, 44).rotateX(Math.PI / 2);
   for (const p of players) {
     p.ringMesh = new T.Mesh(ringGeo, ringMatIdle[p.id]); p.ringMesh.renderOrder = 6; S.scene.add(p.ringMesh);
+    p.ringInk = new T.Mesh(inkGeo, ringInk); p.ringInk.renderOrder = 5; p.ringInk.position.y = -0.04; p.ringMesh.add(p.ringInk);
     p.ring = { x: 0, y: 4.6, gold: false, house: null, offset: 9, near: null };
   }
   players[1].ringMesh.visible = false;
@@ -313,7 +325,7 @@ export function mount(root, ctx) {
   let strings = [];
   const STRING_COLS = ['#ff3b4f', '#ffcf33', '#2ee6e6', '#8ec640', '#ff5fa2', '#ff8a1e'];
   if (remix) {
-    strings = [[-30, 13.2, -44, 2.6], [-34, 11.0, -40, 2.4], [-32, 8.9, -36, 2.2]].map(([x0, y, z, sag], i) => {
+    strings = [[-34, 8.6, -34, 0.9], [-30, 7.6, -30, 0.8], [-27, 6.6, -26, 0.7]].map(([x0, y, z, sag], i) => {
       const pts = []; for (let j = 0; j <= 4; j++) pts.push([x0 + j * (-x0 * 2) / 4, y + (j % 2 ? 1.2 : 0), z]);
       const sl = F.stringLights(S, { points: pts, count: 16, sag, lit: false, size: 2.0 });
       return { sl, next: 0, color: i };
@@ -326,7 +338,7 @@ export function mount(root, ctx) {
   helpPin.show(false);
   const dropPin = F.keyPin(S, 'space', 'DROP', () => V3(players[0].ring.x, players[0].ring.y - 0.4, players[0].z + 0.8), { anchor: 'top' });
   dropPin.show(false);
-  const arrowPins = players.map((p) => { const pin = S.pin('', () => V3(13.2, 5.8, STREET_Z[p.arrowStreet == null ? 1 : p.arrowStreet]), { html: true, cls: 'cd-arrow' + (p.id ? ' is-p2' : ''), anchor: 'right' }); pin.show(false); return pin; });
+  const arrowPins = players.map((p) => { const pin = S.pin('', () => V3(11, 5.8, STREET_Z[p.arrowStreet == null ? 1 : p.arrowStreet]), { html: true, cls: 'cd-arrow' + (p.id ? ' is-p2' : ''), anchor: 'right', offset: [0, p.id ? -48 : 0] }); pin.show(false); return pin; });
 
   /* ── BEND panel (created BEFORE our own key handlers) ── */
   let bend = null;
@@ -395,10 +407,9 @@ export function mount(root, ctx) {
       let row = '';
       for (let i = 0; i < d.total; i++) row += stockingSvg(col, i < d.got);
       const n = d.total > 1 && !d.done ? `<span class="cd-wish__n">${d.got} OF ${d.total}</span>` : '';
-      return `<div class="cd-wish"><div class="cd-wish__row">${row}</div>${n}</div>`;
+      return `<div class="cd-wish" style="--sc:${G.twoP ? col : '#ffcf33'}"><div class="cd-wish__row">${row}</div>${n}</div>`;
     }
-    // sleeping houses say Zzz only where it helps: ahead of a sleigh, on its street
-    if (activeStreet(d.s) && G.phase === 'play' && players.some((p) => p.g.visible && p.street === d.s && screenX(d) > p.x - 1 && screenX(d) < p.x + 16)) return '<div class="cd-zzz">Zzz</div>';
+    // sleeping houses: no pin (their dark windows already say asleep)
     return '';
   }
 
@@ -452,7 +463,7 @@ export function mount(root, ctx) {
     hints = kit.hint(li === 0
       ? ['Wait for the sleigh to stop. The ring turns gold!', 'When the ring is gold, touch SPACE.', 'Look: SPACE is glowing. Touch it now!']
       : ["Watch the ring on the roofs: drop when it's gold.", 'Hold ← WHOA to slow down.', 'Slow motion! Drop when DROP glows.']);
-    G.helpUntil = S.time + 14 * ts();
+    G.helpUntil = S.time + (L.arrow ? 5 : 14) * ts();
     kit.hud.caption('[sleigh bells]');
     G.phase = 'play';
     return new Promise((res) => { G.levelDone = res; });
@@ -720,22 +731,28 @@ export function mount(root, ctx) {
         const html = pinFor(d);
         if (html !== ph.pinKey) { ph.pinKey = html; ph.pin.set(html); ph.pin.show(!!html); }
         ph.tmp.set(d.cx - G.W, d.cy + 1.25, d.cz);
-        stacks.set(nStack++, d.cx - G.W, d.cy - 0.12 - STACK_H - 0.06, d.cz, 1, 1, 1);
+        const dim = play && !players.some((p) => p.g.visible && p.street === s);
+        if (dim !== ph.dim) { ph.dim = dim; ph.body.material = dim ? dimOf(ph.bodyMat) : ph.bodyMat; }
+        stacks.set(nStack++, d.cx - G.W, d.cy - 0.12 - STACK_H - 0.06, d.cz, 1, 1, 1, 0, dim ? '#8e97c4' : '#ffffff');
       }
     }
     stacks.count(nStack); stacks.commit();
     for (const ph of allPools) if (!ph.used && ph.h.obj.visible) { ph.h.obj.visible = false; ph.data = null; ph.pin.show(false); ph.pinKey = ''; }
     // beacons, porches, flashes, smoke
-    let sm = 0;
+    let sm = 0, nb = 0;
     allPools.forEach((ph, i) => {
       const d = ph.used ? ph.data : null;
       const x = d ? d.X - G.W : 0;
       if (d && d.wish && d.need > 0 && !d.passed && !remix) {
         const col = G.twoP ? (d.owner ? P2C : P1C) : '#ffd66b';
-        glows.set(GL.beacon + i, d.cx - G.W, d.cy + 0.25, d.cz, col, rm() ? 0.7 : 0.55 + 0.25 * Math.sin(t * 2 + i));
+        const k = rm() ? 0.85 : 0.75 + 0.25 * Math.sin(t * 2 + i);
+        glows.set(GL.beacon + i, d.cx - G.W, d.cy + 0.3, d.cz, col, k);
+        beams.set(nb++, d.cx - G.W, d.cy + 0.15, d.cz, 1, 3.2, 1, 0, new T.Color(col).multiplyScalar(k));
       } else glows.set(GL.beacon + i, 0, -40, 0, '#000000', 0);
       const warm = d && (d.done || (remix && d.lit));
+      const wishLit = d && d.wish && d.need > 0 && !d.passed && !remix;
       if (warm) glows.set(GL.porch + i, x - d.st.w * 0.2, 1.0, STREET_Z[d.s] + 2.4, '#ffb347', 0.55);
+      else if (wishLit) glows.set(GL.porch + i, x + d.st.w * 0.22, d.st.h * 0.56, STREET_Z[d.s] + 2.1, '#ffc45a', rm() ? 0.9 : 0.8 + 0.15 * Math.sin(t * 2 + i));
       else glows.set(GL.porch + i, 0, -40, 0, '#000000', 0);
       if (d && warm) {
         const age = t - d.doneT;
@@ -748,6 +765,7 @@ export function mount(root, ctx) {
       }
     });
     smoke.count(sm); smoke.mesh.visible = sm > 0; smoke.commit();
+    beams.count(nb); beams.mesh.visible = nb > 0; beams.commit();
     for (let i = 0; i < 6; i++) {
       const d = visible.filter((x) => t - x.flashT < 0.8)[i];
       if (d) glows.set(GL.flash + i, d.X - G.W + d.st.w * 0.22, d.st.h * 0.56, STREET_Z[d.s] + 2.1, '#ffd66b', 1.1 * (1 - (t - d.flashT) / 0.8));
@@ -853,7 +871,6 @@ export function mount(root, ctx) {
         if (screenX(d) < p.x - cr - 0.2) {
           d.passed = true; d.ver++; G.misses[d.owner]++;
           sfx.miss();
-          S.shout('LOOP-BACK LATER', V3(screenX(d), d.cy + 1.8, d.cz), { color: '#9fe0ff', size: 28 });
           if (G.slowmo) G.slowmo = false;
         }
         if (d.need === 0 && G.slowmo) G.slowmo = false;
@@ -912,12 +929,12 @@ export function mount(root, ctx) {
         if (!w) { pin.show(false); return; }
         p.arrowStreet = w.s;
         const up = p.id ? 'w' : 'up', dn = p.id ? 's' : 'down';
-        const html = w.s === p.street ? `✓ ${STREET_NAME[w.s]}` : `${keyHtml(w.s < p.street ? up : dn)}${Math.abs(w.s - p.street) > 1 ? keyHtml(w.s < p.street ? up : dn) : ''} ${STREET_NAME[w.s]}`;
+        const html = w.s === p.street ? `✓ ${STREET_NAME[w.s]}` : `${keyHtml(w.s < p.street ? up : dn)}${Math.abs(w.s - p.street) > 1 ? '<span class="cd-x2">×2</span>' : ''} ${STREET_NAME[w.s]}`;
         if (pin.lastHtml !== html) { pin.lastHtml = html; pin.set(html); }
         pin.show(true);
       });
     } else if (remix && play) {
-      helpPin.show(S.time < G.helpUntil); dropPin.show(S.time < G.helpUntil);
+      helpPin.show(S.time < G.helpUntil && !bend.isOpen); dropPin.show(S.time < G.helpUntil && !bend.isOpen);
       arrowPins.forEach((pin) => pin.show(false));
     } else { helpPin.show(false); dropPin.show(false); arrowPins.forEach((pin) => pin.show(false)); }
 
