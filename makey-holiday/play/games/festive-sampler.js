@@ -14,7 +14,7 @@ export const meta = {
 };
 
 const COLS = [-8, -4, 0, 4, 8];        // walk grid on the snow (x)
-const ROWS = [1.6, 4.6];               // back row, front row (z)
+const ROWS = [1.2, 5.4];               // back row, front row (z)
 const GIFTS = [{ c: 0, r: 0, color: F.HOLIDAY.berry }, { c: 4, r: 1, color: F.HOLIDAY.ice }, { c: 3, r: 0, color: F.HOLIDAY.holly }];
 
 export function mount(root, ctx) {
@@ -43,7 +43,7 @@ export function mount(root, ctx) {
   const house = F.houseWithChimney(S, { at: [-11.2, 0, -6.4], ry: 0.32, lit: false });
   const man = F.snowman(S, { at: [-12.6, 0, 2.2], h: 3.4, ry: 0.35 });
   const sl = F.sleigh(S, { at: [10.8, 0, -4.6], ry: -0.5, scale: 1.15 });
-  F.giftPile(S, { at: [5.2, 0, -3.4], items: [[0, 0, 1.1, F.HOLIDAY.candy, 0.3], [1.2, 0.4, 0.8, F.HOLIDAY.gold, -0.2], [0.6, -0.9, 0.7, '#9a47ff', 0.6]] });
+  F.giftPile(S, { at: [6.6, 0, -7.4], items: [[0, 0, 1.1, F.HOLIDAY.candy, 0.3], [1.2, 0.4, 0.8, F.HOLIDAY.gold, -0.2], [0.6, -0.9, 0.7, '#9a47ff', 0.6]] });
   F.candyCane(S, { at: [-15.2, 0, 5.4], h: 3.2, ry: 0.4 });
   F.candyCane(S, { at: [14.6, 0, 5.4], h: 3.2, ry: Math.PI - 0.4 });
   // string lights swag from the cottage eave to a lamp post and on to the tree
@@ -57,9 +57,9 @@ export function mount(root, ctx) {
   const lights = F.stringLights(S, { points: [[-9.4, 4.2, -4.4], [-5.6, 5.3, -2.2], [-2.6, 4.6, -3.6]], sag: 1.6, lit: false });
   const lights2 = F.stringLights(S, { points: [[2.6, 4.6, -3.6], [6.6, 5.2, -4.2], [9.6, 3.4, -4.4]], sag: 1.6, lit: false });
   // the three gifts to find
-  const gifts = GIFTS.map((g, i) => ({ ...g, i, open: false, obj: F.gift(S, { at: [COLS[g.c], 0, ROWS[g.r] - 0.2], size: 1.25, color: g.color, ry: (i - 1) * 0.35 }) }));
+  const gifts = GIFTS.map((g, i) => ({ ...g, i, open: false, obj: F.gift(S, { at: [COLS[g.c] + 0.3, 0, ROWS[g.r] - 1.3], size: 1.25, color: g.color, ry: (i - 1) * 0.35 }) }));
   const shadows = S.blobs(8);
-  [[0, -4.2, 2.6], [-11.2, -6.4, 3.4], [-12.6, 2.2, 1.3], [10.8, -4.6, 2.6], ...gifts.map((g) => [COLS[g.c], ROWS[g.r] - 0.2, 1])].forEach(([x, z, r], i) => shadows.set(i, x, z, r));
+  [[0, -4.2, 2.6], [-11.2, -6.4, 3.4], [-12.6, 2.2, 1.3], [10.8, -4.6, 2.6], ...gifts.map((g) => [COLS[g.c] + 0.3, ROWS[g.r] - 1.3, 1])].forEach(([x, z, r], i) => shadows.set(i, x, z, r));
   shadows.count(7); shadows.commit();
 
   // ── Tally ──
@@ -106,12 +106,10 @@ export function mount(root, ctx) {
     const c = Math.max(0, Math.min(4, G.c + dc)), r = Math.max(0, Math.min(1, G.r + dr));
     if (c === G.c && r === G.r) { tally.squash(0.2); sfx.tick(); return; }
     G.c = c; G.r = r; G.busy = true;
-    if (dc) tally.look(dc);
     tally.hop(0.5, 300);
     sfx.note(67 + r * 2 + c, 0.08, 'triangle', 0.12);
     const ms = remix && bend ? [0, 420, 300, 200][bend.get('walk')] : 300;
-    await kit.tween(pos, { x: COLS[c], z: ROWS[r] }, ms, 'out');
-    G.busy = false;
+    try { await kit.tween(pos, { x: COLS[c], z: ROWS[r] }, ms, 'out'); } finally { G.busy = false; }
     const g = gifts.find((x) => !x.open && x.c === c && x.r === r);
     if (g) openGift(g);
   }

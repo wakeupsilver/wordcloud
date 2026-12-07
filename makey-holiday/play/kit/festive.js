@@ -57,7 +57,7 @@ export const XMAS_BURST = Object.freeze(['#e8112d', '#1f9e5a', '#ffcf33', '#ffff
 /** One bezel look per game. Pass to createStage25d via stageLook(key). hills = winterBackdrop far hills. */
 export const FRAMES = Object.freeze({
   xmas1:   { name: 'Candy Red',     frame: '#e8112d', frameDark: '#7d0718', sky: ['#2b2f86', '#7b6fe0', '#ffc2d6'], ground: '#f2f7ff', look: 'dusk',  hills: ['#e4ecff', '#d2dcfb', '#f0d6f0', '#c9d4f5'] },
-  xmas2:   { name: 'Pine Green',    frame: '#1f9e5a', frameDark: '#0b4a2a', sky: ['#0b1240', '#24418f', '#7fa6f0'], ground: '#eaf2ff', look: 'night', hills: ['#c4d2f6', '#b2c2ef', '#d4def8', '#a9b8ea'] },
+  xmas2:   { name: 'Pine Green',    frame: '#1f9e5a', frameDark: '#0b4a2a', sky: ['#0b1240', '#24418f', '#7fa6f0'], ground: '#e2ebfd', look: 'night', hills: ['#c4d2f6', '#b2c2ef', '#d4def8', '#a9b8ea'] },
   xmas3:   { name: 'Frost Blue',    frame: '#2fa8e8', frameDark: '#0b4f7d', sky: ['#56c2ff', '#c8eeff', '#fff2f7'], ground: '#f5f9ff', look: 'day',   hills: ['#ffffff', '#e2efff', '#d0e6ff', '#eef5ff'] },
   newyear: { name: 'Midnight Gold', frame: '#f5b400', frameDark: '#7a4d00', sky: ['#05081f', '#18206a', '#5a3aa8'], ground: '#c3cdf0', look: 'night', hills: ['#8f9bd6', '#7d89c9', '#a3aee0', '#6f7bbd'] },
   coding:  { name: 'Byte Orange',   frame: '#ff8a1e', frameDark: '#9a4508', sky: ['#3a2a8f', '#8a72e8', '#ffd2bf'], ground: '#eef4ff', look: 'dusk',  hills: ['#e4ecff', '#d8d2fb', '#f3dccd', '#c9d4f5'] },
@@ -67,7 +67,7 @@ export const FRAMES = Object.freeze({
 
 /** Ready camera framings for a winter diorama (sky band visible above the hills). */
 export const CAMERA = Object.freeze({
-  winter: { fov: 24, tilt: 14, target: [0, 4.6, 0], fit: [31, 16.5], sway: 0.25 },
+  winter: { fov: 24, tilt: 9, target: [0, 4.6, 0], fit: [31, 16.5], sway: 0.25 },
   close:  { fov: 26, tilt: 20, target: [0, 3.6, 1], fit: [24, 13.5], sway: 0.2 },
 });
 
@@ -289,7 +289,7 @@ export function snowfall(S, o = {}) {
 
 /** Dim and tint the stage lights for a night or dusk scene (glows then pop). look: 'night' | 'dusk' | 'day' */
 export function moodLight(S, look = 'night') {
-  const L = { night: { hemi: [1.25, '#d4ddff', '#7f86c9'], sun: [1.15, '#c9d8ff'] }, dusk: { hemi: [1.45, '#ffe9f2', '#a99ad8'], sun: [1.6, '#ffe2c9'] }, day: { hemi: [1.6, '#ffffff', '#d8c8ff'], sun: [1.9, '#ffffff'] } }[look] || null;
+  const L = { night: { hemi: [1.15, '#d0daff', '#7078c0'], sun: [1.1, '#c9d8ff'] }, dusk: { hemi: [1.45, '#ffe9f2', '#a99ad8'], sun: [1.6, '#ffe2c9'] }, day: { hemi: [1.6, '#ffffff', '#d8c8ff'], sun: [1.9, '#ffffff'] } }[look] || null;
   if (!L) return;
   S.scene.traverse((x) => {
     if (x.isHemisphereLight) { x.intensity = L.hemi[0]; x.color.set(L.hemi[1]); x.groundColor.set(L.hemi[2]); }
@@ -334,7 +334,7 @@ export function winterBackdrop(S, o = {}) {
   // mountains (rock + snow cap)
   if (o.mountains !== false) {
     const rock = night ? ['#5d6cb8', '#4b5aa6', '#6a78c2'] : ['#8fb3e8', '#7aa3df', '#a2c1ee'];
-    const M = [[-52, -78, 30, 18], [-24, -86, 38, 22], [8, -82, 33, 19], [40, -88, 40, 23], [66, -80, 28, 16]];
+    const M = [[-62, -96, 11, 19], [-34, -104, 14, 24], [-8, -98, 9, 17], [20, -106, 15, 26], [50, -98, 11, 20], [78, -102, 9, 17]];
     const mr = S.instanced(S.geo.cone(1, 1, 7), S.mat('#ffffff'), M.length, { colors: true });
     const mc = S.instanced(S.geo.cone(1, 1, 7), S.mat('#ffffff'), M.length, { colors: true });
     M.forEach(([x, z, h, r], i) => {
@@ -368,19 +368,22 @@ export function winterBackdrop(S, o = {}) {
   let stars = null, moon = null;
   const T = S.THREE;
   const sky = (u, v, depth = 0.9965) => new T.Vector3(u, v, depth).unproject(S.camera);
+  S.camera.updateMatrixWorld();
+  const hz = Math.max(-0.6, Math.min(0.85, new T.Vector3(0, 6, -95).project(S.camera).y));   // just above the far hills
+  const skyV = (k) => hz + (1 - hz) * k;                                                      // k 0..1 up the visible sky band
   if (night && o.moon !== false) {
-    const p = sky(o.moonAt ? o.moonAt[0] : 0.62, o.moonAt ? o.moonAt[1] : 0.72);
+    const p = sky(o.moonAt ? o.moonAt[0] : 0.62, skyV(o.moonAt ? o.moonAt[1] : 0.55));
     moon = S.sphere(3.2, { seg: 20, at: [p.x, p.y, p.z], mat: S.mat('#fff6d8', { basic: true }) });
     const halo = glowPoints(S, 1, { size: 26 });
     halo.set(0, p.x, p.y, p.z, '#fff1c0', look === 'night' ? 0.55 : 0.35); halo.count(1); halo.commit();
   }
   if (night && o.stars !== 0) {
     const n = o.stars || 70;
-    stars = glowPoints(S, n, { size: 2.1 });
+    stars = glowPoints(S, n, { size: 2.6 });
     const rnd = mulberry(11);
     const tw = [];
     for (let i = 0; i < n; i++) {
-      const p = sky(rnd() * 2 - 1, 0.25 + rnd() * 0.75);
+      const p = sky(rnd() * 2 - 1, skyV(0.1 + rnd() * 0.9));
       const k = 0.35 + rnd() * 0.65;
       stars.set(i, p.x, p.y, p.z, rnd() < 0.2 ? '#ffe9a8' : '#dfe8ff', k);
       tw.push([k, rnd() * 6.3, 0.4 + rnd() * 0.8]);
@@ -415,10 +418,10 @@ export function xmasTree(S, o = {}) {
   tiers.forEach(([r, th, y0, col], k) => {
     parts.push({ g: G.cone(S, r, th, 10), at: [0, y0 + th / 2, 0], rot: [0, k * 0.31, 0], color: col });
     // snow resting on the tier's rim: a ring of squashed lumps
-    const lumps = 9;
+    const lumps = 7;
     for (let j = 0; j < lumps; j++) {
       const a = (j / lumps) * Math.PI * 2 + k * 0.4;
-      parts.push({ g: G.sph(S, 0.3, 8), at: [Math.sin(a) * r * 0.86, y0 + 0.2, Math.cos(a) * r * 0.86], s: [1.25, 0.5, 1.05], rot: [0, a, 0], color: j % 3 ? HOLIDAY.snow : '#ffffff' });
+      parts.push({ g: G.sph(S, 0.22, 8), at: [Math.sin(a) * r * 0.9, y0 + 0.12, Math.cos(a) * r * 0.9], s: [1.5, 0.42, 1.1], rot: [0, a, 0], color: j % 3 ? HOLIDAY.snow : '#ffffff' });
     }
   });
   toy(S, parts, { parent: g }).scale.setScalar(s);
@@ -447,8 +450,21 @@ export function xmasTree(S, o = {}) {
     glow.set(i, p.x, p.y, p.z, c, lit[i] ? 0.9 : 0);
   };
   if (n) { for (let i = 0; i < n; i++) paint(i); orn.count(n); glow.count(n); orn.commit(); glow.commit(); }
+  // a warm pool of light on the snow under the tree while it is lit
+  let pool = null;
+  if (o.pool !== false) {
+    const tex = canvasTex(S, 128, (c, n) => {
+      const gr = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+      gr.addColorStop(0, 'rgba(255,214,110,.55)'); gr.addColorStop(0.5, 'rgba(255,190,90,.22)'); gr.addColorStop(1, 'rgba(255,190,90,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, n, n);
+    });
+    pool = new T.Mesh(new T.PlaneGeometry(9 * s, 7 * s).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    pool.position.y = 0.03; pool.renderOrder = -1;
+    g.add(pool);
+  }
   const topY = (3.5 + 1.8) * s;
   const st = o.star === false ? null : star(S, { at: [0, topY + 0.5 * s, 0], size: 0.75 * s, parent: g, lit: o.lit !== false });
+  if (pool) pool.visible = o.lit !== false;
   function update(dt, t) {
     if (!n || S.reducedMotion || o.twinkle === false) return;
     for (let i = 0; i < n; i++) if (lit[i]) glow.dim(i, 0.72 + 0.28 * Math.sin(t * 2.1 + i * 1.7));   // 0.33 Hz swell
@@ -458,7 +474,7 @@ export function xmasTree(S, o = {}) {
   const api = {
     obj: g, count: n, star: st, update,
     setLit(i, on = true) { if (i < 0 || i >= n || lit[i] === !!on) return api; lit[i] = !!on; paint(i); orn.commit(); glow.commit(); return api; },
-    setAllLit(on = true) { for (let i = 0; i < n; i++) { lit[i] = !!on; paint(i); } if (n) { orn.commit(); glow.commit(); } if (st) st.setLit(on); return api; },
+    setAllLit(on = true) { for (let i = 0; i < n; i++) { lit[i] = !!on; paint(i); } if (n) { orn.commit(); glow.commit(); } if (st) st.setLit(on); if (pool) pool.visible = !!on; return api; },
     isLit: (i) => !!lit[i],
     litCount: () => lit.filter(Boolean).length,
     ornamentAt(i, out = new T.Vector3()) { return g.localToWorld(out.copy(spots[i] || spots[0])); },
@@ -523,22 +539,25 @@ export function gift(S, o = {}) {
   const lid = S.group({ at: [0, bh + lh / 2 - 0.02, 0], parent: g });
   toy(S, [{ g: G.box(S, s * 1.08, lh, s * 1.08, lh * 0.3), color: darker(S, color, 0.92) }, ...ribbonParts(S, rib, s * 1.08, lh, s * 1.08, true)], { parent: lid });
   const rest = lid.position.clone();
+  // a warm glow that wakes up inside an opened box
+  const inside = glowPoints(S, 1, { size: 2.4 * s, parent: g });
+  inside.set(0, 0, bh + 0.15, 0, '#ffd66b', 0); inside.count(1); inside.commit();
   let anim = null, open = false;
   autoRun(S, o, (dt) => {
     if (!anim) return;
     anim.t = Math.min(1, anim.t + dt / anim.dur);
     const k = anim.t, e = 1 - Math.pow(1 - k, 3);
-    if (anim.to) {
-      const hop = S.reducedMotion ? 0.35 * e : Math.sin(Math.PI * Math.min(1, k * 1.15)) * s * 1.1;
-      lid.position.set(rest.x - e * s * 0.75, rest.y + hop + e * -bh * 0.55, rest.z + e * s * 0.15);
-      lid.rotation.z = e * 1.25;
-    } else { lid.position.lerpVectors(lid.position, rest, e); lid.rotation.z *= 1 - e; }
+    const hop = anim.to && !S.reducedMotion ? Math.sin(Math.PI * k) * s * 1.2 : 0;
+    const a = anim.to ? e : 1 - e;                       // 0 = on the box, 1 = resting on the snow beside it
+    lid.position.set(rest.x - a * s * 1.15, rest.y + (lh / 2 - rest.y) * a + hop, rest.z + a * s * 0.3);
+    lid.rotation.set(0, a * 0.5, a * 0.22);
+    inside.dim(0, (anim.to ? e : 1 - e) * 0.9); inside.commit();
     if (k >= 1) anim = null;
   });
   return {
     obj: g, lid,
     get isOpen() { return open; },
-    open() { if (!open) { open = true; anim = { t: 0, dur: 0.55, to: true }; } },
+    open() { if (!open) { open = true; anim = { t: 0, dur: 0.6, to: true }; } },
     close() { if (open) { open = false; anim = { t: 0, dur: 0.35, to: false }; } },
     get top() { return g.localToWorld(new T.Vector3(0, bh + lh + 0.4, 0)); },
   };
@@ -871,21 +890,21 @@ export function keyPin(S, key, label, target, o = {}) {
 }
 
 const CSS = `
-.fx-dress .s25-frame::before{content:'';position:absolute;left:22px;right:22px;top:-9px;height:20px;pointer-events:none;z-index:0;border-radius:12px 12px 0 0;
-  background:radial-gradient(circle at 10px 6px,#fff 9px,transparent 10px) 0 9px/38px 22px repeat-x,
-    radial-gradient(circle at 26px 4px,#fff 6px,transparent 7px) 0 11px/38px 22px repeat-x,linear-gradient(#fff,#fff) 0 0/100% 11px no-repeat;
-  filter:drop-shadow(0 3px 0 rgba(0,0,0,.18))}
+.fx-dress .s25-frame::before{content:'';position:absolute;left:26px;right:26px;top:-7px;height:22px;pointer-events:none;z-index:0;
+  background:radial-gradient(circle at 50% 0,#fff 0 10px,transparent 11px) 0 4px/30px 18px repeat-x,
+    radial-gradient(circle at 50% 0,#fff 0 6px,transparent 7px) 15px 6px/30px 14px repeat-x,
+    linear-gradient(#fff,#fff) 0 0/100% 9px no-repeat;border-radius:10px 10px 0 0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.16))}
 .fx-dress .s25-strip{position:relative;z-index:1}
 .fx-dress .s25-card__kicker{background:var(--fx-kicker,#e8112d)}
 .fx-dress .s25-card__title{color:var(--fx-title,#e8112d)}
-.fx-bend{position:absolute;top:16px;right:16px;bottom:16px;z-index:6;width:min(400px,48%);display:flex;flex-direction:column;gap:6px;padding:30px 14px 12px;
+.fx-bend{position:absolute;top:22px;right:16px;max-height:calc(100% - 38px);z-index:6;width:min(400px,48%);display:flex;flex-direction:column;gap:6px;padding:30px 14px 12px;
   background:#fff;color:${INK};border:5px solid ${INK};border-radius:22px;box-shadow:7px 7px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;
   transform:translateX(calc(100% + 40px));transition:transform .3s cubic-bezier(.3,1.35,.6,1);pointer-events:none}
 .fx-bend.is-open{transform:none}
 .s25[data-motion=reduced] .fx-bend{transition:none}
 .fx-bend__kick{position:absolute;top:-20px;left:18px;padding:5px 16px 6px;background:${HOLIDAY.bend};color:#fff;border:4px solid ${INK};border-radius:10px;
   transform:rotate(-3deg);box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px;text-shadow:2px 2px 0 ${INK}}
-.fx-bend__rows{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.fx-bend__rows{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:2px 6px 6px 0}
 .fx-bend__row{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 8px 4px 12px;border-radius:14px;border:3px solid transparent}
 .fx-bend__row.is-sel{background:#ffcf33;border-color:${INK};box-shadow:3px 3px 0 ${INK}}
 .fx-bend__label{flex:1;min-width:0;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
