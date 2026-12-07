@@ -269,3 +269,105 @@ Move the 10 WOW moments directly under the north star.
 | audio | 6 (fatigue, off-beat pickups) | 8.5 |
 | buildability | 6 (import map, emissive merge, bloom cost) | 8 |
 | overworld fun | 8.5 | 9 |
+
+---
+
+## Cycle 2: re-review of the revised sheet (Build Card §0B + Changelog)
+
+### Verdict: SHIP. Start the build. The lead applies the small fixes below during M1/M2; no further design pass is needed.
+
+### Cycle-1 MUST-FIXes: status
+
+| # | item | status | evidence / note |
+|---|---|---|---|
+| M1 | sky out of frame | **resolved** | I spot-checked the camera table: fov 34, distance = span/1.087, topY formula; Jingle near-framing topY 12.3 recomputes correctly. Idle crane at 12° shows the sky 5° above the horizon. Banana Mountains moved to z −36…−40 with clips at y 5–9 (topY ≈ 8.3 at Kip.z −12, so the clips are in frame). Fireworks at y 12–15 sit inside the Midnight framing at 14°. |
+| M2 | occlusion | **resolved** | Kip on the bent ↑ arm passes the tree about 2.7 u clear of the foliage. With the post office at z 13, the SPACE-mat clip-in ray clears the ridge by a small margin; the dither/silhouette rule covers the rest. **But the arm bend creates a new collision (fix F1).** |
+| M3 | one guidance colour | **resolved, with the lead's choice of gold** | Gold is light-only and moving; rewards are solid banana; metal is silver; fireflies are cut. Remaining risk: Midnight's identity colour `#f5b400` sits next to guidance gold (fix F7). |
+| M4 | bloom / tone / env | **resolved** | HalfFloat composer, threshold 1.1, snow capped at `#e2e9f8`, Neutral tone mapping, sky PMREM, baked landmark shadows. |
+| M5 | CLICK/SPACE rules | **resolved in §0B; leftovers in the body** (F3) | The key table plus the 350 ms guard (SPACE must be up at clip-in) is exactly right. Station split done. |
+| M6 | word budget | **resolved in §0B; leftovers in the body** (F2, F4) | ≤ 12 words on a mat, ≤ 6 walking, 0 in the host bar. |
+| M7 | one type system | **resolved** | Fredoka only, with subset, loading race and source given; games and host bar move in M2b. The host-bar change is now approved by the lead (see F5 for the text update). |
+| M8 | import map | **resolved** | Map plus `import 'three'` in stage25d plus the exact addon list. |
+| S6 | carols | **resolved** | Pickups now go on beat 4 of bar 8. *Joy to the World* (Antioch) pitches are correct. The O Tannenbaum 4/4 adaptation matches the tune. Auld Lang Syne uses the pentatonic F F F A, which is correct. |
+
+### Small fixes to apply during the build (precise)
+
+- **F1. The ↑ arm hits the bandstand.**
+  - Problem: the arm corner at (−21, 0, −8) is 6 u wide (x −24…−18). The bandstand at (−26, 0, −8) with r 3.6 spans
+    x −29.6…−22.4, so they overlap by about 1.6 u. The bandstand also crowds the Up Hill slope at z −12.
+  - Fix: move the Jingle Jam landmark to **(−28, 0, −6.5)**. Its mat stays at (−25, 0, −2), and the clearance to the
+    arm becomes ≥ 1.4 u.
+  - Then update the §3.3 row and the "(−29, −16) behind the bandstand" bell label (that spot is now on Up Hill:
+    y = 2.4 + 1).
+- **F2. The GO prompt still has key rows in two places.**
+  - §4 shared rules, "Card lines": replace "shows the title, the key icons with their one word, and the DIY line" with
+    "shows the title, stars, the DIY line (≤ 5 words) and GO".
+  - §9.4: delete "key icons with ≤ 1 word each".
+  - Add the seven ≤ 5-word DIY lines explicitly. The per-landmark "Make it from:" lines are 6–9 words. Proposed:
+    - Jingle Jam: *Foil cupcake liners + jingle bells*
+    - Midnight Launch: *Four foil squares, socks on*
+    - Chimney Drop: *Cardboard-box sleigh + foil gift*
+    - Cocoa Count Café: *Metal spoon + foil marshmallows*
+    - Tree Trim Showdown: *Foil-backed paper ornaments*
+    - Robo-Reindeer: *Foil arrow cards + RUN pad*
+    - North Pole Post: *Paper bags with foil patches*
+  - The per-landmark "Card" lines (kicker, keys) are for the G-menu list only. Say so once at the top of §4.
+- **F3. §9.7 Holds and §9.7 Text are stale.**
+  - "CLICK zip is a 0.6 s hold OR the rail `NEXT` button" → "CLICK zip is a tap (or the rail's CLICK button); the
+    one-switch scanner reaches it".
+  - "two families only" → "Fredoka only".
+- **F4. Sign and title leftovers.**
+  - §9.2 "Signs … at most 3" → "only the nearest one (§7.6)".
+  - §2 ribbon row "The intro title is a ribbon too" → delete.
+  - §9.6 "the header's `ALL GAMES` link" → "the host bar's grid icon".
+- **F5. Host bar (now approved).**
+  - Replace both "needs the lead's sign-off" notes (§0B, §12.5) with "approved by the lead (deviation from STYLE §2.1)".
+  - Every icon button gets an `aria-label` and a `title` tooltip:
+    - logo: "Makey Holiday World"
+    - grid: "All games"
+    - sound: "Sound on/off"
+    - pause: "Pause"
+  - Focus rings must stay visible.
+- **F6. Ma'oz Tzur (lead decision).**
+  - In the §8.2 Lantern Terrace row and the notes below it, delete the "transcribe bars 1–4 …" text and the "must be
+    transcribed before M4" sentence.
+  - The row becomes "**Lantern Terrace theme** (original phrase, ours)", with the existing stand-in phrase as the quote.
+  - Do not name or caption it as *Ma'oz Tzur* anywhere.
+- **F7. Midnight gold vs guidance gold.**
+  - Add one line to the §0B colour roles: "Guidance is the only gold that **moves**. Played traces, rim rings and topper
+    lamps are steady (≤ 25 % emissive, no pulse), so Midnight's `#f5b400` trace never reads as 'go here'."
+  - The badge compass arrow keeps its white core so it stands apart from the Midnight badge.
+- **F8. The idle crane must not fight the main action.**
+  - No crane while Kip is clipped in (the GO prompt is up and the kid is deciding).
+  - No crane before the first clip-in (onboarding, where §9.1 has Kip foot-tapping at 2 s).
+  - Raise the trigger from 3 s to **5 s**. Makey Makey kids often pause with a hand on a pad, so 3 s swings the camera
+    away too eagerly.
+  - Shooting-star bells still work, since they fall during the crane.
+- **F9. Camera state priority (unspecified).**
+  - Add: `clipped-in > Midnight clip-in > near-landmark > back-of-board blend > walk`; any change blends over 0.8 s.
+  - Near Midnight (Kip.z −8…−13) both the "near" state (26°) and the back blend (22°) apply today, and an engineer
+    would have to guess which wins.
+- **F10. The hat rack is on the train track.**
+  - (−12, 0, 6) is 8.54 u from the tree, and the ring radius is 8.5.
+  - Move it to **(−10.5, 0, 8.5)**: off the ring and off the ↓ arm (x −18…−12). Update §0B and §6.5.
+- **F11. A collectible collision.**
+  - Banana Bell (23, 17) and Gelt (23, 17) share a spot. Move the gelt to **(19.5, 17)**.
+- **F12. Hook rotation plus pickups.**
+  - The pickup rule only rewrites the *Jingle Bells* hook bar 8.
+  - Add: "in any hook carol, the last beat of hook bar 8 is replaced by the slot quote's pickup". For example, the Deck
+    hook bar 8 becomes `[65,1] [64,1] [65,1] [pickup,1]`.
+  - Same for bar 16 → bar 1 if the next hook carol ever gets a pickup. None do today.
+- **F13. Clock tower footprint.**
+  - The tower is 5 × 4 at x −21, so it spans x −23.5…−18.5. That is inside the new plateau (x −29…−13), so it is fine.
+    I am listing it only because the ASCII map still shows the tower at x −15. The §3.1 note already says the table
+    wins, so nothing to change.
+
+### NICE (optional)
+- *Joy to the World* and *God Rest Ye* are sacred hymns. Instrumental only is fine for most schools, and the sheet
+  already says "tunes only". If a district objects, *Jolly Old St Nicholas* (1874, PD, 4/4) is a drop-in for Cocoa.
+- The bed-level fatigue guards are good. Also consider auto-ducking the bed −6 dB while a game card or the G menu
+  is open longer than 20 s.
+
+### Scorecard (cycle 2)
+Premium look 8.5 · brand truth 9 · clarity and words 8.5 (9 after F2–F4) · navigation and camera 8.5 (9 after F1, F8,
+F9) · type coherence 9 · audio 8.5 · buildability 8.5 · fun 9.
