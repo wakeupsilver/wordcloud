@@ -53,6 +53,157 @@ hand, not a level editor full of clip-art.
 
 ---
 
+## 1A. Typography and UI system (first-class rules)
+
+The user's verdict on the current UI: *"looks like a mix of different pixelated fonts"*, *"cheesy"*. Today the screen
+mixes Silkscreen (pixel HUD), Bungee (blocky shouts), Fjalla One (condensed labels), Lexend (sentences) and text glyphs
+(`←`, `↑`) as key icons. The overworld drops all of that for **one smooth, rounded type family, one reading family,
+drawn vector key icons, and as few words as possible**. These rules are written for the overworld first; once it
+ships they become the rules for the shared kit (`stage25d` bezel, rail, HUD, cards) and the 7 games (§1A.8).
+
+### 1A.1 Fonts (two families, no more)
+
+| role | family | weights | file | status |
+|---|---|---|---|---|
+| **Display**: titles, names, labels, numbers, key words, buttons, shouts | **Fredoka** (rounded, friendly, OFL 1.1) | variable 300–700; we use 500, 600, 700 | `fonts/Fredoka-var.woff2` (Latin subset, ~35 KB) + `fonts/OFL-Fredoka.txt` | **must be added**: `fonts/` has only Bungee, Bungee Shade, Fjalla One, JetBrains Mono, Lexend, Silkscreen |
+| **Reading**: sentences (DIY line, hints, captions) | **Lexend** (designed for reading fluency, already used) | variable; we use 500, 600 | `fonts/Lexend-var.woff2` + `fonts/OFL-Lexend.txt` | already there |
+
+- Not used in the overworld: Bungee, Bungee Shade, Fjalla One, Silkscreen, JetBrains Mono, and any text glyph used as an
+  icon. Numbers are Fredoka 600 with `font-variant-numeric: tabular-nums` (Fredoka has no tabular figures, so counters
+  set each digit in a fixed 0.62 em box).
+- `@font-face` with `font-display: block` for at most 300 ms, then swap; fallback stack `'Fredoka', 'Nunito',
+  'Varela Round', system-ui, sans-serif` (rounded fallbacks first).
+
+### 1A.2 Type scale (CSS px at the 1280 × 720 reference stage; scale with the stage)
+
+| token | family / weight | size / line | case | use |
+|---|---|---|---|---|
+| `t-hero` | Fredoka 700 | 56 / 1.0 | Title Case | intro title, finale banner |
+| `t-title` | Fredoka 700 | 34 / 1.1 | Title Case | card title, the GO prompt's game name |
+| `t-shout` | Fredoka 700 | 40 / 1.0 | CAPS, ≤ 2 words | `ZOOM!`, `HIGH FIVE!` |
+| `t-sign` | Fredoka 600 | 26 / 1.1 | Title Case | landmark ribbon signs |
+| `t-label` | Fredoka 600 | 20 / 1.1 | CAPS, 1 word | `GO`, `WALK`, key words |
+| `t-count` | Fredoka 600 | 24 / 1.0 | digits | `3/7`, bells |
+| `t-text` | Lexend 500 | 20 / 1.35 | sentence case | DIY line, hints, captions (never below 18) |
+
+Two weights carry hierarchy (700 for titles, 600 for everything else in Fredoka); size does the rest. No italics, no
+letter-spaced caps above 0.02 em, never two families inside one element.
+
+**Text style (the "logo" style, soft not hard):** white fill, a 3 px `#7d0718` stroke drawn behind the fill
+(`paint-order: stroke fill`), and a soft drop shadow `0 3px 0 rgba(125, 7, 24, .55), 0 8px 18px rgba(11, 18, 64, .35)`.
+Used for the hero, shouts and signs on top of the 3D scene. Text on white panels is ink `#1f1a2e`, no stroke.
+
+### 1A.3 Shapes, surfaces, radii
+
+The UI looks like **glossy plush toy plastic**, matching the world, not like a sticker sheet. This replaces the hard
+ink-outline + hard offset shadow look of `docs/STYLE.md` in the overworld.
+
+| token | value |
+|---|---|
+| panel | white `#ffffff`, radius 22, no ink border, shadow `0 10px 28px rgba(11, 18, 64, .35)`, an inner top highlight `inset 0 2px 0 rgba(255,255,255,.9)` and an inner bottom shade `inset 0 -4px 0 rgba(31, 26, 46, .08)` |
+| pill | radius 999, the same shadow at half strength |
+| keycap | radius 12 (small 40 × 40), 14 (wide 84 × 40); top face `#ffffff`, a 5 px lip below in `#c9cede` (it reads as a key you could press), shadow `0 4px 10px rgba(11,18,64,.3)`; pressed = lip 1 px, moved down 4 px, 80 ms |
+| primary button (GO) | lime `#8ec640` → `#6fae2a` vertical gradient (the one gradient allowed), radius 18, white `t-label` text with a 2 px `#3f6e12` stroke, lip 6 px `#4f8a1a` |
+| ribbon | the box's ribbon banner: orange `#ff7420` or green `#2fb457` with notched ends (clip-path), a 3 px darker fold at each end, tilted −3° |
+| spacing | 4-px grid: 8 / 12 / 16 / 24 |
+| icon stroke | 4 px at 40 px, round caps and joins, ink `#1f1a2e` on white, white on colour |
+
+### 1A.4 Key icons (vector, drawn, never text glyphs)
+
+One inline SVG sprite (`<symbol>` per key), drawn on a 40 × 40 grid, used everywhere a key is shown:
+
+| key | icon |
+|---|---|
+| ← ↑ ↓ → | a fat rounded arrow (shaft 8 wide, head 22 wide, round joins) inside the small keycap |
+| arrows together | a **D-pad cross** keycap (the board's arrow cross: four rounded arms, the arm in use lights) |
+| SPACE | wide keycap with the word `SPACE` in Fredoka 600 16 px (the word printed on the real board, so a kid can match it) |
+| CLICK | round keycap (the board's CLICK circle) with the word `CLICK` in Fredoka 600 14 px |
+| W A S D | small keycaps with the letter in Fredoka 700 18 px, green lip `#2fb457` (Player 2) |
+| F | small keycap with a "?" in a speech bubble icon (hint) |
+| G | small keycap with a "three dots in a row" menu icon |
+
+Pressed keys light: the keycap top turns gold `#ffcf33` for 120 ms (or while held), in sync with the physical pad.
+
+### 1A.5 Words: the budget
+
+- **A label is one word.** A sentence appears only when it teaches something, and goes away once learned.
+- Words that stay on screen in normal play: the world name on a sign when you are near it, `GO` when you can go,
+  and the played count. That is all.
+- No category kickers (`CHRISTMAS · MUSIC`), no "Make it from:" heading (the line itself stays, with a craft icon),
+  no `HINT` / `MENU` words (icons), no `WALK` word after the first 20 s, no `ALL GAMES` word in the stage (an icon in
+  the host bar).
+- Names are Title Case on signs and cards (`Jingle Jam`); CAPS only for one-word labels and shouts.
+
+### 1A.6 The minimal HUD: always obvious what to do next
+
+The screen has exactly **three places**, and each has one job:
+
+```
+┌───────────────────────────────────────────────────────────────┬──────┐
+│ (1) WORLD ROW  ● ● ● ● ● ● ●  3/7                    [?] [⋯]  │ RAIL │
+│                                                               │ (3)  │
+│                     the world (Kip, signs)                    │ ✚    │
+│                                                               │      │
+│          (2) GO PROMPT (only when Kip is in a clip hole)      │ SPACE│
+│          ┌───────────────────────────────┐                    │      │
+│          │ 🔔 Jingle Jam   ★★☆   [SPACE] GO │                  │      │
+│          └───────────────────────────────┘                    │      │
+└───────────────────────────────────────────────────────────────┴──────┘
+```
+
+**(1) World row** (top-left, always visible): **7 world badges** + the played count.
+- Badge: a 44 px circle in the game's colour (`#e8112d`, `#f5b400`, `#1f9e5a`, `#0090b8`, `#2fa8e8`, `#ff8a1e`,
+  `#7a2ee8`), white-ringed, with a white vector **silhouette icon** of its landmark (bell, clock, sleigh, mug, twin
+  trees, robot head, mailbox). Order = board order (← ↑ → ↓ SPACE CLICK EARTH), with a tiny board-pad mark under each
+  (an arrow, a circle, ⏚) so the row also teaches the board.
+- State: **unplayed** = icon at 70 % with a soft pulse on the next suggested one (0.6 Hz scale 1 → 1.06); **played**
+  = gold ring `#ffcf33` + its best stars as 3 small dots under the badge (gold / white 40 %); **here** (Kip is near or
+  clipped in) = badge grows to 56 px and lifts 4 px.
+- **Pointer**: the suggested badge shows a small arrow pointing toward that landmark's on-screen direction
+  (rotates live), so the row is also a compass.
+- **Fast travel**: CLICK (the round CLICK keycap appears next to the row while Kip is free) zips Kip along the traces
+  to the next world in badge order (§9.2); the badge of the destination lights as he goes.
+- The count: `3/7` in `t-count` right of the badges, with a small trophy-star icon. (It is the "PLAYED 0/7" idea the
+  user liked, in the new type.)
+- Extra counters appear **only when they change**: collecting a Banana Bell slides in a `🍌 5/24` pill (banana icon,
+  vector) under the row for 3 s, then it tucks away; gelt the same on the terrace.
+- Top-right of the stage: two icon keycaps only: `F` (hint bubble) and `G` (menu dots).
+
+**(2) The GO prompt** (bottom-centre, only while Kip is clipped into a game's hole): the **single main action**. One
+panel: the game's badge icon, its name (`t-title`), its stars, and the big `[SPACE] GO` button that breathes (scale
+1 → 1.04, 0.8 Hz). Under it, one line of `t-text` in a quieter grey `#5a5670`: the DIY line with a scissors-and-foil
+craft
+icon (*"5 foil cupcake liners + real jingle bells"*). Keys of the game are shown as **icons only** (D-pad, SPACE,
+CLICK keycaps, each with ≤ 1 word, e.g. `BELLS`, `JINGLE`) in one row, smaller (32 px keycaps). Nothing else. It slides
+up 0.22 s; it never blocks walking.
+
+**(3) The rail** (right, GameBender position) shows **only keys that do something right now**:
+
+| situation | rail |
+|---|---|
+| walking (free) | **D-pad cross** keycap (one big button with 4 pressable arms; `WALK` under it only during onboarding) · **SPACE** small, ghosted (it hops) · **CLICK** round with a small "next" chevron icon (zip) |
+| clipped in | D-pad (small) · **SPACE** grows into the lime **GO** button (the biggest thing on the rail) · CLICK small |
+| Player 2 joined | a second, green D-pad for W A S D appears at the bottom |
+| card / menu open | only the keys the card uses |
+
+No words on the rail other than `GO` (and `WALK` while learning). The one-switch scanner visits: D-pad arms, SPACE/GO,
+CLICK (zip), so a one-switch player can zip from world to world and press GO.
+
+### 1A.7 Motion of UI
+
+Panels slide 0.22 s with a slight overshoot (`cubic-bezier(.3, 1.4, .5, 1)`), fades 0.15 s. Nothing in the UI blinks;
+pulses ≤ 0.8 Hz. Reduced motion: fades only.
+
+### 1A.8 Later: the same system for the 7 games
+
+After the overworld ships, port these rules to `play/kit/stage25d.js` and `play/kit/festive.js` so every game matches:
+Fredoka + Lexend only (replace Bungee / Fjalla / Silkscreen classes `.s25-key`, `.s25-pill`, HUD, cards, shouts), the SVG
+keycap sprite on the rail and pins, the soft panel style instead of ink borders and hard offset shadows, one-word rail
+labels, and a GO-style single primary button on cards. Update `docs/STYLE.md` §2.4–2.5 at that time. Do not mix the
+two systems inside the overworld meanwhile.
+
+---
+
 ## 2. Brand translation (box, website, GameBender → world)
 
 Sources: the retail box render (red/white split, PCB traces, bananas on coloured clips, banana keycap logo, ribbon
@@ -71,9 +222,9 @@ pennies and pencils; yellow arrow icons), the GameBender spec (circuitry paralla
 | **Bananas on coloured alligator clips** | **Banana Mountains**: three snowy giant bananas on the skyline, each bitten by a giant clip (red `#e8112d`, orange `#ff7420`, green `#2fb457`) whose cable swoops down and plugs into the back of the board. **Banana Bells** are the collectibles. | backdrop, §6 |
 | **Banana keycap logo** | (1) **Kip**, the hero, is the keycap with the banana on top, alive. (2) The **tree topper** on the Great Circuit Tree is a giant banana keycap that presses down at the finale. | §5, plaza |
 | **Alligator clips** | **Clip lamps**: lamp posts with an alligator clip head biting a glowing bulb. Kip's tail ends in a red clip. | paths, Kip |
-| **Orange and green ribbon banners** | **Signs.** Every landmark name is a DOM ribbon banner (alternating `#ff7420` / `#2fb457`, white Bungee type with a dark red outline, notched ends, tilted −4°). The intro title is a ribbon too. | §4, §9 |
+| **Orange and green ribbon banners** | **Signs.** Every landmark name is a DOM ribbon banner (alternating `#ff7420` / `#2fb457`, white Fredoka 600 in the soft logo text style (§1A.2), notched ends, tilted −3°). The intro title is a ribbon too. | §4, §9 |
 | **White doodle line art on red** | **Doodle constellations**: white hand-drawn line art in the night sky (a banana piano, a dancer on banana pads, a laptop with a note, a cat on a keyboard, a rocket). Each one fills in as you collect bells. | sky |
-| **Fat rounded white logo type, red outline** | The world title card and the big shouts (DOM, Bungee, white fill, `#7d0718` 4 px outline, hard shadow). | UI |
+| **Fat rounded white logo type, red outline** | The world title card and the big shouts (DOM, Fredoka 700 in the logo text style: white fill, `#7d0718` stroke, soft shadow; §1A.2). | UI |
 | **"AN invention KIT FOR EVERYONE"** | The world's promise: each landmark's info card leads with **"Make it from:"** (the DIY line), and the finale banner says *"You're an inventor!"* | cards |
 | **GameBender: banana button that lights, circuitry parallax** | **The Bend Stone** (secret): a GameBender console shrine with a big banana button that lights when you stand on it. CLICK there bends the world (§6.4). The red cliffs are the circuitry parallax layer. | secret |
 | **GameBender pink `#f84bf7`** | Used once: the Glitch Cave and the Bend Stone. Pink means "bend". | secret |
@@ -379,7 +530,7 @@ taller than the roof with its flag up. Envelopes fly in a loop like a flock of b
   crosses the four arm traces at **level crossings** with candy-striped gates that drop 1.5 s before it arrives. If Kip
   stands on the track, the train stops 2 u before him, rings its bell and waits; it never hurts.
 - **Signpost** at (−11.5, 0, 1.5): a candy-cane pole with 7 arrow boards pointing to the 7 mats, each board in the
-  game's colour. DOM labels appear on the boards only when Kip is within 6 u (Fjalla One 20 px pills).
+  game's colour. DOM labels appear on the boards only when Kip is within 6 u (`t-label` pills, §1A.2).
 
 ---
 
@@ -404,8 +555,8 @@ He is original, on-brand and readable at 40 px. Kip is the "you" of the arcade: 
 | tail clip | alligator clip 0.45 long | jaws `#c9ced8`, boot `#e8112d` | snaps into clip holes |
 
 Total height 1.5 (with banana). Draws: body + banana + face merged (1), legs + sneakers (1), scarf (1), tail cable
-(1, a dynamic tube or a thick line strip), clip (1), contact shadow (shared blobs). Optional ink outline (inverted
-hull, HIGH only, +1).
+(1, a dynamic tube or a thick line strip), clip (1). Casts a real shadow (HIGH/MID) plus a soft contact blob. Keycap
+material: glossy plastic (`MeshPhysicalMaterial`, clearcoat 0.6, roughness 0.35; §7.5).
 
 ### 5.2 Movement feel
 
@@ -423,7 +574,7 @@ hull, HIGH only, +1).
 | steps / slopes | y follows the ground height with a 0.08 s smoothing; the 4 snow steps give a small extra hop each |
 | collision | Kip is a circle r 0.55; props have circle or box colliders listed with each landmark footprint; the river banks are walkable |
 
-**Hop (SPACE or CLICK when not clipped in)**: a keycap press then spring: squash to 0.7 height for 0.06 s, then up
+**Hop (SPACE when not clipped in; CLICK zips instead, §9.2)**: a keycap press then spring: squash to 0.7 height for 0.06 s, then up
 1.1 u over 0.36 s (ease out quad up, ease in quad down), stretch 1.2 at the top, land squash 0.8, snow puff. A soft
 "thock" + a rising boing (§8.3). Hopping onto a clip hole from the air clips in at once with an extra-big snap. Hops
 can be chained (no cooldown other than the 0.36 s air time).
@@ -598,7 +749,7 @@ All counts persist in `ctx.store` (`world.bells` as a 24-bit list, `world.gelt`,
 1. Kip springs out of the clip hole (§5.4).
 2. If the game gave new stars: the stars appear as gold 3D stars over the landmark and fly one by one (0.35 s apart)
    into the landmark's marquee bulbs, each with a rising chime (79, 83, 86) and a small gold burst; then a copy of
-   each flies to the HUD `STARS` counter (DOM).
+   each flies to that game's world badge (its star dots, §1A.6).
 3. First time the game is completed: **the circuit closes**: a current pulse runs from the landmark back to the plaza
    along its trace, which stays lit gold from now on; one of the 7 lamps on the tree's keycap topper lights; the
    landmark's sign gets a gold check tab. Shout `CIRCUIT COMPLETE!`.
@@ -828,27 +979,29 @@ plays at full while the bed ducks to 60 %.
 
 | t | screen | sound |
 |---|---|---|
-| 0–5.2 s | intro fly-over (§5.5). At 0.6 s the **title ribbon** slams in at the top centre: a red-outlined white Bungee `MAKEY HOLIDAY WORLD` (52 px) on a green ribbon, with an orange ribbon under it: `An invention world for everyone` (Fjalla 24 px). It slides out at 4.2 s. A small `ANY KEY: SKIP` pill (bottom) | sleigh-bell roll, pad, the 3 zaps, the topper's thock |
-| 5.2 s | Kip springs out at the plaza. Pinned under him: `[←][↑][↓][→] WALK` keycap pill. The four WALK rail buttons pulse (0.8 Hz). A ribbon banner: *"Walk with the arrows!"* | boing, the carol starts |
-| first arrow press | the banner changes to *"Follow the glowing paths to a game."*; the trace under Kip lights a pulse toward the nearest landmark (Jingle Jam, 10 u away) | snow steps |
-| first time within 9 u of a mat | the sign pops; banner: *"Stand in the glowing hole."* | the zone layer fades in |
-| first clip-in | the card; banner: *"Touch SPACE to go in!"*; the SPACE rail button glows lime | clip snap, motif |
+| 0–5.2 s | intro fly-over (§5.5). At 0.6 s the **title** settles in at the top centre: `Makey Holiday World` (`t-hero`, logo text style) on a green ribbon. It slides out at 4.2 s. No other words; any key skips (a small skip-arrow keycap icon, bottom right) | sleigh-bell roll, pad, the 3 zaps, the topper's thock |
+| 5.2 s | Kip springs out at the plaza. Pinned under him: the D-pad keycap icon with `WALK` (the only word on screen). The rail's D-pad pulses (0.8 Hz). | boing, the carol starts |
+| first arrow press | the `WALK` pin fades; the trace under Kip lights a pulse toward the nearest landmark (Jingle Jam, 10 u away) and its world badge pulses with its pointer arrow | snow steps |
+| first time within 9 u of a mat | the sign pops; the clip hole glows brighter with a bouncing down-arrow icon over it (no words) | the zone quote fades in |
+| first clip-in | the GO prompt slides up; the rail's SPACE becomes the lime GO button | clip snap, motif |
 | after 2 s on the mat without SPACE | Kip looks at the camera and taps his foot; the SPACE keycap pin above him bounces | |
 
-All banners are DOM, ≥ 22 px, one at a time, and disappear after the step is done (stored: `world.onboarded`).
-Returning players skip the banners entirely.
+Onboarding uses icons and motion, not sentences: the `WALK` pin, the badge pointer, the hole's arrow, the GO prompt.
+If a kid has not moved for 6 s, one spoken + captioned line helps (*"Touch an arrow to walk!"*). Stored:
+`world.onboarded`; returning players see none of it.
 
 ### 9.2 Finding games
 
 - **Traces**: every game is at the end of a trace from the plaza; the trace pulses toward the nearest unplayed game.
 - **Signpost** at the plaza (§4.8).
 - **Signs** pop up when near (§7.6); at most 3.
-- **Off-screen pointers**: when no landmark is in view (rare), a small DOM ribbon arrow at the screen edge points to the
-  nearest unplayed game with its name (Fjalla 20 px).
-- **CLICK zip** (accessibility + small kids): when not clipped in and not on a secret spot, **holding CLICK for 0.6 s**
-  (a ring fills around Kip) makes Kip ride the current along the traces to the next landmark (in board order ← ↑ → ↓
-  SPACE CLICK EARTH), at 24 u/s with a gold trail. A tap of CLICK is still a hop. One-switch users: the rail `CLICK`
-  button is `NEXT` on the scan rail and zips directly.
+- **World row pointer**: the suggested world's badge carries a live arrow toward it (§1A.6); when no landmark is in
+  view, a small arrow chip with that badge's icon also sits at the screen edge on the line toward it.
+- **CLICK zip = fast travel** (accessibility + small kids): when not clipped in and not on a secret spot, a **tap of
+  CLICK** makes Kip ride the current along the traces to the next world in badge order (← ↑ → ↓ SPACE CLICK EARTH;
+  from the plaza: the next unplayed one), at 24 u/s with a gold trail, landing clipped in (GO prompt up). While
+  clipped in, CLICK zips on to the next world (SPACE is the one GO). One-switch users get it from the rail's CLICK
+  button. (Secret spots that use CLICK, the Bend Stone and the station hat rack, take it only while Kip stands on them.)
 
 ### 9.3 F = HINT
 
@@ -889,7 +1042,7 @@ host goes straight to the list with a friendly line.
 
 ### 9.7 Accessibility
 
-- **Text**: all DOM, ≥ 18 px (signs 26, card 20–34, banners 22).
+- **Text**: all DOM, ≥ 18 px, two families only (§1A.1–1A.2).
 - **Reduced motion** (live): no fly-over (a 0.6 s fade-in to the plaza), no camera lead/sway/orbit/push-in/shake, no
   aurora waving (static), steady lights, current as steady glow, fireworks as soft blooms, no snow-globe shake, no
   glitch effect, Kip's step bob halved. Sound unchanged.
