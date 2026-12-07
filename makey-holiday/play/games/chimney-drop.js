@@ -58,16 +58,16 @@ export function isGap(s, k) { const x = Math.sin(k * 12.9898 + s * 78.233) * 437
  * wish chimneys (L4). guided: the sleigh stops over chimneys (L1). locks: keys that are not in play yet.
  */
 export const LEVELS = [
-  { name: 'Practice Night', guided: true, streets: [1], end: 9, locks: ['up', 'down', 'left', 'right'], rate: null,
-    wishes: [[1, 1, 1], [3, 1, 1], [5, 1, 1], [7, 1, 1]],
+  { name: 'Practice Night', guided: true, streets: [1], end: 7, locks: ['up', 'down', 'left', 'right'], rate: null,
+    wishes: [[1, 1, 1], [2, 1, 1], [4, 1, 1], [5, 1, 1]],
     lines: ['The sleigh stops over each wish chimney.', 'When the ring is GOLD, touch SPACE to drop!'] },
   { name: 'Main Street', streets: [1], end: 13, locks: ['up', 'down'], rate: [1, 4],
     wishes: [[1, 1, 1], [2, 1, 1], [4, 1, 1], [5, 1, 1], [7, 1, 1], [9, 1, 1], [10, 1, 1], [12, 1, 1]],
     lines: ['Now the sleigh keeps flying!', 'Drop when the ring is GOLD.', 'Hold ← WHOA to slow down, → ZOOM to speed up.'] },
-  { name: 'Three Streets', streets: [0, 1, 2], end: 16, locks: [], rate: [2, 5], arrow: true,
+  { name: 'Three Streets', streets: [0, 1, 2], end: 15, locks: [], rate: [2, 5], arrow: true,
     wishes: [[1, 1, 1], [2, 0, 1], [3, 0, 1], [5, 2, 1], [6, 2, 1], [8, 1, 1], [9, 0, 1], [11, 2, 1], [13, 1, 1], [14, 0, 1]],
     lines: ['Wishes on three streets!', '↑ flies to the back street, ↓ to the front.', 'The arrow sign shows the next wish.'] },
-  { name: 'Stocking Count', streets: [0, 1, 2], end: 16, locks: [], rate: [2, 6], arrow: true, ease: true,
+  { name: 'Stocking Count', streets: [0, 1, 2], end: 15, locks: [], rate: [2, 6], arrow: true, ease: true,
     wishes: [[1, 1, 1], [2, 1, 2], [4, 0, 3], [6, 2, 2], [7, 2, 1], [9, 1, 3], [11, 0, 2], [14, 2, 3]],
     lines: ['Count the stockings on each chimney.', 'Drop one gift for each stocking!', 'The sleigh slows down over wishes.'] },
 ];
@@ -397,7 +397,8 @@ export function mount(root, ctx) {
       const n = d.total > 1 && !d.done ? `<span class="cd-wish__n">${d.got} OF ${d.total}</span>` : '';
       return `<div class="cd-wish"><div class="cd-wish__row">${row}</div>${n}</div>`;
     }
-    if (activeStreet(d.s) && G.phase === 'play') return '<div class="cd-zzz">Zzz</div>';
+    // sleeping houses say Zzz only where it helps: ahead of a sleigh, on its street
+    if (activeStreet(d.s) && G.phase === 'play' && players.some((p) => p.g.visible && p.street === d.s && screenX(d) > p.x - 1 && screenX(d) < p.x + 16)) return '<div class="cd-zzz">Zzz</div>';
     return '';
   }
 
@@ -868,7 +869,7 @@ export function mount(root, ctx) {
       while (p.emit >= 1 && trail.length < TRAIL) { p.emit -= 1; trail.push({ x: p.x - 1.4 + Math.random() * 0.4, y: p.g.position.y + 0.3 + Math.random() * 0.6, z: p.z + (Math.random() - 0.5) * 0.8, vx: -0.4, vy: -0.25 - Math.random() * 0.3, life: 0, max: 0.9 + Math.random() * 0.8, c: Math.random() < 0.3 ? '#9fe0ff' : '#ffe680' }); }
       if (p.emit > 3) p.emit = 0;
       const under = visible.find((d) => d.s === p.street && Math.abs(d.X - G.W - p.x) < d.st.w / 2 + 0.3);
-      blobs.set(p.id, p.x + 1.2, p.z + 0.4, 2.1, under ? under.roofY + 0.05 : 0.04);
+      blobs.set(p.id, p.x + 1.2, p.z + 0.2, under ? 1.5 : 1.1, under ? under.roofY + 0.05 : 0.04);
     }
     blobs.count(G.twoP ? 2 : 1); blobs.commit();
     for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; q.life += dt; if (q.life >= q.max) { trail.splice(i, 1); continue; } q.x += (q.vx - v) * dt; q.y += q.vy * dt; }
