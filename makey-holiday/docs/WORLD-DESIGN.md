@@ -20,7 +20,7 @@ The walker (Kip) is 1.5 u tall. Times are game seconds. Notes are MIDI numbers (
 | flat-disc "mats" | a mat is just a coloured circle | a mat is a copper **clip hole**: Kip clips his tail in and the circuit closes (§2.3) |
 | generic boxes for games | landmarks are small houses with a label | seven set pieces with clear silhouettes, each with an idle show and a reaction (§4) |
 | a static camera | far, fixed tilt, no lead, no zoom | a camera rig with lead, landmark framing and an intro fly-over (§5.5) |
-| silence | no music bed | a generative carol at 96 BPM that changes by zone; each landmark hums its motif (§8) |
+| silence | no music bed | a swinging holiday-lounge bed at 96 BPM quoting public-domain carols; each landmark sings its own carol (§8) |
 | the info bubble covers the scene | a centred bubble over the landmarks | one small GO prompt at the bottom, ribbon signs on the landmarks (§1A.6) |
 | "a mix of pixelated fonts" | five families incl. a pixel font, text glyphs as key icons, words everywhere | one rounded display family + one reading family, vector keycaps, one-word labels (§1A) |
 
@@ -31,7 +31,7 @@ The walker (Kip) is 1.5 u tall. Times are game seconds. Notes are MIDI numbers (
 **You are a living Makey Makey key, running around a giant Makey Makey board on Christmas Eve.** The whole hub is the
 board from the box, snowed under and lit for the season. Its arrow cross is the village, its SPACE and CLICK circles are
 arenas, its EARTH strip is the post road, and the copper traces are the paths. Three giant bananas stand on the skyline
-like mountains, clipped with red, orange and green alligator clips. Current pulses down their cables, on the beat, into
+like mountains, clipped with orange, red and green alligator clips. Current pulses down their cables, on the beat, into
 the board, along the traces and up into whichever landmark you are walking toward. Every game is a pad. Stand in a pad's
 clip hole and your tail clips in: the circuit closes, the landmark wakes up and sings, and SPACE presses you in like a
 key. Big moves, few elements, everything on the beat. It should feel like a premium toy diorama that someone built by
@@ -72,6 +72,9 @@ ships they become the rules for the shared kit (`stage25d` bezel, rail, HUD, car
 - Not used in the overworld: Bungee, Bungee Shade, Fjalla One, Silkscreen, JetBrains Mono, and any text glyph used as an
   icon. Numbers are Fredoka 600 with `font-variant-numeric: tabular-nums` (Fredoka has no tabular figures, so counters
   set each digit in a fixed 0.62 em box).
+- The box itself sets headings in chunky pixel caps and body copy in a clean rounded sans. We keep the box's rounded,
+  friendly voice (Fredoka) for **all** UI text and let the pixel look survive only in three decorative icons (§2, pixel
+  accents). No pixel font anywhere.
 - `@font-face` with `font-display: block` for at most 300 ms, then swap; fallback stack `'Fredoka', 'Nunito',
   'Varela Round', system-ui, sans-serif` (rounded fallbacks first).
 
@@ -105,7 +108,8 @@ ink-outline + hard offset shadow look of `docs/STYLE.md` in the overworld.
 | pill | radius 999, the same shadow at half strength |
 | keycap | radius 12 (small 40 × 40), 14 (wide 84 × 40); top face `#ffffff`, a 5 px lip below in `#c9cede` (it reads as a key you could press), shadow `0 4px 10px rgba(11,18,64,.3)`; pressed = lip 1 px, moved down 4 px, 80 ms |
 | primary button (GO) | lime `#8ec640` → `#6fae2a` vertical gradient (the one gradient allowed), radius 18, white `t-label` text with a 2 px `#3f6e12` stroke, lip 6 px `#4f8a1a` |
-| ribbon | the box's ribbon banner: orange `#ff7420` or green `#2fb457` with notched ends (clip-path), a 3 px darker fold at each end, tilted −3° |
+| ribbon | the box's layered ribbon banner: the main ribbon orange `#ff7420` or green `#2fb457` with notched ends (clip-path), a 3 px darker fold at each end, tilted −3°, with a thinner yellow `#ffd21f` ribbon and the other colour peeking out behind it at +4° (box back, "MakeyMakey.com") |
+| touch ripple | pressed keycaps and the GO button emit the box's concentric rings (orange outer, yellow inner, 2 px strokes, 0.45 s), behind the key |
 | spacing | 4-px grid: 8 / 12 / 16 / 24 |
 | icon stroke | 4 px at 40 px, round caps and joins, ink `#1f1a2e` on white, white on colour |
 
@@ -207,7 +211,7 @@ two systems inside the overworld meanwhile.
 
 ## 2. Brand translation (box, website, GameBender → world)
 
-Sources: the retail box render (red/white split, PCB traces, bananas on coloured clips, banana keycap logo, ribbon
+Sources: the retail box render and the official box **front and back** (`ref/box-front.webp`, `ref/box-back.webp`) (red/white split, PCB traces, bananas on coloured clips, banana keycap logo, ribbon
 banners, white doodle line art, the board, "AN invention KIT FOR EVERYONE"), makeymakey.com (fetched: the text only, no
 CSS. Headlines "An Invention Kit for Everyone", "With Makey Makey, the world is your construction kit.", "Connect the
 world to your computer!", "Let's Invent!". Tone: upbeat, hands-on, everyday objects such as bananas, foil, Play-Doh,
@@ -216,7 +220,7 @@ pennies and pencils; yellow arrow icons), the GameBender spec (circuitry paralla
 
 | motif | becomes | where |
 |---|---|---|
-| **The board** (arrow cross, SPACE + CLICK circles, EARTH strip) | **The world map.** The island is a 68 × 44 u Makey Makey board: red PCB slab, snow on top. The 7 games sit on its 7 pads: ← ↑ → ↓, SPACE, CLICK, EARTH. | §3 |
+| **The board** (arrow cross, SPACE + CLICK circles, EARTH strip) | **The world map.** The island is a 68 × 44 u Makey Makey board. As on the box, the board face is **white** (here: snow) with **red pads outlined in red**: the arrow cross arms are glossy red pads with a white arrow outline and two clip holes each, SPACE and CLICK are red rings with two stacked holes, and EARTH is a red strip with pairs of holes. The slab's sides are red. The 7 games sit on its 7 pads: ← ↑ → ↓, SPACE, CLICK, EARTH. | §3 |
 | **Red / white split** | White snow on top of a **red PCB slab** (the cliffs, 3 u thick, `#e8112d`, top edge `#ff3b4f`). White silkscreen symbols on the cliffs: arrows, circles, dots, ⏚. No words: words are DOM. | board edges |
 | **PCB circuit traces** (grey on white) | **Paths.** 1.6 u wide traces pressed into the snow (`#b9caf2`, edge `#9fb3e6`) with 45° bends and round via dots, as on a real PCB. **Current** (gold `#ffcf33` light pulses) runs along them. A finished game's trace stays lit gold. | all paths |
 | **Plated clip holes** on each pad | **The mats.** Each game's mat is a clip hole: copper ring (outer r 2.0, inner r 1.3, `#e0a800` → `#ffcf33`), a dark well (`#3a1020`) with a glow at the bottom. Kip clips his tail in. | 7 mats |
@@ -224,9 +228,14 @@ pennies and pencils; yellow arrow icons), the GameBender spec (circuitry paralla
 | **Banana keycap logo** | (1) **Kip**, the hero, is the keycap with the banana on top, alive. (2) The **tree topper** on the Great Circuit Tree is a giant banana keycap that presses down at the finale. | §5, plaza |
 | **Alligator clips** | **Clip lamps**: lamp posts with an alligator clip head biting a glowing bulb. Kip's tail ends in a red clip. | paths, Kip |
 | **Orange and green ribbon banners** | **Signs.** Every landmark name is a DOM ribbon banner (alternating `#ff7420` / `#2fb457`, white Fredoka 600 in the soft logo text style (§1A.2), notched ends, tilted −3°). The intro title is a ribbon too. | §4, §9 |
-| **White doodle line art on red** | **Doodle constellations**: white hand-drawn line art in the night sky (a banana piano, a dancer on banana pads, a laptop with a note, a cat on a keyboard, a rocket). Each one fills in as you collect bells. | sky |
+| **Single-weight line-art doodles** (box front: white/dark-red on red; box back: dark red `#9c0a1f` on red: a kid dancing on water-bowl pads, a cat-selfie setup, a pencil game controller on a notepad with alligator clips, a laptop with a music note, "banana piano!" thought clouds) | (1) **Doodle constellations**: the same five scenes as white line art in the night sky; each fills in as you collect bells. (2) **Cliff doodles**: the same drawings in dark red `#9c0a1f`, 0.08 u line weight, along the red cliff faces between the silkscreen symbols, exactly the back-of-box look. Line art only, no words inside the drawings. | sky, cliffs |
+| **Concentric "touch" rings** (box back: orange/yellow rings where a foot or finger touches a pad) | **The touch ripple**: every touch in the world is shown with 3 concentric rings, orange `#ff7420` outside, yellow `#ffcf33` inside, expanding 0 → 1.6 u over 0.45 s on the ground: Kip clipping in, a hop landing on a pad, an elf stamping a letter, a penguin's belly slide stop. The same motif marks a pressed keycap in the UI (a small ring ripple behind it). | ground, UI |
+| **Pixel accents** (box back: a green pixel down-arrow, a green pixel space-invader, a yellow pixel diamond; pixel caps headings) | Used **as three decorative icons only, never as type**: the green pixel ↓ that bobs over a clip hole during onboarding, the green pixel invader that marks the Glitch Cave / Bend Stone secrets, the yellow pixel diamond as the sparkle on collectible toasts. All UI text stays in the one rounded family (§1A). | icons |
+| **Layered ribbon** (box back: orange ribbon over yellow and green ribbons, "MakeyMakey.com") | The **title ribbon** and the world signs are layered ribbons: the main ribbon (orange or green) with a thinner yellow `#ffd21f` and the other colour peeking out behind it at a 4° offset. | §1A.3, signs |
+| **Hand-script "invention" in a white thought cloud** (box front) | The finale line *"You're an inventor!"* sits in a white thought cloud with small trailing puffs (the cloud is an SVG shape; the words stay Fredoka). The same cloud shape is Kip's thought bubble. | finale, Kip |
+| **Silver-white keycap with a yellow banana** (box front logo) | Kip's body and the tree topper: a silver-white keycap (top `#f4f6fb`, sides graded `#d9dce6` → `#a9b0c2`, like the logo's metallic shading), flat yellow banana `#ffd21f` with a dark outline stripe. | Kip, plaza |
 | **Fat rounded white logo type, red outline** | The world title card and the big shouts (DOM, Fredoka 700 in the logo text style: white fill, `#7d0718` stroke, soft shadow; §1A.2). | UI |
-| **"AN invention KIT FOR EVERYONE"** | The world's promise: each landmark's info card leads with **"Make it from:"** (the DIY line), and the finale banner says *"You're an inventor!"* | cards |
+| **"AN invention KIT FOR EVERYONE"** | The world's promise: each landmark's GO prompt carries its DIY line (what to build the controller from) with a craft icon, and the finale banner says *"You're an inventor!"* | cards |
 | **GameBender: banana button that lights, circuitry parallax** | **The Bend Stone** (secret): a GameBender console shrine with a big banana button that lights when you stand on it. CLICK there bends the world (§6.4). The red cliffs are the circuitry parallax layer. | secret |
 | **GameBender pink `#f84bf7`** | Used once: the Glitch Cave and the Bend Stone. Pink means "bend". | secret |
 | **Website: everyday objects** | Props the kit uses: foil, pencils, Play-Doh, pennies. Elves carry foil-wrapped gifts, a pencil fence lines the Earth strip, the snowmen have Play-Doh noses. | props |
@@ -241,7 +250,7 @@ beat. Everything else is decoration for these six ideas.
 ### 3.1 Plan (top-down, 1 char ≈ 1.6 u in x, 2.75 u in z; camera looks from the bottom of the page)
 
 ```
- z         BANANA MOUNTAINS (z −70…−78)  🍌red clip(−30)     🍌orange clip(2)      🍌green clip(34)
+ z         BANANA MOUNTAINS (z −70…−78)  🍌orange clip(−30)  🍌red clip(2)         🍌green clip(34)
 −24   ┌──────────────cable plug────────────────ICEFALL/cable────────────────cable plug───────────┐  back header pins
 −21   │ ·  ·  ·  ·  · ║ ·  ·  [W][A][S][D][F][G] ·  ║ ~~glitch cave~~  · ·  ·  ·  ·  ·  ·  ·  · │
 −18   │       ░░░░░░░░╔══CLOCK TOWER══╗░░░░          ║~~~          LANTERN TERRACE (y1.2)        │
@@ -293,8 +302,9 @@ beat. Everything else is decoration for these six ideas.
 
 ### 3.4 Paths (traces), elevation, edges
 
-- **The cross**: four trace arms from the plaza disc to the four arrow mats, each 1.6 u wide, drawn as a pair of
-  parallel traces 0.7 u apart, so the arms read like the arrow pads' outlines. Arms are framed with a low snow-bank
+- **The cross**: four arms from the plaza disc to the four arrow mats, as on the board: each arm is a glossy red
+  pad `#e8112d` (6 u wide, a raised 0.08 u solder-mask surface, snow only on its edges) with a white arrow outline
+  inlaid (0.3 u line) pointing outward, and the arm's clip hole (the mat) at the arrow's tip. Arms are framed with a low snow-bank
   border (0.35 u high) on both sides.
 - **Bus traces** (single 1.6 u traces with 45° bends): plaza → Resistor Bridge → SPACE mat → CLICK mat; SPACE mat →
   Lantern Terrace ramp; ↓ mat → Candy Bridge → EARTH strip → Post mat; the EARTH strip runs the full width (x −28…28,
@@ -307,7 +317,7 @@ beat. Everything else is decoration for these six ideas.
 - **Lantern Terrace**: x 9…21, z −19…−13, y 1.2, reached by a ramp from z −9 to −13 at x 13…17.
 - **River**: ice surface y −0.3. Banks slope 0.3 → −0.3 over 1 u, so Kip can step onto the ice anywhere and slide.
   Bridges keep the path dry. The river starts at the **Icefall** (a frozen waterfall 6 tall, 4 wide, at x 5, z −22,
-  where the orange clip's cable plugs in) and ends at the front cliff as a small frozen icicle curtain over the edge.
+  where the red clip's cable plugs in) and ends at the front cliff as a small frozen icicle curtain over the edge.
 - **Back header**: six squat pin posts (r 0.45, h 1.1, `#c9ced8` metal with gold tips) at x −13, −10.5, −8, −5.5, −3, −0.5,
   z −21.5 (left of the river), coloured by key: W A S D (white) F G
   (yellow). The back-pin row is where Player 2's twin appears (§5.6).
@@ -319,7 +329,7 @@ beat. Everything else is decoration for these six ideas.
 | layer | z | content |
 |---|---|---|
 | sky dome | r 220 | vertical gradient (§7.1) + doodle constellations + stars + aurora |
-| Banana Mountains | −70…−78 | three giant upright bananas, peeled tops pointing up, snow caps: (−30, −12, −70) h 38 tilt −8°, (2, −14, −78) h 46 tilt +4°, (34, −12, −70) h 36 tilt +10°. Banana `#ffd21f`, shade `#e0a800`, tip `#6b4a1a`, snow cap `#f5f9ff` on the top 22 %. Each has a giant clip (12 u) near the top: red `#e8112d`, orange `#ff7420`, green `#2fb457` with silver jaws `#c9ced8`. |
+| Banana Mountains | −70…−78 | three giant upright bananas, peeled tops pointing up, snow caps: (−30, −12, −70) h 38 tilt −8°, (2, −14, −78) h 46 tilt +4°, (34, −12, −70) h 36 tilt +10°. Banana `#ffd21f`, shade `#e0a800`, tip `#6b4a1a`, snow cap `#f5f9ff` on the top 22 %. Each has a giant clip (12 u) near the top, in the box-front order left to right: orange `#ff7420`, red `#e8112d`, green `#2fb457`, with silver jaws `#c9ced8`. |
 | cables | −70 → −23 | three thick cables (tube r 0.6, catenary sag 14 u) in the clip colours, down to the plugs. Current pulses run down them on the downbeat (§6.1). |
 | far ridge | −45 | a lilac snowy ridge (`#8f86d8` → `#b8b0f0`) with pine silhouettes (`#3b3a8f`), instanced. Fog takes it. |
 | near forest | −26…−30 and sides x ±38 | snowy pine rows behind and beside the board, lower than the landmarks (h 4–7), as a dark frame (`#0b4a2a` / `#17784a`, snowy tiers). |
@@ -336,8 +346,7 @@ Shared rules for all seven:
   in, its motif joins the music (§8.2). Beyond 14 u it idles at low energy (fewer moving parts, for performance).
 - **Clip-in** (Kip's centre within 1.5 u of the mat centre, and he has slowed below 3 u/s or 0.25 s have passed):
   Kip's tail clip snaps into the hole (0.18 s), a gold current pulse runs from the hole up into the landmark (0.4 s),
-  the landmark plays its **reaction** (below), the info card slides in (§9.4), and the rail's SPACE button reads `GO IN`
-  and glows. Leaving the hole unclips (a soft "pop"), and the card slides out.
+  the landmark plays its **reaction** (below), the GO prompt slides up (§1A.6), and the rail's SPACE becomes the lime `GO` button. Leaving the hole unclips (a soft "pop"), and the card slides out.
 - **Enter (SPACE or CLICK while clipped in)**: (1) Kip squashes like a pressed key, 0.12 s, with a "thock"; (2) the
   ring blooms gold, the current pulse runs into the landmark, the landmark plays its **enter beat** (below), 0.6 s;
   (3) the camera pushes in 25 % toward the landmark's door with the world tinting to the game's bezel colour, and a
@@ -632,8 +641,8 @@ The world uses its own camera rig (ENGINE §12.1) instead of the stage's fixed f
 | t (s) | camera | what happens |
 |---|---|---|
 | 0.0 | high and far: target (2, 18, −60), tilt 8°, span 110 u, looking at the Banana Mountains | the music bed starts with a sleigh-bell roll and a soft pad chord; aurora on |
-| 0.0–1.6 | holds, slow push | the three clip cables pulse: current runs down them on beats 1, 2, 3 (red, orange, green), with a rising 3-note "zap" (§8.4) |
-| 1.6–3.6 | swoops down along the orange cable, over the icefall, over the board | the current reaches the board; the traces light up across the whole board from the back to the front (a wave, 1.2 s); every landmark's sign pops in briefly |
+| 0.0–1.6 | holds, slow push | the three clip cables pulse: current runs down them on beats 1, 2, 3 (orange, red, green), with a rising 3-note "zap" (§8.4) |
+| 1.6–3.6 | swoops down along the red cable, over the icefall, over the board | the current reaches the board; the traces light up across the whole board from the back to the front (a wave, 1.2 s); every landmark's sign pops in briefly |
 | 3.6–4.8 | settles to the plaza: target (−15, 1.2, 1), tilt 38°, span 34 | the Great Circuit Tree's banana keycap topper presses down and up ("thock") |
 | 4.8–5.2 | holds | Kip springs out of the plaza's centre clip hole (the tree's base hole at (−15, 0, 4.5)), "boing", lands facing the camera, waves his scarf |
 
@@ -658,7 +667,7 @@ The world runs on a **bar clock**: 96 BPM, 4/4 → 1 beat = 0.625 s, 1 bar = 2.5
 emits `beat(n)` and `bar(n)` events. Things on the clock:
 
 - **Cable current**: on each bar's downbeat a current pulse (a gold glow sprite, size 3, + a bright band on the cable,
-  0.5 s) runs down one Banana Mountain cable (red, orange, green, rest; 4-bar cycle), enters the board at its plug and
+  0.5 s) runs down one Banana Mountain cable (orange, red, green, rest; 4-bar cycle), enters the board at its plug and
   then runs along the traces as a **trace pulse** (a moving gold glow, 18 u/s) toward the landmark Kip is closest to,
   ending in a small sparkle at its clip hole. Played games' traces pulse along their whole length.
 - **Tree lights** breathe (+20 % emissive) on beats 1 and 3.
@@ -686,8 +695,9 @@ emits `beat(n)` and `bar(n)` events. Things on the clock:
   waves at 0.04–0.07 Hz) across the back sky at y 40–60, z −120. Colours are the box ribbons: orange `#ff7420`, green
   `#2fb457`, and a pink `#ff5fa2` thin one. Opacity 0.18–0.35, top edge fades out. It brightens to 0.5 for clear-sky weather and the finale.
 - **Doodle constellations**: 5 line-art drawings (canvas textures, white strokes 6 px on transparent, 512²), on sky
-  planes at r 180, y 50–90: *banana piano* (above the left bananas), *dancer on banana pads* (centre), *laptop with a
-  note* (right), *cat on a keyboard* (high left), *rocket* (high right). Unlit they are faint dots at 15 % opacity;
+  planes at r 180, y 50–90: *banana piano!* thought cloud (above the left banana), *a kid dancing on water-bowl pads* (centre),
+  *laptop with a music note* (right), *cat selfie* (a cat at a water bowl on a foil pad, laptop camera; high left),
+  *notepad game controller with clips* (high right): the box-back scenes. Unlit they are faint dots at 15 % opacity;
   each one fills in (strokes animate along, 2 s) after every 5th Banana Bell. Each star in them twinkles slowly (≤ 0.3 Hz).
 - **Stars**: 500 points (HIGH) / 220 (LOW), slow twinkle.
 - **Shooting stars**: every 25–40 s a doodle-style shooting star (a white line with a looping tail) crosses the upper
@@ -880,66 +890,93 @@ All UI follows §1A. In the world:
 All synthesis through `kit.sfx` (so mute works) plus a small music scheduler (ENGINE §12.3). Mix targets are
 `gain` values passed to `sfx.note` etc.
 
-### 8.1 The music bed: "Current Carol" (original)
+### 8.1 The music bed: "Cool Yule Lounge" (public-domain carols, our own arrangement)
 
-- **Key** F major, **tempo** 96 BPM (beat 0.625 s), 4/4, light swing on 8ths (58/42).
-- **Form**: 8-bar loop. Odd loops (A): bed + melody. Even loops (B): bed + bell counter-melody (melody rests). Every
-  4th loop: a "breath" loop with only pad + sleigh bells (rests the ear).
-- **Chords** (one per bar): `F | Dm | B♭ | C | F | Dm | Gm7 | C7`
+The user's brief: *a little more Christmas-ish, but still cool*. So the bed is a **swinging holiday jazz lounge**:
+walking upright bass, brushes, a sleigh-bell shaker on the off-beats, warm brass-pad chords, vibraphone and celesta
+carrying **real carol hooks** reharmonised with 7th, 9th and 13th chords. Instantly Christmas, never cheesy, never
+a ringtone. Only public-domain melodies are quoted (listed below); harmonies, voicings and grooves are ours. Do not
+copy any modern recording's arrangement (no Guaraldi voicings, no famous pop-carol licks): genre feel only.
 
-| bar | chord | pad (voicing, MIDI) | bass (beats 1, 3; and the 8th before 3 on bars 4, 8) |
-|---|---|---|---|
-| 1 | F | 53 57 60 65 | 41, 48 |
-| 2 | Dm | 50 57 62 65 | 38, 45 |
-| 3 | B♭ | 50 53 58 62 | 34, 41 |
-| 4 | C | 52 55 60 64 | 36, 43, (pickup 40) |
-| 5 | F | 53 57 60 65 | 41, 48 |
-| 6 | Dm | 50 57 62 65 | 38, 45 |
-| 7 | Gm7 | 50 53 55 58 | 43, 50 |
-| 8 | C7 | 52 55 58 64 | 36, 43, (pickup 40) |
+- **Key** F major. **Tempo** 96 BPM (beat 0.625 s, bar 2.5 s: the world's bar clock, §6.1). **Swing**: 8ths at 2:1
+  (the "and" falls at 0.667 of the beat). 4/4.
+- **The loop** is 16 bars (40 s) in three parts:
+  - bars 1–8 **Hook**: *Jingle Bells* chorus (J. L. Pierpont, 1857, PD), first half.
+  - bars 9–12 **Quote slot**: the nearest zone's carol quote (§8.2), with its own chords; at the plaza it plays
+    bars 1–4 of the hook again.
+  - bars 13–16 **Turnaround**: the *Jingle Bells* chorus ending ("…one-horse open sleigh").
+- **Form cycle** (≈ 160 s, then repeat): **A** (hook on vibes, brass comps) → **B** (hook on celesta an octave up,
+  brass holds pads, lighter) → **A** → **C** "breath" (no hook melody; bass in half notes, pads, sleigh shaker; the
+  quote slot still plays if a zone is near). Bars 1–8 and 13–16 rest the melody in C.
 
-- **Melody** (A loops), `[midi, beats]`:
-```
-bar1  [72,1] [77,.5] [76,.5] [74,.5] [72,.5] [69,1]
-bar2  [74,1.5] [72,.5] [69,1] [65,1]
-bar3  [70,1] [74,.5] [77,.5] [79,1] [77,1]
-bar4  [76,1.5] [74,.5] [72,2]
-bar5  [72,1] [77,.5] [76,.5] [74,.5] [72,.5] [81,1]
-bar6  [79,1] [77,.5] [74,.5] [77,2]
-bar7  [79,.5] [77,.5] [74,.5] [70,.5] [72,1] [74,1]
-bar8  [76,1] [79,1] [77,2]
-```
-- **Bell counter-melody** (B loops), 1 note per beat, one octave up: bars 1–8:
-  `84 81 84 89 | 86 81 77 81 | 82 86 89 86 | 84 79 76 79 | 84 81 84 89 | 86 89 86 81 | 82 79 77 74 | 76 79 82 84`.
+**Hook melody + chords** (`[midi, beats]`; bass = walking quarters, swung, played on the beat):
 
-**Instruments** (oscillator recipes; "env" = attack / decay / sustain / release):
-
-| voice | build | env | gain | notes |
+| bar | melody | chord | pad voicing (MIDI) | walking bass |
 |---|---|---|---|---|
-| **celesta** (melody) | sine at f + sine at 4f (gain 0.25) + triangle at 2f (gain 0.15) | 0.004 / 0.5 / 0 / 0.3 (struck) | 0.07 | the "music box" sound |
-| **pad** | 2 sawtooth voices detuned ±7 cents through lowpass 900 Hz (Q 0.5), per chord tone | 0.6 / 0 / 1 / 0.8; holds the bar | 0.018 per voice (total ≈ 0.05) | needs the ENGINE voice; fallback: triangle notes at 0.03, 2.4 s |
-| **pizz bass** | triangle f + sine f/2 (0.5) | 0.005 / 0.25 / 0 / 0.1 | 0.09 | |
-| **sleigh bells** | noise, highpass 6500 Hz, 0.05 s | on every 8th; accents (×1.6) on beats 2 and 4 | 0.012 | humanise ±8 ms |
-| **soft kick** | `sfx.drum('kick', 0.25)` | beats 1 and 3 in B loops only | | |
-| **bell counter** | `F.playJingle` bell (triangle + sine 2 oct) | 0.004 / 0.8 | 0.05 | |
+| 1 | `[69,1] [69,1] [69,2]` | Fmaj9 | 57 60 64 67 | 41 45 48 39 |
+| 2 | `[69,1] [69,1] [69,2]` | Dm9 | 53 57 60 64 | 38 41 45 44 |
+| 3 | `[69,1] [72,1] [65,1.5] [67,.5]` | Gm9 · C13 (2 + 2 beats) | 58 62 65 69 · 58 62 64 69 | 43 46 48 46 |
+| 4 | `[69,4]` | Am7 · D9 | 55 60 64 67 · 54 57 60 64 | 45 48 50 44 |
+| 5 | `[70,1] [70,1] [70,1.5] [70,.5]` | Gm9 | 58 62 65 69 | 43 46 50 47 |
+| 6 | `[70,1] [69,1] [69,1] [69,.5] [69,.5]` | B♭maj7 | 57 62 65 69 | 46 50 48 44 |
+| 7 | `[69,1] [67,1] [67,1] [69,1]` | Am7 · D9 | 55 60 64 67 · 54 57 60 64 | 45 48 38 42 |
+| 8 | `[67,2] [72,2]` | G9 · C13 | 53 57 59 62 · 58 62 64 69 | 43 47 48 40 |
+| 9–12 | quote slot (plaza: bars 1–4 again) | | | |
+| 13 | `[70,1] [70,1] [70,1] [70,1]` | Gm9 | 58 62 65 69 | 43 46 50 47 |
+| 14 | `[70,1] [69,1] [69,1] [69,.5] [69,.5]` | B♭maj7 · B♭m6 (beat 4 only, a warm minor-iv sigh; melody A becomes a passing tone) | 57 62 65 69 · 56 61 65 67 | 46 50 49 44 |
+| 15 | `[72,1] [72,1] [70,1] [67,1]` | Gm9 · C13 | 58 62 65 69 · 58 62 64 69 | 43 46 48 40 |
+| 16 | `[65,3] [0,1]` | F6/9 | 57 60 62 67 | 41 45 48 40 |
 
-### 8.2 Zones and landmark motifs
+(Melody sanity check: bars 1–8 = "Jingle bells, jingle bells, jingle all the way. Oh what fun it is to ride in a
+one-horse open sleigh, hey!"; 13–16 = "…in a one-horse open sleigh.") Walking-bass rule for any quote whose bass is
+not written out: beat 1 root, beat 2 third or fifth, beat 3 fifth or octave, beat 4 a half step above or below the next
+bar's root; on 2-chord bars: root, fifth, root, approach.
 
-The bed is always on (at the plaza mix). Each landmark adds its **layer** with a gain that follows distance from its mat:
-full at ≤ 6 u, fading to 0 at 16 u (smoothstep), updated per bar (gain ramps over 0.5 s). At most 2 layers at once
-(the 2 nearest). When Kip is clipped in, that landmark's **motif** plays once on the next downbeat, then its layer
-plays at full while the bed ducks to 60 %.
+**Brass comping** (A loops): the **Charleston**: a stab on beat 1 (0.4 beat long) and a stab on the "and" of 2
+(0.9 beat long), every bar, with the pad voicing. B loops: whole-bar pads (attack 0.4 s). C loops: pads at 70 %.
+**Celesta counter-line** in B loops (1 note per beat, two octaves above the pad's top note, chord tones walking down):
+bars 1–8 `81 79 76 72 | 77 76 72 69 | 77 74 76 74 | 79 76 78 74 | 77 74 72 69 | 77 76 74 72 | 76 72 74 72 | 74 71 76 74`.
 
-| landmark | layer (loops with the bed, follows its chords) | motif on clip-in (`[midi, beats]`) |
-|---|---|---|
-| Jingle Jam | carillon: the chord's tones as a rising 8th-note arpeggio, bell voice, gain 0.04 | `[72,.5] [76,.5] [79,.5] [84,.5] [79,.5] [84,1.5]` (the 5 bells) |
-| Midnight Launch | synth octave bass (square, lowpass 600 Hz) 8ths on the root + a rising noise sweep (bandpass 400 → 4000 Hz, 2.5 s) every 4 bars | `[60,.25] [64,.25] [67,.25] [72,.25] [76,.5] [79,.5] [84,2]` + `sfx.drum('kick')` on the last note |
-| Chimney Drop | brushed shuffle: noise bandpass 2500 Hz, 0.08 s on swung 8ths (gain 0.02) + a "whee" sweep 400 → 1200 Hz every 2 bars | `[67,.5] [72,.5] [76,.5] [79,.25] [81,.25] [84,2]` (a sweep 300 → 1800 Hz under it) |
-| Cocoa Café | "café keys": sine + sine 2f (0.3), chord stabs on the off-beats (2&, 4&), gain 0.035 | `[65,.5] [69,.5] [72,.5] [74,.5] [77,1] [76,1]` (counting up) |
-| Tree Trim | clap on 2 and 4 (`sfx.drum('clap', 0.3)`) + tom fill (sine 180 → 90 Hz) on the 4th beat of every 4th bar | `[72,.25] [72,.25] [79,.5] [79,.5] [77,.5] [76,.5] [72,1.5]` + 2 claps on the last beat |
-| Robo-Reindeer | bleep arp: square wave 16ths (chord tones, 2 octaves up), lowpass 2200 Hz, gain 0.018 | `[84,.25] [79,.25] [84,.25] [88,.25] [91,.5] [0,.5] [96,.25] [91,.25]` (square) |
-| North Pole Post | "typewriter": tick (`sfx.tick`) on 8ths, a ding (`note(96, .3, 'sine')`) on bar 4 and 8 | `[77,.5] [74,.5] [72,.5] [74,.5] [77,.5] [81,1.5]` + ding |
-| Lantern Terrace | glass harmonica: sine with a slow attack (0.25 s) playing the chord's 3rd and 5th, gain 0.03 | the candle-lighting notes: candle n plays `[62, 65, 67, 69, 70, 72, 74, 77][n-1]` |
+**Drums**: brushes swish on 2 and 4; ride pattern "ding, ding-a ding" (beats 1, 2, 2-swung-and, 3, 4, 4-and); soft
+kick on 1 and 3 in A and B loops only; a sleigh-bell **jingle cluster** on the "and" of 4 every bar.
+
+**Instrument recipes** (all through the kit's master gain; "env" = attack / decay / sustain level / release):
+
+| voice | oscillators and filter | env | gain |
+|---|---|---|---|
+| **vibraphone** (hook, A) | sine f (1.0) + sine 4f (0.12) + sine 10f (0.03, decays 3× faster); amplitude tremolo 5.5 Hz, depth 0.22 (the motor) | 0.003 / 1.6 s exp to 0 / 0 / 0.25 s at note end | 0.07 |
+| **celesta / glockenspiel** (hook in B, counter-line, sparkles) | sine f (1.0) + sine 2.76f (0.3) + sine 5.40f (0.1) (bar partials) | 0.002 / 0.9 s exp / 0 / 0.2 | 0.045 |
+| **warm brass pad** | per chord tone: 2 sawtooth at ±6 cents + 1 square an octave down (0.3) → lowpass, cutoff envelope 450 → 1600 Hz in 0.12 s then 1100 Hz, Q 0.8 (the "blat" bloom of a horn section) | 0.06 / 0.2 / 0.8 / 0.35 | 0.016 per oscillator (a 4-note chord ≈ 0.19 raw, ≈ 0.06 after the shared chord scaling) |
+| **upright bass** | triangle f (1.0) + sine f (0.7) + sine 2f (0.15) → lowpass 900 Hz; a finger "thump": noise, bandpass 700 Hz Q 1.5, 15 ms, 0.03 | 0.004 / 0.25 to 40 % / 0.4 / 0.08; note length 0.85 beat | 0.11 |
+| **sleigh-bell shaker** | noise → highpass 7000 Hz, 0.06 s on every swung off-beat ("and"); a quieter shaker tick (bandpass 5000 Hz, Q 0.7, 0.035 s, gain 0.006) on every 8th; the **jingle cluster** = 3 off-beat bursts 12 ms apart | fast | 0.018 |
+| **brushes** | noise → bandpass sweeping 2200 → 1200 Hz over 0.18 s | 0.01 / 0.17 | 0.03 |
+| **ride** | noise → highpass 8000 Hz, 0.09 s + sine 5200 Hz "ping" 0.06 s (0.4) | | 0.012 |
+| **soft kick** | `sfx.drum('kick', 0.2)` | | |
+
+### 8.2 Zones: each landmark quotes a carol
+
+Each zone owns a **4-bar quote** of a public-domain carol, in or near F, reharmonised with 7ths and 9ths, and a
+**zone colour layer** (an extra instrument). Within 16 u of a mat, the zone's quote takes the quote slot (bars 9–12)
+and its layer fades in (full at ≤ 6 u, smoothstep, ramped per bar over 0.5 s; at most the 2 nearest layers). In the
+quote slot the bass and brass follow the quote's chords. **On clip-in**, the scheduler jumps to bar 9 on the next
+downbeat and plays the quote at lead volume (bed ducked to 60 %), then carries on with the turnaround: so the
+landmark "sings its song" the moment you clip in, in time with everything else. (The landmark idle shows in §4 play
+the first bar of their quote when they say "motif".)
+
+| zone | carol (PD source) | quote `[midi, beats]`, bars 1–4 | chords (per bar; "·" = 2 + 2 beats) | lead voice + zone layer |
+|---|---|---|---|---|
+| **Jingle Jam** | *Deck the Halls* (Welsh trad.) | `[72,1.5] [70,.5] [69,1] [67,1]` · `[65,1] [67,1] [69,1] [65,1]` · `[67,.5] [69,.5] [70,.5] [67,.5] [69,1.5] [67,.5]` · `[65,1] [64,1] [65,2]` | Fmaj9 · Dm9 · Gm9 C13 · Fmaj9 | the 5 bells (`F.playJingle` bell voice, gain 0.08); layer: carillon arpeggio of the chord tones in 8ths, bell voice, 0.04 |
+| **Chimney Drop** | *Jingle Bells* verse (Pierpont, PD) | `[60,1] [69,1] [67,1] [65,1]` · `[60,3] [60,.5] [60,.5]` · `[60,1] [69,1] [67,1] [65,1]` · `[62,4]` ("Dashing through the snow… one-horse open sleigh") | Fmaj9 · Fmaj9 D7♯9 · Fmaj9 B♭maj7 · Gm9 C13 | vibes; layer: a galloping sleigh shuffle (jingle cluster on every 8th, gain 0.012) + a "whee" sweep 400 → 1200 Hz every 2 bars |
+| **Cocoa Count Café** | *We Wish You a Merry Christmas* (English trad.) | `[60,1] [65,1] [65,.5] [67,.5] [65,.5] [64,.5]` · `[62,1] [62,1] [62,1] [67,1]` · `[67,.5] [69,.5] [67,.5] [65,.5] [64,1] [60,.5] [60,.5]` · `[69,1] [69,.5] [70,.5] [69,.5] [67,.5] [65,.5] [62,.5]` | Fmaj9 · D9 G9 · Gm9 C13 · A7♭9 Dm9 | "café keys" (sine + sine 2f at 0.3, a soft Rhodes) playing the melody; layer: off-beat Rhodes chord stabs on 2& and 4&, 0.035 |
+| **Tree Trim Showdown** | *O Christmas Tree* (German trad., *O Tannenbaum*) | `[60,1] [65,.75] [65,.25] [65,1.5] [67,.5]` · `[69,.75] [69,.25] [69,1.5] [69,.5] [67,.5] [69,.5]` · `[70,1] [64,1] [67,1] [65,1]` · `[0,2] [72,.5] [70,.5] [69,.5] [67,.5]` | F6/9 · Fmaj7 Dm9 · Gm9 C13sus · Fmaj9 D7♯9 | vibes, doubled by celesta an octave up (two players!); layer: claps on 2 and 4 (`sfx.drum('clap', 0.3)`), a tom fill (sine 180 → 90 Hz) on beat 4 of bar 4 |
+| **Robo-Reindeer** | *God Rest Ye Merry, Gentlemen* (English trad.), in D minor | `[62,1] [62,1] [69,1] [69,1]` · `[67,1] [65,1] [64,1] [62,1]` · `[60,1] [62,1] [64,1] [65,1]` · `[67,1] [69,3]` | Dm9 · Gm9 A7♭9 · B♭maj7♯11 · A7♭9 | **square-wave bleeps** (square f + square 2f at 0.2, lowpass 2400 Hz, staccato 0.18 beat, each note re-struck on the swung "and" as a robot echo at 50 %), gain 0.05; layer: a 16th-note square arpeggio 2 octaves up, lowpass 2200 Hz, 0.018 |
+| **North Pole Post** | *Good King Wenceslas* (*Tempus adest floridum*, Piae Cantiones 1582) | `[65,1] [65,1] [65,1] [67,1]` · `[65,1] [65,1] [60,2]` · `[62,1] [60,1] [62,1] [64,1]` · `[65,2] [65,2]` | F6/9 · Dm9 C13 · B♭maj7 C13 · Fmaj9 D7♯9 | celesta (a "letter-box" music-box feel); layer: a woodblock "postman's march" (triangle 1200 Hz, 0.03 s on every beat, 0.03) + a ding (`note(96, .3, 'sine', 0.04)`) on bar 4 |
+| **Midnight Launch** | *Auld Lang Syne* (Scottish trad.) | `[60,1] [65,1.5] [65,.5] [65,1]` · `[69,1] [67,1.5] [65,.5] [67,1]` · `[69,1] [65,1.5] [65,.5] [69,1]` · `[72,1] [74,3]` | Fmaj9 · F6/9 C13 · Fmaj9 A7alt · B♭maj9 | brass lead (the pad recipe, one voice, cutoff 2000 Hz, gain 0.06) + vibes in unison; layer: a soft octave synth bass and a rising noise sweep (bandpass 400 → 4000 Hz over bars 3–4) that lands with a firework "boom" on the next downbeat |
+| **Lantern Terrace** (Hanukkah) | *Ma'oz Tzur* (traditional Ashkenazi melody) | **transcribe bars 1–4 from a public-domain score** (e.g. a 19th-century printing; I could not verify the notes from memory, so do not guess); transpose so it sits in D minor / F major, 1 note per syllable as printed | Dm9 · Gm9 · B♭maj7 · A7♭9 (adjust to the melody) | **glass harmonica** (sine f + sine 2f at 0.15, attack 0.25 s, release 0.8 s, gain 0.05); layer: soft held pads only, no drums (the calm zone). Until transcribed, use this original phrase: `[62,1] [65,1] [69,1.5] [67,.5]` · `[65,1] [64,1] [62,2]` · `[69,1] [70,1] [72,1.5] [70,.5]` · `[69,4]` |
+
+Notes on the carols: all melodies above are traditional or 19th-century or older and public domain; we use only the
+tunes, re-voiced. *I Have a Little Dreidel* (published 1927) is probably public domain in the US now but not
+everywhere, so it is not used. The dreidel spin uses its own original 4-note spin figure (`[74,.25] [77,.25] [81,.25] [86,.5]`, celesta).
 
 ### 8.3 Movement and world SFX
 
@@ -975,19 +1012,21 @@ plays at full while the bed ducks to 60 %.
 | unlock toast | `F.playJingle(sfx, 'open')` |
 | circuit complete | `[65,.25] [69,.25] [72,.25] [77,.25] [81,1]` celesta + current hum |
 | intro "zap" | per cable: `sweep(200, 800, 0.4, 'sawtooth', 0.03)` lowpassed at 1500, pitches up a 4th each (200, 267, 356 Hz starts) |
-| Grand Circuit finale | the carol's bars 5–8 modulated up to G major (+2 semitones), all layers, 6 fireworks, then `F.playJingle(sfx, 'bells')` |
+| Grand Circuit finale | the hook's bars 13–16 modulated up to G major (+2 semitones) with every zone layer, a held F→G brass swell, 6 fireworks, then `F.playJingle(sfx, 'bells')` |
 
 ### 8.5 Mix, mute, captions
 
 | bus | level (peak gain sum) |
 |---|---|
-| music bed | ≈ 0.12 total (celesta 0.07 + bass 0.09 at different times; pad 0.05) |
+| music bed | ≈ 0.14 peak (vibes 0.07, bass 0.11, brass ≈ 0.06, drums + shaker ≈ 0.05, not all at peak together) |
+| zone quote lead | ≤ 0.08 (bed ducked to 60 % while it leads) |
 | zone layers | ≤ 0.05 each, ≤ 2 at once |
 | movement SFX | 0.03–0.06 |
 | interaction SFX | 0.08–0.16 |
 | stingers | ≤ 0.16 |
 
 - During cards, the bed ducks to 50 %. During a game transition it fades out over 0.6 s.
+- Ducking under the zone quote and cards ramps over 0.3 s.
 - Mute: the host's speaker button mutes `kit.sfx` (the scheduler checks `sfx.muted` each bar and skips scheduling).
 - **Music toggle**: a `MUSIC ON/OFF` item in the G menu (bed + layers only; SFX stay).
 - **Captions** (`kit.hud.caption`, ≥ 20 px, throttled to one per 4 s per type): `[bells jingling]` entering the Jingle
@@ -1005,7 +1044,7 @@ plays at full while the bed ducks to 60 %.
 | 0–5.2 s | intro fly-over (§5.5). At 0.6 s the **title** settles in at the top centre: `Makey Holiday World` (`t-hero`, logo text style) on a green ribbon. It slides out at 4.2 s. No other words; any key skips (a small skip-arrow keycap icon, bottom right) | sleigh-bell roll, pad, the 3 zaps, the topper's thock |
 | 5.2 s | Kip springs out at the plaza. Pinned under him: the D-pad keycap icon with `WALK` (the only word on screen). The rail's D-pad pulses (0.8 Hz). | boing, the carol starts |
 | first arrow press | the `WALK` pin fades; the trace under Kip lights a pulse toward the nearest landmark (Jingle Jam, 10 u away) and its world badge pulses with its pointer arrow | snow steps |
-| first time within 9 u of a mat | the sign pops; the clip hole glows brighter with a bouncing down-arrow icon over it (no words) | the zone quote fades in |
+| first time within 9 u of a mat | the sign pops; the clip hole glows brighter with the box's green pixel ↓ icon bobbing over it (no words) | the zone quote fades in |
 | first clip-in | the GO prompt slides up; the rail's SPACE becomes the lime GO button | clip snap, motif |
 | after 2 s on the mat without SPACE | Kip looks at the camera and taps his foot; the SPACE keycap pin above him bounces | |
 
@@ -1063,7 +1102,7 @@ host goes straight to the list with a friendly line.
   glitch effect, Kip's step bob halved. Sound unchanged.
 - **Flashing**: nothing above 3 Hz; light chases ≤ 1.5 steps/s; tree "flash" = 0.5 s swells; nose blinks 0.5 Hz.
 - **Holds**: walking is a hold (declared, Tap-to-latch works); CLICK zip is a 0.6 s hold OR the rail `NEXT` button.
-- **One-switch**: the scan rail visits `NEXT` (zip) and `GO IN`; with those two a player can reach and enter every game.
+- **One-switch**: the scan rail visits CLICK (zip to the next world) and SPACE (`GO`); with those two a player can reach and enter every game.
 - **Captions** for meaningful sounds (§8.5); a screen-reader live region announces *"Jingle Jam. Touch SPACE to go in."*
   on clip-in and the game list via G.
 - **Colour**: lit vs unlit also changes shape (star bulbs filled/hollow, check tab on signs); no red text on green.
@@ -1156,7 +1195,7 @@ stop on the rink within 1 s of letting go and pressing back); `S.stats().calls` 
 
 ### M2: Landmarks and the circuit
 Build: the 7 set pieces with idle shows, clip-in reactions, enter beats; the plaza tree with the keycap topper, the
-train, the signpost; clip-in logic (tail snap), the docked info card, ribbon signs, rail words; enter transition;
+train, the signpost; clip-in logic (tail snap), the GO prompt, world row of badges, ribbon signs, the situational rail, fonts + SVG keycaps (§1A); enter transition;
 return-from-game (`?from=`), star flight, circuit-complete trace.
 **Accept**: each landmark's silhouette is recognisable in a 64 px black-filled thumbnail (do the test); the bot can walk
 to each mat, see the card, press SPACE and land in the right game; returning puts Kip in the hole with stars shown;
@@ -1171,7 +1210,7 @@ are collectable by the test bot (`window.__game.bot()` path list); unlocks persi
 shows no waving, no shakes; calls ≤ 145.
 
 ### M4: Audio
-Build: the music scheduler + voices, the carol, zone layers by distance, motifs, all SFX, stingers, ducking, mute,
+Build: the music scheduler + voices, the lounge bed (hook, comping, walking bass, drums), the 8 zone quotes and layers by distance, clip-in quote jumps, all SFX, stingers, ducking, mute,
 music toggle, captions.
 **Accept**: the carol loops for 5 min without drift (scheduled on the audio clock); the bar clock drives the visuals
 (current pulses land on downbeats ±30 ms); no clicks/pops; peak level never clips (a gain meter in `?debug`); each
