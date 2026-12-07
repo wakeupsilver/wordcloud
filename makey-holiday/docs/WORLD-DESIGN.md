@@ -1,0 +1,1051 @@
+# MAKEY HOLIDAY WORLD: world design sheet
+
+The walkable 3D overworld that is the arcade's front door. This sheet replaces the first pass
+(`play/games/holiday-world.js`). It says what to build: positions, sizes, hex colours, timings and notes, so an engineer
+does not have to guess. Read `docs/STYLE.md` (house style) and `play/README.md` (game contract) first. Where this sheet
+needs something the engine does not do yet, it says so under **ENGINE** (§12).
+
+Coordinates: three.js world units (u). `x` points right, `z` points toward the camera, `y` points up. The board top is `y = 0`.
+The walker (Kip) is 1.5 u tall. Times are game seconds. Notes are MIDI numbers (60 = middle C).
+
+---
+
+## 0. Why the first pass reads "cheesy" (what we fix)
+
+| symptom in `current-world-*.png` | cause | fix in this sheet |
+|---|---|---|
+| everything looks the same size | the tree, the houses and the walker are all 2–4 u, so nothing reads as big | scale contrast: Kip 1.5 u, landmarks 8–14 u, Banana Mountains 36–46 u (§1, §4) |
+| flat, even, lilac light | one hemisphere light plus a sun, no dark areas, no rim light | blue-hour sky, warm pools of light, a cool rim from behind, fog for depth (§7) |
+| props in a field | no ground design: discs on a white plane | the ground IS a giant Makey Makey board: traces, pads, clip holes, red PCB cliffs (§2) |
+| flat-disc "mats" | a mat is just a coloured circle | a mat is a copper **clip hole**: Kip clips his tail in and the circuit closes (§2.3) |
+| generic boxes for games | landmarks are small houses with a label | seven set pieces with clear silhouettes, each with an idle show and a reaction (§4) |
+| a static camera | far, fixed tilt, no lead, no zoom | a camera rig with lead, landmark framing and an intro fly-over (§5.5) |
+| silence | no music bed | a generative carol at 96 BPM that changes by zone; each landmark hums its motif (§8) |
+| the info bubble covers the scene | a centred bubble over the landmarks | a docked card on the left, ribbon signs on the landmarks (§9) |
+
+---
+
+## 1. North star
+
+**You are a living Makey Makey key, running around a giant Makey Makey board on Christmas Eve.** The whole hub is the
+board from the box, snowed under and lit for the season. Its arrow cross is the village, its SPACE and CLICK circles are
+arenas, its EARTH strip is the post road, and the copper traces are the paths. Three giant bananas stand on the skyline
+like mountains, clipped with red, orange and green alligator clips. Current pulses down their cables, on the beat, into
+the board, along the traces and up into whichever landmark you are walking toward. Every game is a pad. Stand in a pad's
+clip hole and your tail clips in: the circuit closes, the landmark wakes up and sings, and SPACE presses you in like a
+key. Big moves, few elements, everything on the beat. It should feel like a premium toy diorama that someone built by
+hand, not a level editor full of clip-art.
+
+### Five pillars
+
+1. **One big idea, everywhere: the circuit.** Paths are traces, mats are clip holes, lamps are clips, the light is
+   current. When something lights up it is because a circuit closed. A kid who walks the world learns the board.
+2. **Silhouette and scale.** Every landmark can be read in black at 64 px wide (bell dome, sleigh ramp, clock tower,
+   twin trees, robot dome, mailbox, mug). Three sizes: tiny (Kip, elves, gifts), big (landmarks), giant (tree, Banana
+   Mountains). Nothing is mid-sized clutter.
+3. **Depth and light.** Blue-hour sky, fog that turns distance lilac, warm emissive windows, cool rim light, glows
+   only where there is a source. Dark is allowed in the sky. The ground stays light so the cozy look holds.
+4. **Constant life, on the beat.** Something moves in every screenful: a train, skaters, elves, smoke, aurora, current
+   pulses. Big periodic motion is locked to the 96 BPM bar (2.5 s), so the world feels like one song.
+5. **Juice with restraint.** Every input answers within 100 ms (squash, sound, light), but celebrations are earned:
+   a burst when you clip in, fireworks when a circuit is complete, the grand finale once. No screen flashes, no
+   fireworks spam, no flashing over 3 Hz.
+
+---
+
+## 2. Brand translation (box, website, GameBender → world)
+
+Sources: the retail box render (red/white split, PCB traces, bananas on coloured clips, banana keycap logo, ribbon
+banners, white doodle line art, the board, "AN invention KIT FOR EVERYONE"), makeymakey.com (fetched: the text only, no
+CSS. Headlines "An Invention Kit for Everyone", "With Makey Makey, the world is your construction kit.", "Connect the
+world to your computer!", "Let's Invent!". Tone: upbeat, hands-on, everyday objects such as bananas, foil, Play-Doh,
+pennies and pencils; yellow arrow icons), the GameBender spec (circuitry parallax, a banana button that lights,
+"Play. Bend. Code.") and `docs/RESEARCH.md` (GameBender accents).
+
+| motif | becomes | where |
+|---|---|---|
+| **The board** (arrow cross, SPACE + CLICK circles, EARTH strip) | **The world map.** The island is a 68 × 44 u Makey Makey board: red PCB slab, snow on top. The 7 games sit on its 7 pads: ← ↑ → ↓, SPACE, CLICK, EARTH. | §3 |
+| **Red / white split** | White snow on top of a **red PCB slab** (the cliffs, 3 u thick, `#e8112d`, top edge `#ff3b4f`). White silkscreen symbols on the cliffs: arrows, circles, dots, ⏚. No words: words are DOM. | board edges |
+| **PCB circuit traces** (grey on white) | **Paths.** 1.6 u wide traces pressed into the snow (`#b9caf2`, edge `#9fb3e6`) with 45° bends and round via dots, as on a real PCB. **Current** (gold `#ffcf33` light pulses) runs along them. A finished game's trace stays lit gold. | all paths |
+| **Plated clip holes** on each pad | **The mats.** Each game's mat is a clip hole: copper ring (outer r 2.0, inner r 1.3, `#e0a800` → `#ffcf33`), a dark well (`#3a1020`) with a glow at the bottom. Kip clips his tail in. | 7 mats |
+| **Bananas on coloured alligator clips** | **Banana Mountains**: three snowy giant bananas on the skyline, each bitten by a giant clip (red `#e8112d`, orange `#ff7420`, green `#2fb457`) whose cable swoops down and plugs into the back of the board. **Banana Bells** are the collectibles. | backdrop, §6 |
+| **Banana keycap logo** | (1) **Kip**, the hero, is the keycap with the banana on top, alive. (2) The **tree topper** on the Great Circuit Tree is a giant banana keycap that presses down at the finale. | §5, plaza |
+| **Alligator clips** | **Clip lamps**: lamp posts with an alligator clip head biting a glowing bulb. Kip's tail ends in a red clip. | paths, Kip |
+| **Orange and green ribbon banners** | **Signs.** Every landmark name is a DOM ribbon banner (alternating `#ff7420` / `#2fb457`, white Bungee type with a dark red outline, notched ends, tilted −4°). The intro title is a ribbon too. | §4, §9 |
+| **White doodle line art on red** | **Doodle constellations**: white hand-drawn line art in the night sky (a banana piano, a dancer on banana pads, a laptop with a note, a cat on a keyboard, a rocket). Each one fills in as you collect bells. | sky |
+| **Fat rounded white logo type, red outline** | The world title card and the big shouts (DOM, Bungee, white fill, `#7d0718` 4 px outline, hard shadow). | UI |
+| **"AN invention KIT FOR EVERYONE"** | The world's promise: each landmark's info card leads with **"Make it from:"** (the DIY line), and the finale banner says *"You're an inventor!"* | cards |
+| **GameBender: banana button that lights, circuitry parallax** | **The Bend Stone** (secret): a GameBender console shrine with a big banana button that lights when you stand on it. CLICK there bends the world (§6.4). The red cliffs are the circuitry parallax layer. | secret |
+| **GameBender pink `#f84bf7`** | Used once: the Glitch Cave and the Bend Stone. Pink means "bend". | secret |
+| **Website: everyday objects** | Props the kit uses: foil, pencils, Play-Doh, pennies. Elves carry foil-wrapped gifts, a pencil fence lines the Earth strip, the snowmen have Play-Doh noses. | props |
+
+**Commit:** board-as-world, traces-as-paths, clip-holes-as-mats, Kip-as-keycap, Banana Mountains, current on the
+beat. Everything else is decoration for these six ideas.
+
+---
+
+## 3. World map
+
+### 3.1 Plan (top-down, 1 char ≈ 1.6 u in x, 2.75 u in z; camera looks from the bottom of the page)
+
+```
+ z         BANANA MOUNTAINS (z −70…−78)  🍌red clip(−30)     🍌orange clip(2)      🍌green clip(34)
+−24   ┌──────────────cable plug────────────────ICEFALL/cable────────────────cable plug───────────┐  back header pins
+−21   │ ·  ·  ·  ·  · ║ ·  ·  [W][A][S][D][F][G] ·  ║ ~~glitch cave~~  · ·  ·  ·  ·  ·  ·  ·  · │
+−18   │       ░░░░░░░░╔══CLOCK TOWER══╗░░░░          ║~~~          LANTERN TERRACE (y1.2)        │
+−15   │       ░ UP HILL plateau y2.4  ░             ║ ~ river      menorah  dreidel              │
+−13   │       ░     (↑) MIDNIGHT      ░  CHIMNEY    ║ ~ ice              ╲                       │
+−10   │  BELL     ░░░step step░░░       ROOFTOP     ║ ~                   ╲                      │
+ −8   │ BANDSTAND      ║               RUNWAY ▲   ║ ~       ╭── SPACE ──╮       ╭─ CLICK ─╮    │
+ −5   │    ▲           ║                  ║        ║ ~      │ 🌲     🌲 │       │  ROBO   │    │
+ −2   │ (←)JINGLE ════ ◎ GREAT CIRCUIT TREE ═══(→)═╬═RESISTOR BRIDGE═│  TREE TRIM │═══════│  DOME   │    │
+  1   │                ║   (train ring r8.5)      ║ ~      │   ARENA   │       │ code grid│    │
+  4   │   COCOA        ║        ⊙station          ║ RINK   ╰──(SPACE)──╯       ╰─(CLICK)─╯    │
+  7   │   MUG CAFÉ    (↓)                         ║ ~~~                                       │
+ 10   │  ⛄⛄⛄ choir     ║                          ═╬═CANDY BRIDGE          POST OFFICE ▲      │
+ 13   │                ║                          ║ ~                     📮 mailbox          │
+ 16   │ ★Bend═════════════════ EARTH STRIP (copper boardwalk) ══════════════(EARTH)══════════════│
+ 20   └────────────────────────── red PCB cliff, silkscreen ⏚ → ○ ─────────────────────────────┘
+      x −34                  −15                       5                 15            27       34
+```
+
+### 3.2 The board (the ground)
+
+| element | spec |
+|---|---|
+| board slab | 68 × 44 u, x −34…34, z −24…20, corner radius 6, top `y = 0`, thickness 3 (bottom `y = −3`). Side faces `#e8112d` with a 0.25 u `#ff3b4f` lip on top and `#7d0718` on the bottom 0.6 u. Silkscreen symbols on the front cliff (canvas texture, white `#ffffff` at 85 %): `←  ↑  ↓  →  ○  ○  ⏚` every 6 u, plus via dots. |
+| snow top | the slab top covered with snow `#eef3ff`, shade `#c9d6f5` (toon ramp). A 0.6 u snow overhang rolls over the cliff edge as a pillowy lip (merged half-cylinders). |
+| below the board | the board floats. Beneath it a soft void with a few lilac cloud puffs at `y −12` (instanced, 6). Far under-glow `#5a3aa8`. |
+| walkable bounds | x −31…31, z −20.5…17.5 (hard but springy: Kip bounces off a soft snow bank with a "pomf"). At 10 u/s, 62 u ≈ 6.2 s. Running (12.5 u/s) ≈ 5 s. |
+
+### 3.3 Zones and coordinates
+
+| # | zone / landmark | board pad | landmark centre (x, y, z) | mat = clip hole (x, y, z) | footprint | height | ground |
+|---|---|---|---|---|---|---|---|
+| P | **Plaza**: Great Circuit Tree, train ring, signpost | cross centre | tree (−15, 0, −2) | (none) | plaza disc r 6 | tree 14 + topper 2.4 | snow, trace rings |
+| 1 | **Jingle Jam**: Bell Bandstand | **←** | (−26, 0, −8) | (−25, 0, −2) | r 3.6 | 9.5 | snow |
+| 2 | **Midnight Launch**: Countdown Clock Tower | **↑** | (−15, 2.4, −18.5) | (−15, 2.4, −13) | 5 × 4 | 13 (+2.4) | Up Hill plateau |
+| 3 | **Chimney Drop**: Rooftop Runway | **→** | (−4, 0, −9) | (−4, 0, −2) | 6 × 5 | 11 | snow |
+| 4 | **Cocoa Count Café**: the Mug | **↓** | (−22.5, 0, 6.5), faces (+1, 0, +0.6) | (−15, 0, 9.5) | r 3.4 | 6.5 | snow |
+| 5 | **Tree Trim Showdown**: Twin-Tree Arena | **SPACE** circle | circle (15, 0.15, −2) r 6 | (15, 0.15, 3.2) | r 6 | trees 7.5 | red pad, snow rim |
+| 6 | **Robo-Reindeer**: Robo Dome workshop | **CLICK** circle | circle (27, 0.15, −2) r 5.2, dome (27, 0, −4.5) | (27, 0.15, 2.4) | r 5.2 | 6 | red pad |
+| 7 | **North Pole Post**: Post Office + Giant Mailbox | **EARTH** strip | office (18, 0, 10), mailbox (13.5, 0, 11) | (16, 0.2, 15.5) | 7 × 4 | 7 (mailbox 5) | copper boardwalk |
+| H | **Lantern Terrace** (Hanukkah): menorah, dreidel | top header area | menorah (15, 1.2, −16.5) | (none) | 12 × 6 terrace | menorah 5 | raised y 1.2 |
+| R | **Trace River**: frozen river + rink | — | centre line x = 5 ± 1.5 (sine, period 18 u), z −22…20, width 4 | — | rink oval (5, −0.3, 4), rx 4.5, rz 3 | — | ice y −0.3 |
+| B1 | **Resistor Bridge** (on the → path) | — | (5, 0, −2), length 6, width 3 | — | — | arch 0.8 | wood |
+| B2 | **Candy Bridge** (on the ↓→EARTH path) | — | (5, 0, 10), length 6, width 2.6 | — | — | arch 0.6 | wood |
+| T | **Train station** (on the ring) | — | (−9, 0, 4) | (−9, 0, 4.8) station spot | 3 × 1.6 | 2.6 | platform |
+| S1 | **Snowman Choir** | — | (−7, 0, 12), (−5.5, 0, 12.6), (−4, 0, 12) | — | — | 2.4 / 2.8 / 2.2 | snow |
+| S2 | **Bend Stone** (secret) | — | (−30, 0, 16) behind a drift at (−28, 0, 14.5) | standing spot (−30, 0, 16.6) | 2 × 1.4 | 1.6 | snow |
+| S3 | **Glitch Cave** behind the icefall | — | (5, 0, −21.5) | walk-in (5, 0, −20.2) | 3 × 2 | icefall 6 | ice |
+
+### 3.4 Paths (traces), elevation, edges
+
+- **The cross**: four trace arms from the plaza disc to the four arrow mats, each 1.6 u wide, drawn as a pair of
+  parallel traces 0.7 u apart, so the arms read like the arrow pads' outlines. Arms are framed with a low snow-bank
+  border (0.35 u high) on both sides.
+- **Bus traces** (single 1.6 u traces with 45° bends): plaza → Resistor Bridge → SPACE mat → CLICK mat; SPACE mat →
+  Lantern Terrace ramp; ↓ mat → Candy Bridge → EARTH strip → Post mat; the EARTH strip runs the full width (x −28…28,
+  z 15…18) as a raised copper boardwalk (y 0.2, `#e0a800` planks with `#a87400` seams, a pencil-post fence along the front).
+- **Vias**: a round via dot (r 0.35, ring `#e0a800`) every ~4 u along a trace and at every bend. They give rhythm to
+  the paths and are the "stepping beats" for footstep ticks (§8.3).
+- **Up Hill**: plateau x −23…−7, z −20…−12, top y 2.4, with pillowy snow slopes on its sides (not walkable, Kip slides
+  back). Reached by **4 snow steps** on the ↑ arm, z −8…−12, each 1.0 deep, 0.6 high, 5 wide, with red-and-white candy
+  stripes on the risers. Walking up adds y smoothly (no jump needed).
+- **Lantern Terrace**: x 9…21, z −19…−13, y 1.2, reached by a ramp from z −9 to −13 at x 13…17.
+- **River**: ice surface y −0.3. Banks slope 0.3 → −0.3 over 1 u, so Kip can step onto the ice anywhere and slide.
+  Bridges keep the path dry. The river starts at the **Icefall** (a frozen waterfall 6 tall, 4 wide, at x 5, z −22,
+  where the orange clip's cable plugs in) and ends at the front cliff as a small frozen icicle curtain over the edge.
+- **Back header**: six squat pin posts (r 0.45, h 1.1, `#c9ced8` metal with gold tips) at x −8, −5, −2, 1… wait, the
+  river is at x 5: put the pins at x −13, −10.5, −8, −5.5, −3, −0.5, z −21.5, coloured by key: W A S D (white) F G
+  (yellow). The back-pin row is where Player 2's twin appears (§5.6).
+- **Cable plugs**: the three Banana Mountain cables plug into the back edge at (−20, 0, −23), (5, 0, −23) (into the
+  icefall) and (24, 0, −23). Each plug is a giant red/orange/green alligator clip (6 u long) biting the board edge.
+
+### 3.5 Skyline and backdrop (back to front)
+
+| layer | z | content |
+|---|---|---|
+| sky dome | r 220 | vertical gradient (§7.1) + doodle constellations + stars + aurora |
+| Banana Mountains | −70…−78 | three giant upright bananas, peeled tops pointing up, snow caps: (−30, −12, −70) h 38 tilt −8°, (2, −14, −78) h 46 tilt +4°, (34, −12, −70) h 36 tilt +10°. Banana `#ffd21f`, shade `#e0a800`, tip `#6b4a1a`, snow cap `#f5f9ff` on the top 22 %. Each has a giant clip (12 u) near the top: red `#e8112d`, orange `#ff7420`, green `#2fb457` with silver jaws `#c9ced8`. |
+| cables | −70 → −23 | three thick cables (tube r 0.6, catenary sag 14 u) in the clip colours, down to the plugs. Current pulses run down them on the downbeat (§6.1). |
+| far ridge | −45 | a lilac snowy ridge (`#8f86d8` → `#b8b0f0`) with pine silhouettes (`#3b3a8f`), instanced. Fog takes it. |
+| near forest | −26…−30 and sides x ±38 | snowy pine rows behind and beside the board, lower than the landmarks (h 4–7), as a dark frame (`#0b4a2a` / `#17784a`, snowy tiers). |
+| below | y −12 | lilac clouds under the floating board. |
+
+---
+
+## 4. The seven landmarks
+
+Shared rules for all seven:
+- **Clip hole (mat)**: copper ring outer r 2.0, inner r 1.3, height 0.12; well disc r 1.3 at y −0.05, `#3a1020`; glow
+  sprite at the bottom (size 2.6) in the game colour at 35 % when idle, 100 % when clipped. Two small via dots beside it.
+- **Waking radius**: within 9 u of the mat the landmark "notices" Kip: its idle show runs at full energy, its sign pops
+  in, its motif joins the music (§8.2). Beyond 14 u it idles at low energy (fewer moving parts, for performance).
+- **Clip-in** (Kip's centre within 1.5 u of the mat centre, and he has slowed below 3 u/s or 0.25 s have passed):
+  Kip's tail clip snaps into the hole (0.18 s), a gold current pulse runs from the hole up into the landmark (0.4 s),
+  the landmark plays its **reaction** (below), the info card slides in (§9.4), and the rail's SPACE button reads `GO IN`
+  and glows. Leaving the hole unclips (a soft "pop"), and the card slides out.
+- **Enter (SPACE or CLICK while clipped in)**: (1) Kip squashes like a pressed key, 0.12 s, with a "thock"; (2) the
+  ring blooms gold, the current pulse runs into the landmark, the landmark plays its **enter beat** (below), 0.6 s;
+  (3) the camera pushes in 25 % toward the landmark's door with the world tinting to the game's bezel colour, and a
+  ribbon wipe (the game's ribbon colour, a diagonal band) crosses the stage from left to right, 0.45 s; (4) the host
+  navigates to the game. Total 1.2 s. Under reduced motion: no push-in, a 0.3 s cross-fade to the bezel colour.
+- **Stars**: each landmark has a **marquee of 3 star bulbs** (r 0.35, gold `#ffcf33` when earned, `#5a4a7a` unlit)
+  on its front. Best stars from `ctx.store`.
+- **Sign**: a DOM ribbon banner pinned 1.2 u above the landmark's top point (§9.3). Banner colour alternates: 1, 3, 5, 7
+  orange `#ff7420`; 2, 4, 6 green `#2fb457`.
+
+Sizes below are in u, colours in hex. "Merge" = one `F.toy` merged mesh.
+
+### 4.1 Jingle Jam: The Bell Bandstand (← pad)
+
+**Silhouette**: a round bandstand with a tall onion dome in red-and-white candy stripes. Five huge golden bells hang in
+a curved row under the dome. On top, a giant banana sits as a weathervane. It reads as "music box".
+
+| part | size | colour |
+|---|---|---|
+| base drum (stage) | cyl r 3.6, h 0.8 | `#f5f9ff` top, `#e8112d` sides with white piano-key stripes (canvas texture: 24 keys) |
+| 6 posts | cyl r 0.22, h 4.2, on a circle r 3.0 | candy stripe (white/`#e8112d` spiral) |
+| onion dome | lathe, r 3.9 at the base, 3.4 tall, onion profile | stripes `#e8112d` / `#ffffff` (8 segments), snow cap `#f5f9ff` |
+| finial + banana weathervane | sphere r 0.35 + banana (curved capsule, 1.6 long) | `#ffcf33`, banana `#ffd21f` |
+| 5 bells | lathe bell r 0.75, h 1.1, hung at y 4.0 on an arc across the front, x offsets −2.4, −1.2, 0, 1.2, 2.4 | gold `#ffcf33`, rims in the pad colours `#ff3b4f #ff8a1e #ffcf33 #2fbf6e #2ea8ff` |
+| clappers | sphere r 0.18 | `#e0a800` |
+| bunting | `F.stringLights`, posts to dome | `F.BULBS` |
+
+- **Idle**: every bar (2.5 s), the bells swing in turn (a pendulum ±14°, 0.35 s each) playing the Jingle motif
+  (§8.2) quietly; the weathervane banana turns slowly (0.1 rev/s). Musical-note sprites (white line-art, 0.6 u) rise
+  from each swung bell and fade over 1.2 s (instanced, 10 max).
+- **Clip-in reaction**: all five bells ring a glissando (pitches 72, 76, 79, 84, 88 at 0.06 s spacing), the dome
+  stripes light up bottom to top (emissive 0 → 0.4 over 0.5 s), a gold burst from the dome top.
+- **Enter beat**: the centre bell swings 60° and the camera dives under it (the bell "swallows" the camera).
+- **Card**: kicker `CHRISTMAS · MUSIC`, title `JINGLE JAM`, keys `[←][↓][SPACE][↑][→] 5 BELLS · [CLICK] JINGLE`,
+  Make it from: *5 foil cupcake liners (or bananas!) + real jingle bells*.
+
+### 4.2 Midnight Launch: The Countdown Clock Tower (↑ pad, on Up Hill)
+
+**Silhouette**: the tallest thing on the board after the tree. A slim purple clock tower with a huge glowing face and
+a gold rocket-cone roof, and four striped launch tubes at its feet aimed at the sky. It reads as "big moment".
+
+| part | size | colour |
+|---|---|---|
+| tower body | box 3.4 × 9 × 3.4, r 0.3, slight taper (top 2.8) | `#5b0ecc`, shade `#3d0a8a`, gold trim bands `#ffcf33` at y 3, 6 |
+| clock face | disc r 1.5 on the front at y 7.2, rim torus r 1.55 | face `#fff4dc` emissive 0.6, rim `#ffcf33` |
+| hands | boxes 0.12 × 1.1 and 0.12 × 1.4 | `#1f1a2e`. Set to 11:59 |
+| 12 hour dots | small gold spheres r 0.09 | `#ffcf33` |
+| roof | cone r 2.2, h 3.2 on a gold collar | `#ffcf33`, star finial (F.star, size 0.8) |
+| launch pad | box 6 × 0.4 × 3, at z +2 from the tower | `#1f1a2e` with 4 foil squares `#d9dce6` (the stomp mat from the game) |
+| 4 launch tubes | cyl r 0.45, h 2.2, tilted back 10°, on the foil squares | `#e8112d`, `#ffcf33`, `#2ea8ff`, `#2fbf6e` with white spiral stripes |
+| confetti banners | two pennant strings | `#ffcf33` / `#f84bf7` / `#2ee6e6` |
+
+- **Idle**: the minute hand ticks back and forth between 11:58 and 11:59 every bar (a "tick… tock" on the backbeat). Every
+  9 s one tube launches a single firework (a `F.firework` rocket to y 26 above the tower, then a bloom in the tube's
+  colour; at most 1 per 9 s when far, 1 per 4.5 s inside the waking radius). Sky above Up Hill is darker (§7.4).
+- **Clip-in reaction**: the hands spin forward to 12:00 (0.6 s), the face glows gold, the four tubes fire in sequence
+  (0.25 s apart: ← ↑ ↓ →), four small blooms. Shout DOM pill `3… 2… 1…` above the clock.
+- **Enter beat**: the clock face opens like a door (rotates 100° on its left edge) and the camera flies into the glow.
+- **Card**: kicker `NEW YEAR · RHYTHM`, title `MIDNIGHT LAUNCH`, keys `[ARROWS] 4 TUBES · [SPACE] COUNT / BOOM`,
+  Make it from: *a stomp mat: 4 foil squares (socks on!)*.
+
+### 4.3 Chimney Drop: The Rooftop Runway (→ pad)
+
+**Silhouette**: a leaning stack of three gingerbread rooftops getting taller to the back, each with a smoking chimney,
+and on top a ski-jump runway with a red cardboard-box sleigh pointing at the sky. It reads as "go fast".
+
+| part | size | colour |
+|---|---|---|
+| roof 1 (front) | house 4 × 3 × 3, gable roof | walls `#c97a3d`, roof `#e8112d` with white icing scallops `#ffffff`, windows `#ffd66b` emissive 0.8 |
+| roof 2 | 3.6 × 5.5 × 3, offset (−0.6, 0, −2), rotated 6° | walls `#8a4b2a`, roof `#1f9e5a` + icing |
+| roof 3 (back, top) | 3.2 × 8 × 3, offset (0.4, 0, −4), rotated −5° | walls `#c97a3d`, roof `#2ea8ff` + icing |
+| 3 chimneys | box 0.8 × 1.4 × 0.8 | brick red `#b0303a`, snow top; smoke puffs (instanced spheres, 12) |
+| ski-jump runway | a curved ramp 1.6 wide, 5 long, from roof 3's ridge (y 9) curving up to y 11 | `#f5f9ff` with string lights on both edges |
+| sleigh | cardboard box 1.8 × 0.9 × 1.1 + 2 runners | `#c99a5b` cardboard with `#e8112d` paint and a foil gift `#d9dce6` |
+| landing strip lights | 10 bulbs from the mat to the house | `F.BULBS` |
+
+- **Idle**: chimney smoke puffs on the bar (one puff per chimney per bar, staggered by a beat). Every 2 bars the sleigh
+  rocks back and a foil gift slides out, arcs into chimney 2 (0.8 s), and the chimney puffs a gold-tinted cloud
+  ("poomf"). The landing lights chase toward the house at 1.5 steps/s.
+- **Clip-in reaction**: the sleigh launches off the ramp, flies one figure-eight loop around the tower (3 s path,
+  sparkle trail of 30 gold glow points), lands back on the ramp. Shout `ZOOM!`.
+- **Enter beat**: the sleigh swoops down to the mat, the camera "boards" it (follows it up the ramp and off into the sky).
+- **Card**: kicker `CHRISTMAS · ARCADE`, title `CHIMNEY DROP`, keys `[↑][↓] STREET · [←][→] WHOA / ZOOM · [SPACE] DROP`,
+  Make it from: *a cardboard-box sleigh + a foil gift to drop*.
+
+### 4.4 Cocoa Count Café: The Mug (↓ pad)
+
+**Silhouette**: a building shaped like a giant cocoa mug, its handle an arched doorway, a pile of marshmallows for a
+roof, and steam curling up into a heart. It reads as "warm and yummy".
+
+| part | size | colour |
+|---|---|---|
+| mug body | cyl r 3.0, h 4.5, 28 seg, slightly rounded rim | `#2ea8ff` glaze with a white band of snowflake dots, inside rim `#8a4b2a` cocoa surface at y 4.2 |
+| handle-door | torus half r 1.4, tube 0.45 on the side facing the mat; door inside it `#fff4dc` emissive 0.7 | `#2ea8ff` |
+| windows | 3 round windows r 0.55 | `#ffd66b` emissive 0.9 |
+| marshmallow roof | 9 rounded cubes 0.9 on the cocoa surface | `#fff4dc`, one `#ff5fa2` |
+| awning | half-cone striped `#ffffff` / `#0090b8` over the door | |
+| counter of mugs | 4 stacks in front (2, 4, 6, 8 mugs), small mugs cyl r 0.3, h 0.45 | alternating `#e8112d` `#ffcf33` `#2fbf6e` `#ffffff` |
+| steam | 3 ribbons (curved planes, additive, `#ffffff` 30 %) | |
+
+- **Idle**: marshmallows bob (±0.08 u, offset phase) on the beat; the steam ribbons drift and, once every 4 bars, curl
+  into a heart shape for 1 s. A tiny elf barista hops at the door every 2 bars.
+- **Clip-in reaction**: marshmallows hop into the mug two at a time, and DOM number pills pop above: `2`, `4`, `6`, `8`,
+  `10` (0.3 s apart) with rising notes; the windows glow brighter; a cocoa splash burst (`#8a4b2a`, `#fff4dc`).
+- **Enter beat**: the camera tips over the rim and dives into the cocoa (a brown swirl wipe instead of the ribbon wipe).
+- **Card**: kicker `MATH · SKIP COUNTING`, title `COCOA COUNT CAFÉ`, keys `[SPACE] POUR (HOLD) · [←][→] SCOOP SIZE ·
+  [↑] SERVE · [↓] SPOON OUT`, Make it from: *a metal spoon + foil marshmallow pads*.
+
+### 4.5 Tree Trim Showdown: The Twin-Tree Arena (SPACE circle)
+
+**Silhouette**: the board's big round SPACE pad, raised 0.15 u, red with a white rim, its two clip holes holding two
+identical tall trees, and a giant gold star on a pole between them with two foam hands. It reads as "versus".
+
+| part | size | colour |
+|---|---|---|
+| SPACE pad | disc r 6, h 0.3 | `#e8112d`, white ring r 5.5–6 `#ffffff`, outer copper ring `#e0a800`. Snow drifts on the rim only. |
+| 2 trees | `F.xmasTree` bare, h 7.5, in the two clip holes at (12.3, −3.5) and (17.7, −3.5) | tree 1 pot `#e8112d` (P1, front pads), tree 2 pot `#2fb457` (P2, back pins) |
+| star pole | cyl r 0.15, h 6 at (15, −4.5) + `F.star` size 1.4 | `#ffcf33` |
+| foam hands | two big mitten hands (merged spheres + capsules) at y 4 either side of the pole | `#ff5fa2` (P1) and `#2ee6e6` (P2) |
+| ornament crates | 2 small crates at the tree feet | `#c99a5b` |
+
+- **Idle**: a looped "ghost race": ornaments pop onto the two trees alternately, one every half bar, colour-coded
+  (red ball, gold star, blue bell, green cane, the game's 4 ornaments). When a tree has 6, both trees flash their
+  lights once (a slow 0.5 s swell, not a strobe), the ornaments fall off as snow puffs, and it starts over.
+- **Clip-in reaction**: the two foam hands swing in and high-five over the star (0.4 s), with a clap and a gold burst;
+  shout `HIGH FIVE!`. If P2 (Pip) is in the world, a second clip hole lights at the back of the pad (15, 0.15, −8.2) and
+  the card says the 2-player line.
+- **Enter beat**: both trees light fully and spin once, the camera rises between them to the star.
+- **Card**: kicker `CHRISTMAS · 2-PLAYER RACE`, title `TREE TRIM SHOWDOWN`, keys `[ARROWS] ORNAMENTS · [SPACE] HIGH-FIVE`,
+  2P line `[W][A][S][D] Player 2 on the back pins!`, Make it from: *foil-backed paper ornaments + a high-five star*.
+
+### 4.6 Robo-Reindeer: The Robo Dome (CLICK circle)
+
+**Silhouette**: a round orange workshop dome with a big gear for a door and a radar dish antler on top, and in front a
+4 × 3 grid of floor tiles where a boxy robot reindeer marches out little programs. It reads as "robot workshop".
+
+| part | size | colour |
+|---|---|---|
+| CLICK pad | disc r 5.2, h 0.3 | `#e8112d`, white ring, copper outer ring |
+| dome | half sphere r 3.2 at (27, 0, −4.5) on a 0.6 drum | `#ff8a1e`, panel seams `#9a4508` (8 meridian bands), round porthole windows `#2ee6e6` emissive 0.7 |
+| gear door | gear (12 teeth, r 1.3, 0.3 thick) on the dome front | `#ffcf33`, centre bolt `#1f1a2e` |
+| antenna antlers | two branching tubes + red bulb tips | `#c9ced8`, bulbs `#ff3b4f` emissive |
+| code grid | 4 × 3 tiles, 1.1 u, gap 0.1, at x 25.4…28.6, z −1…1.4 | tiles `#2f3043`, lit tile `#ffcf33`; arrow glyph decals (canvas, symbols only) |
+| robo-reindeer | boxy toy 1.4 × 1.3 × 0.8, cube head, stick legs, antenna antlers, red nose bulb | body `#d9dce6`, panels `#ff8a1e`, nose `#ff3b4f` |
+| 3 floating arrow cards | 0.8 × 1 cards that orbit the dome | white `#ffffff`, ink arrow `#1f1a2e` |
+
+- **Idle**: the robo-reindeer runs a 4-step program every 2 bars: the matching arrow card flips and glows, the deer
+  steps one tile per beat (a little hop, servo "bzzt"), and the tile lights under it. Programs cycle
+  `↑ → ↓ ←`, `↑ ↑ → →`, `→ ↓ ← ↑`. The gear door turns 30° per bar.
+- **Clip-in reaction**: the deer turns to face Kip, its nose blinks twice (0.5 Hz), it does a "dance program"
+  (`↑ ↓ ↑ ↓` hops + a spin), the dome portholes light in sequence. Shout `BEEP BOOP!`.
+- **Enter beat**: the gear door spins open (iris), the deer trots in, the camera follows through.
+- **Card**: kicker `CODING · SEQUENCES`, title `ROBO-REINDEER`, keys `[ARROWS] CODE BLOCKS · [SPACE] RUN · [CLICK] UNDO`,
+  Make it from: *foil arrow cards in a plus + a green RUN pad*.
+- Note: inside the CLICK pad, CLICK still means "go in" when clipped (as everywhere).
+
+### 4.7 North Pole Post: The Post Office and the Giant Mailbox (EARTH strip)
+
+**Silhouette**: a long low red-brick post office with a clock gable, and beside it a giant round-topped red mailbox
+taller than the roof with its flag up. Envelopes fly in a loop like a flock of birds. It reads as "letters".
+
+| part | size | colour |
+|---|---|---|
+| post office | 7 × 4.5 × 4, gable centre with a round window | brick `#b0303a`, trim `#ffffff`, roof `#5b0ecc` with snow, windows `#ffd66b` emissive |
+| giant mailbox | rounded box 2.4 × 4 × 2.4 with half-cylinder top, on a post 1 | `#e8112d`, slot `#1f1a2e`, white star decal |
+| flag | box 0.15 × 1.4 + flag 0.9 × 0.6 | `#ffcf33` |
+| 4 mail sacks | lumpy spheres r 0.8 in front of the office (x 15.5…20.5, z 12.5) | burlap `#c99a5b` with foil patches `#d9dce6`, colour ties `#ff3b4f` `#ffcf33` `#2ea8ff` `#2fbf6e` |
+| envelopes | 14 instanced 0.6 × 0.4 planes, folded flap | `#ffffff`, red stamp corner `#e8112d` |
+| sorting chute | a slide from the office side to the sacks | `#9fe0ff` ice |
+
+- **Idle**: the envelope flock circles the mailbox (radius 3.5, y 4–6, flapping their flaps at 1.2 Hz each, phase
+  offset), and one envelope per bar dives into the slot with a "fwip" while the flag bobs. The sacks wiggle when an
+  envelope lands near.
+- **Clip-in reaction**: the mailbox flag snaps up, the slot opens like a mouth, and the flock streams in; letter tiles
+  pop up as DOM pills over the sacks (`A`, `B`, `C`, `D`, a different set each time from `north-pole-post-data.js`)
+  with each sack's colour. Shout `YOU'VE GOT MAIL!`.
+- **Enter beat**: an envelope flies at the camera, opens, and its white letter paper fills the screen as the wipe.
+- **Card**: kicker `ENGLISH · PHONICS`, title `NORTH POLE POST`, keys `[ARROWS] 4 MAIL SACKS · [SPACE] READ IT`,
+  Make it from: *4 paper bags with foil patches + a READ button*.
+
+### 4.8 The plaza: Great Circuit Tree, train ring, signpost
+
+- **Great Circuit Tree** at (−15, 0, −2): `F.xmasTree` h 14 with 30 ornaments + light strings that spiral as **traces**
+  (the light string path is a 45°-bent zigzag, not a smooth spiral), base gift pile (8 gifts, `F.giftPile`). Plaza disc
+  r 6 of red rug `#e8112d` with a white ring and four trace stubs. **Topper**: a giant banana keycap (keycap 2.4 × 1.6 ×
+  2.4, white `#f4f6fb`, sides `#c9cede`, banana on top `#ffd21f`), glowing from a gold glow sprite (size 6) behind it.
+  It slowly turns (0.05 rev/s). It counts games: 7 small gold lamps around the keycap's base light as games are played.
+- **The Current Express** (toy train): a ring track r 8.5 around the tree (rails `#c9ced8`, sleepers `#8a4b2a`
+  instanced 54), engine + 4 flat cars carrying: a giant banana, a gift, a dreidel, a cocoa mug. Engine `#e8112d` with a
+  gold boiler band and a chimney puffing. Speed 2.2 u/s (one lap ≈ 24 s), it whistles on every 4th bar's downbeat. It
+  crosses the four arm traces at **level crossings** with candy-striped gates that drop 1.5 s before it arrives. If Kip
+  stands on the track, the train stops 2 u before him, rings its bell and waits; it never hurts.
+- **Signpost** at (−11.5, 0, 1.5): a candy-cane pole with 7 arrow boards pointing to the 7 mats, each board in the
+  game's colour. DOM labels appear on the boards only when Kip is within 6 u (Fjalla One 20 px pills).
+
+---
+
+## 5. The hero: Kip the Keycap
+
+### 5.1 Who
+
+**Kip** is the Makey Makey banana keycap, come alive: a chunky white keycap with a banana riding on the top face, two
+big friendly eyes on the front, little red legs, a red knitted scarf, and a tail that is a red alligator-clip cable.
+He is original, on-brand and readable at 40 px. Kip is the "you" of the arcade: the logo, walking around.
+
+| part | size | colour | notes |
+|---|---|---|---|
+| keycap body | rounded box, base 1.1 × 1.1, top face 0.86 × 0.86 (tapered), h 0.8, r 0.14, top face dished 0.05 | `#f4f6fb` top, `#d9dce6` sides, `#b8bfd0` toon shade | pivot at the feet |
+| banana | curved capsule (8-segment tube along an arc), length 0.75, r 0.13, lying on the top face | `#ffd21f`, ends `#6b4a1a` | wobbles with secondary motion |
+| eyes | two vertical ovals 0.13 × 0.2 on the front face, with a white sparkle dot | `#1f1a2e` / `#ffffff` | blink every 3–5 s (0.12 s) |
+| cheeks | 2 discs r 0.07 | `#ff8fb1` | |
+| legs | 2 capsules r 0.11, h 0.32 | `#e8112d` | |
+| sneakers | 2 rounded boxes 0.24 × 0.12 × 0.32 | `#ffffff`, soles `#1f1a2e` | |
+| scarf | torus segment around the body's waist + 2 tails 0.5 long | `#e8112d` with `#ffffff` stripes | tails flutter on a spring |
+| tail cable | 12-point rope, length 2.2, tube r 0.05 | `#e8112d` | verlet, drags on the snow |
+| tail clip | alligator clip 0.45 long | jaws `#c9ced8`, boot `#e8112d` | snaps into clip holes |
+
+Total height 1.5 (with banana). Draws: body + banana + face merged (1), legs + sneakers (1), scarf (1), tail cable
+(1, a dynamic tube or a thick line strip), clip (1), contact shadow (shared blobs). Optional ink outline (inverted
+hull, HIGH only, +1).
+
+### 5.2 Movement feel
+
+| parameter | value |
+|---|---|
+| walk max speed | 10 u/s |
+| run | after a direction has been held 1.0 s: max 12.5 u/s, scarf flies flat, a snow kick-up puff every 0.15 s |
+| acceleration | 60 u/s² (0 → walk speed in ~0.17 s) |
+| braking (no key) | 70 u/s² (stops in ~0.15 s), with a little 0.1 s "skid" lean back |
+| diagonals | two arrows → normalised direction (no faster diagonals) |
+| turning | facing yaw eases to the move direction at 16 rad/s; a 180° turn shows a quick pivot squash (scale 1.15, 0.85, 1.15 for 0.08 s) |
+| step bob | a hop of 0.12 u every 0.26 s while walking (0.2 s while running), squash 0.92 on landing, legs swing ±35° |
+| lean | 8° into the direction of motion at full speed, 14° when running |
+| bump | hitting a solid prop: pushed out along the normal, squash 0.8, a "boing" (§8.3), two little star sparks; no damage |
+| steps / slopes | y follows the ground height with a 0.08 s smoothing; the 4 snow steps give a small extra hop each |
+| collision | Kip is a circle r 0.55; props have circle or box colliders listed with each landmark footprint; the river banks are walkable |
+
+**Hop (SPACE or CLICK when not clipped in)**: a keycap press then spring: squash to 0.7 height for 0.06 s, then up
+1.1 u over 0.36 s (ease out quad up, ease in quad down), stretch 1.2 at the top, land squash 0.8, snow puff. A soft
+"thock" + a rising boing (§8.3). Hopping onto a clip hole from the air clips in at once with an extra-big snap. Hops
+can be chained (no cooldown other than the 0.36 s air time).
+
+**Ice (the river and the rink)**: acceleration 14 u/s², braking 1.6 u/s² (you glide ~4 u after letting go), max
+13 u/s. Kip turns his feet sideways and holds his arms… he has no arms, so his scarf tails stick out like arms. While
+sliding over 6 u/s a thin ice-spray trail (white sparkles, 2 per 0.1 s). Pressing the opposite arrow on ice makes a
+spin (yaw +720° over 0.6 s). A hop on ice lands with a 360° twirl and a skate "shhk".
+
+**Footprints in snow**: instanced quads (two little sneaker ovals, 0.18 × 0.3, colour `#c9d6f5` at 70 %, y 0.01), one
+every 0.45 u of travel, alternating left and right 0.16 u off the centre line, rotated to the heading. Ring buffer of
+160; each fades over 14 s. Not on traces (traces get a faint gold blip under the foot instead), not on ice. The tail
+clip draws a thin wiggly groove line behind him in fresh snow (a second instanced buffer, 200 dashes, fade 8 s).
+
+### 5.3 Idle animations (no key for…)
+
+| idle | action |
+|---|---|
+| 3 s | looks left and right (eyes slide), banana wobbles |
+| 7 s | catches a falling snowflake on top: it lands on the banana, Kip goes cross-eyed and sneezes it off ("tchoo!", a tiny puff) |
+| 12 s | **key tap dance**: presses himself down 4 times on the beat with a soft "thock" per press, the snow under him ripples |
+| 20 s | lies on his back and makes a **snow angel** (keycap-shaped!); the imprint stays (a decal, 1.6 × 1.6, fades after 60 s) |
+| 30 s | taps his tail clip on the ground and current sparks run along the nearest trace toward the nearest unplayed game (a gentle self-hint, same as F §9.3) |
+
+Any key cancels an idle with a little startled hop.
+
+### 5.4 When Kip comes back from a game
+
+Kip pops out of the landmark's clip hole like a key springing up: from y −1 to 1.6 and back to 0 (0.5 s), a burst in
+the game's colours, and his scarf spins. Then the stars fly (§6.6).
+
+### 5.5 Camera
+
+The world uses its own camera rig (ENGINE §12.1) instead of the stage's fixed follow.
+
+| setting | value |
+|---|---|
+| projection | perspective, fov 32 |
+| default | tilt (pitch down) 38°, distance so the view spans 34 u wide (`fit [34, 19]`), target y 1.2 |
+| follow | target = Kip + lead; a critically damped spring, ω = 5.5 /s (settles in ~0.6 s) |
+| lead | velocity × 0.28, clamped to 3.2 u (you see where you are going); on ice 0.4, clamp 4 |
+| vertical framing | Kip sits at 58 % from the top (a little low, so there is more world ahead/behind than below) |
+| near a landmark (within 9 u of a mat) | the target eases 35 % toward the landmark centre, the span eases to 28 u, the tilt to 32° (it looks up a bit, so the landmark is tall in frame). Blend 0.8 s. |
+| clipped in | span 24 u, tilt 30°, target the mid-point of Kip and landmark top, a slow 0.6°/s orbit ±4° (off with reduced motion) |
+| Up Hill | target y follows Kip's y |
+| sway | a 0.15 u breathing drift (0.07 Hz) on HIGH, off with reduced motion |
+| limits | target x −20…20, z −14…10 (the board edge never shows past the snow lip, except deliberately in the intro) |
+| shake | `S.bump` only for the finale and fireworks over 6 u away (1–2 px) |
+
+**Intro fly-over** (first visit per session; 5.2 s; any key skips to the end in 0.4 s):
+
+| t (s) | camera | what happens |
+|---|---|---|
+| 0.0 | high and far: target (2, 18, −60), tilt 8°, span 110 u, looking at the Banana Mountains | the music bed starts with a sleigh-bell roll and a soft pad chord; aurora on |
+| 0.0–1.6 | holds, slow push | the three clip cables pulse: current runs down them on beats 1, 2, 3 (red, orange, green), with a rising 3-note "zap" (§8.4) |
+| 1.6–3.6 | swoops down along the orange cable, over the icefall, over the board | the current reaches the board; the traces light up across the whole board from the back to the front (a wave, 1.2 s); every landmark's sign pops in briefly |
+| 3.6–4.8 | settles to the plaza: target (−15, 1.2, 1), tilt 38°, span 34 | the Great Circuit Tree's banana keycap topper presses down and up ("thock") |
+| 4.8–5.2 | holds | Kip springs out of the plaza's centre clip hole (the tree's base hole at (−15, 0, 4.5)), "boing", lands facing the camera, waves his scarf |
+
+Return visits (`?from=<id>`): no fly-over. The camera starts framed on that landmark (the near-landmark framing) and Kip
+pops out of its clip hole (§5.4).
+
+### 5.6 Player 2: Pip
+
+Any of **W A S D** pressed for the first time: **Pip** pops out of the back header pins (x −6, z −21): Kip's twin
+with a green scarf (`#2fb457`) and a green clip. W A S D = up / left / down / right for Pip (the back of the board).
+The camera frames both (span grows to fit both + 6 u margin, max 46 u). Pip can't enter games alone (only Kip's clip-in
+opens the card), but standing on the Tree Trim Showdown back clip hole with Kip on the front one lights both and shows
+`2 PLAYERS READY!`. If Pip is idle for 40 s he waves and goes back into the pins.
+
+---
+
+## 6. Life and magic
+
+### 6.1 The heartbeat: current on the beat
+
+The world runs on a **bar clock**: 96 BPM, 4/4 → 1 beat = 0.625 s, 1 bar = 2.5 s. The music engine (§8) owns it and
+emits `beat(n)` and `bar(n)` events. Things on the clock:
+
+- **Cable current**: on each bar's downbeat a current pulse (a gold glow sprite, size 3, + a bright band on the cable,
+  0.5 s) runs down one Banana Mountain cable (red, orange, green, rest; 4-bar cycle), enters the board at its plug and
+  then runs along the traces as a **trace pulse** (a moving gold glow, 18 u/s) toward the landmark Kip is closest to,
+  ending in a small sparkle at its clip hole. Played games' traces pulse along their whole length.
+- **Tree lights** breathe (+20 % emissive) on beats 1 and 3.
+- **Clip lamps** brighten slightly on the downbeat (+15 %, 0.3 s decay).
+- Landmark idle shows are scheduled on bars (listed in §4).
+- With reduced motion: pulses become a steady soft glow on the traces, no breathing.
+
+### 6.2 Ambient actors
+
+| actor | count | where / path | motion | detail |
+|---|---|---|---|---|
+| Current Express | 1 train (5 parts) | plaza ring r 8.5 | 2.2 u/s, toots every 4 bars | §4.8 |
+| Elves | 6 | 3 loops: post office → plaza tree (carrying envelopes/gifts), café ↔ plaza (carrying mugs), workshop ↔ arena (ornament crates) | 3 u/s along traces, hop gait; stop and wave at Kip within 2.5 u (once per 20 s each) | toy mesh 0.9 tall: green tunic `#1f9e5a`, red hat `#e8112d` with pompom, cream face `#ffe2c4`; 1 instanced mesh + 1 for carried items |
+| Penguins | 4 | the rink (5, 4) | figure-eight skating at 2.5 u/s, one per 20 s does a belly slide or a spin | black `#1f1a2e` / white / orange feet `#ff8a1e`, red or green earmuffs |
+| Reindeer (real ones) | 3 | grazing in the snow near the Robo Dome (31, −9), (22, −10), (33, 2) | idle head bobs, one hops every 8 s; they follow Kip's position with their heads | `#a8693a`, antlers `#e8d2a8`, one with a red nose that glows softly |
+| Snow bunnies | 5 | random hops in the open snow (front-left, terrace edge) | flee from Kip at 3 u (hop away), return later | white, pink ears; 1 instanced mesh |
+| Envelope flock | 14 | around the mailbox | §4.7 | |
+| Smoke puffs | 24 | chimneys, train, café | rise 1 u/s, grow, fade 2.5 s | 1 instanced mesh |
+| Snowfall | 260 HIGH / 120 LOW | follows the camera, volume 60 × 30 × 40 | slow fall 0.8 u/s with sway | `F.snowfall` |
+| Fireflies of current | 40 | hover above traces near Kip | tiny gold specks drifting, 0.2 Hz | glow points |
+
+### 6.3 Sky magic
+
+- **Ribbon Aurora**: 3 wide curtain ribbons (plane strips 160 × 14 u, 48 segments, additive, vertex-animated sine
+  waves at 0.04–0.07 Hz) across the back sky at y 40–60, z −120. Colours are the box ribbons: orange `#ff7420`, green
+  `#2fb457`, and a pink `#ff5fa2` thin one. Opacity 0.18–0.35, top edge fades out. It brightens to 0.5 for clear-sky weather and the finale.
+- **Doodle constellations**: 5 line-art drawings (canvas textures, white strokes 6 px on transparent, 512²), on sky
+  planes at r 180, y 50–90: *banana piano* (above the left bananas), *dancer on banana pads* (centre), *laptop with a
+  note* (right), *cat on a keyboard* (high left), *rocket* (high right). Unlit they are faint dots at 15 % opacity;
+  each one fills in (strokes animate along, 2 s) after every 5th Banana Bell. Each star in them twinkles slowly (≤ 0.3 Hz).
+- **Stars**: 500 points (HIGH) / 220 (LOW), slow twinkle.
+- **Shooting stars**: every 25–40 s a doodle-style shooting star (a white line with a looping tail) crosses the upper
+  sky in 1.2 s with a soft "shhhing" (§8.3). If Kip is standing still when it passes, a Banana Bell drops from the sky
+  onto a random spot within 8 u of him (only bells not yet collected; max 3 of the 24 come this way).
+- **Fireworks over Up Hill**: §4.2. New Year's countdown is the clock tower's job; the rest of the sky stays calm.
+- **Weather cycle** (180 s loop): light snow 90 s → **flurry gust** 12 s (snow count ×1.6, flakes slant 25° to the
+  right, a wind whoosh, banners flutter, Kip's scarf blows) → clear sky 50 s (snow 20 %, aurora brighter, more shooting
+  stars) → light snow. Reduced motion: light snow only, no gusts.
+
+### 6.4 Seasonal set: Lantern Terrace (Hanukkah) and New Year
+
+- **Menorah** at (15, 1.2, −16.5): a 9-branch menorah 5 tall (gold `#ffcf33`, shade `#e0a800`), the shamash (centre)
+  0.8 higher. Candles white with blue stripes (`#ffffff` / `#2ea8ff`). Flames are glow sprites (warm `#ffb347`, size
+  0.9) with a gentle 0.4 Hz sway. At first visit only the shamash is lit.
+- **Gelt**: 8 gold coins (r 0.35, `#ffcf33` with a `#e0a800` rim and a star-of-light emboss, foil gold) hidden around
+  the world (§6.5). Each gelt you collect lights one candle, right to left as is customary, the shamash leaning over to
+  light it (0.6 s). When all 8 are lit: the **Lantern Ceremony**: the terrace's paper lanterns (12, blue `#2ea8ff` and
+  white, hung on lines) light one by one along the lines, a warm glow fills the terrace, a gentle 8-note rising motif
+  plays (§8.4), and the big dreidel spins.
+- **Dreidel** at (19, 1.2, −14): 2.2 tall, four faces blue `#2ea8ff` / white / gold / blue, with the four letters as
+  carved shapes (geometry, not text). Idle: it slowly tilts and spins once per 8 bars. Standing next to it and pressing
+  SPACE spins it (a mini secret): it lands on a random face and drops 0–3 bonus confetti; once per visit it drops a
+  Banana Bell.
+- **Tasteful**: no religious figures, no words on 3D objects. Christmas is the main event; Hanukkah has its own
+  terrace with its own glow; New Year owns the hill and the fireworks.
+
+### 6.5 Collectibles and what they unlock
+
+| collectible | count | look | where | what it does |
+|---|---|---|---|---|
+| **Banana Bells** | 24 (an advent count) | a golden banana curled into a bell shape with a clapper, 0.7 u, floating at y 1.0, spinning 0.5 rev/s, gold glow under it | see list below | collect = chime + count; every 5 fills a sky constellation; unlocks at 6 / 12 / 18 / 24 |
+| **Gelt** | 8 | §6.4 | 8 spots | lights a menorah candle; 8 = Lantern Ceremony |
+| **Stars** | 21 (3 per game) | gold star bulbs on landmark marquees | earned in games | 7 games lit = Grand Circuit finale |
+
+Banana Bell spots (y = ground + 1.0): (−29, −16) behind the bandstand · (−20.5, −19) on Up Hill's back corner ·
+(−9, −19) Up Hill right edge · (−15, −8.5) on the top snow step · (−4, −15) behind the Rooftop Runway · (−4, 5.5) on
+top of roof 1 (hop from a gift pile at (−2, 0, 4.5)) · (5, −10) mid-river on the ice · (5, 15) the river mouth ·
+(5, −1) under the Resistor Bridge (walk on the ice beneath it) · (9.5, −8.5) between the arena and the river ·
+(15, −4.5) the top of the star pole (hop from a crate at the tree foot) · (22, −11) by the grazing reindeer ·
+(31, −8) behind the Robo Dome · (31, 6) the CLICK pad's far rim · (23, 17) the far end of the Earth strip ·
+(13.5, 15) under the mailbox · (−28, 17) the Earth strip's west end · (−26, 11) behind the café · (−9, 13) inside
+the snowman choir · (−15, 5.6) on the train ring (ride the train to grab it: it rides on the gift car) · (−9, 4.8)
+the station roof · plus 3 from shooting stars (§6.3). (21 fixed + 3 sky = 24.)
+
+Gelt spots: (−31, −3) · (−20, −14.5) Up Hill · (−1, −20) back header · (5, 8) rink centre · (11, −19) terrace corner ·
+(26.5, −0.5) on the code grid · (19.5, 17) the Earth strip · (−18, 12.5) by the café.
+
+**Unlocks** (a small DOM toast with a ribbon: `NEW! …` and the item, + a jingle):
+
+| bells | unlock |
+|---|---|
+| 6 | **Kip's Santa hat** (auto-worn; a hat rack appears by the station where CLICK while standing on it cycles hats) |
+| 12 | **Snow globe shake**: on the station's hat rack spot, SPACE shakes the whole world (camera wobble 0.6 s, snow ×3 swirls up and settles, a glassy "whoosh-shimmer"). Off with reduced motion (it becomes a gentle snow-up only) |
+| 18 | **Antlers + party hat** for Kip, and the train gets a passenger car: SPACE at the station gives Kip a ride (one lap, the camera rides along low, 24 s; any arrow hops off) |
+| 24 | **Aurora Concert**: all 5 constellations play: the full carol with every zone layer at once, 6 fireworks over Up Hill, the aurora at full strength (once; replayable from the station spot with CLICK) |
+
+All counts persist in `ctx.store` (`world.bells` as a 24-bit list, `world.gelt`, `world.hats`).
+
+### 6.6 Coming home from a game (the star reaction)
+
+1. Kip springs out of the clip hole (§5.4).
+2. If the game gave new stars: the stars appear as gold 3D stars over the landmark and fly one by one (0.35 s apart)
+   into the landmark's marquee bulbs, each with a rising chime (79, 83, 86) and a small gold burst; then a copy of
+   each flies to the HUD `STARS` counter (DOM).
+3. First time the game is completed: **the circuit closes**: a current pulse runs from the landmark back to the plaza
+   along its trace, which stays lit gold from now on; one of the 7 lamps on the tree's keycap topper lights; the
+   landmark's sign gets a gold check tab. Shout `CIRCUIT COMPLETE!`.
+4. A one-line bubble from Kip (DOM, ≥ 20 px): *"Nice! 4 more circuits to light."* (or *"Try another pad!"*).
+
+### 6.7 Secrets
+
+| secret | where | trigger | payoff |
+|---|---|---|---|
+| **Banana piano bridge** | Resistor Bridge (5, 0, −2) | walk across: its 8 planks are striped like a resistor's colour bands | each plank plays a note of the F major scale (65…77) under Kip's feet; walk the whole way in one go = the bridge lights rainbow and a Banana Bell pops out (once) |
+| **Snowman choir** | (−7…−4, 0, 12) | bump the three snowmen left to right | they sing F, A, C (65, 69, 72) as you bump; in order = they sing the chord together + wear Santa hats + a Banana Bell |
+| **Penguin pal** | the rink | skate one full lap of the rink without stopping (within 10 s) | the penguin with the red earmuffs follows Kip around the world (until the next visit), waddling behind |
+| **Glitch Cave** | behind the icefall (5, 0, −20.2) | walk into the icefall | the screen gets a gentle GameBender "glitch": pink `#f84bf7` scanlines at 20 %, chromatic offset 2 px, for 4 s (no flashing; under reduced motion only a pink tint); the world shows its **PCB view**: the snow fades to 30 % and every trace on the board glows pink; a hidden Banana Bell and a pink keycap hat for Kip |
+| **Bend Stone** | (−30, 0, 16) behind a drift | stand on it: the banana button on the console lights (GameBender reference) | while on it, CLICK cycles a **world bend**: `BIG SNOW` (snow ×2.5, bigger flakes) → `MOON HOPS` (hop 2.5 u, slow fall) → `TINY KIP` (Kip 0.6×, everything feels huge) → `NORMAL`. A pink ribbon toast names the bend. "What if you could change the rules?" |
+| **Train trick** | the plaza | walk 3 full laps around the tree | the train plays a long whistle chord and the tree topper keycap does a quick double press; Kip gets antlers early |
+| **Shooting-star wish** | anywhere | stand still under a shooting star | §6.3 |
+
+---
+
+## 7. Lighting and palette
+
+### 7.1 Time of day: forever blue hour
+
+It is always the magic 20 minutes after sunset on Christmas Eve: dark enough for glows, bright enough to read. Not
+pitch night (cozy rule: the ground stays light).
+
+| item | value |
+|---|---|
+| sky gradient (dome, top → horizon) | zenith `#0b1240` → 55 % `#2b2f86` → 80 % `#7b6fe0` → horizon `#ffb3c9` (a pink band 6° high behind the Banana Mountains) |
+| fog | `THREE.Fog('#8a7fe0', 55, 170)`: the mountains and far ridge go lilac; the board stays clear |
+| hemisphere light | sky `#c9d4ff`, ground `#ffd6e4`, intensity 1.1 |
+| key light (moon) | directional `#e6ecff` 1.3 from (−0.4, 1, 0.5) (upper left, front), no shadows (blob shadows instead) |
+| rim light | directional `#9fe0ff` 0.9 from (0.2, 0.6, −1) (behind): gives landmarks and Kip a cool edge |
+| warm fill | 3 point lights max (HIGH): tree base `#ffb347` 1.6 r 14; café door `#ffb347` 1.0 r 9; the clip hole Kip is in (game colour, 1.2, r 6). LOW: emissive + glow sprites only |
+| toon ramp | 3 steps: 0.55 / 0.8 / 1.0 (the kit's gradient map) |
+| emissive | windows `#ffd66b` 0.8, clock face 0.6, portholes 0.7, bulbs 1.0; nothing else emits |
+| glow | additive sprites from one shared texture (`F.glowPoints`): under bulbs, flames, windows, clip holes, current pulses. No post-processing bloom |
+| contact shadows | the kit's blob shadows under Kip, actors and landmarks (soft, 30 %) |
+| outlines | HIGH: an inverted-hull ink outline (`#1f1a2e`, 0.04 u) on Kip and the 7 landmarks' main mesh only |
+
+### 7.2 Brand palette in the world
+
+| token | hex | use |
+|---|---|---|
+| makey red | `#e8112d` | the board slab, pads, Kip's scarf/legs, roofs |
+| red light / dark | `#ff3b4f` / `#7d0718` | cliff lip / cliff base, title outline |
+| white | `#ffffff` / snow `#eef3ff`, shade `#c9d6f5` | snow, keycap, stripes |
+| banana | `#ffd21f`, shade `#e0a800`, tip `#6b4a1a` | bananas, Kip's banana, bells |
+| copper / gold | `#e0a800` → `#ffcf33` | clip holes, vias, boardwalk, current |
+| trace | `#b9caf2`, edge `#9fb3e6` | paths |
+| ribbon orange | `#ff7420` | banners, aurora, orange clip |
+| ribbon green | `#2fb457` | banners, aurora, green clip, Pip |
+| clip silver | `#c9ced8` | clip jaws, rails, pins |
+| ink | `#1f1a2e` | DOM outlines, eyes |
+| bend pink | `#f84bf7` | Glitch Cave, Bend Stone only |
+| game colours | jingle `#e8112d`, chimney `#1f9e5a`, tree-trim `#2fa8e8`, midnight `#f5b400`, robo `#ff8a1e`, post `#7a2ee8`, cocoa `#0090b8` | clip-hole glow, card kicker, sign check tab (the `F.FRAMES` bezel colours) |
+
+### 7.3 The bezel
+
+The world's bezel is the **box red** (`F.FRAMES.xmas1`: frame `#e8112d`, frameDark `#7d0718`) with the snow cap
+(`F.dressBezel`, kicker holly `#1f9e5a`). The world is the box; each game then has its own coloured bezel.
+
+### 7.4 Colour script per zone
+
+| zone | mood | accents | light |
+|---|---|---|---|
+| Plaza | warmest, the heart | red rug, gold tree light | tree point light, gold |
+| Jingle Jam | candy bright | red/white stripes, gold bells | dome emissive on clip-in |
+| Up Hill / Midnight | darkest sky above it: a local sky darkening (a dark navy `#05081f` gradient card behind the tower at z −40, 30 % opacity) so fireworks pop | purple, gold | clock face |
+| Chimney Drop | gingerbread warm | brown, red, green, icing white | windows |
+| Cocoa Café | cozy | sky blue mug, cream, cocoa | door + windows, warm point light |
+| SPACE arena | sporty, saturated | red pad, pink vs cyan hands | tree lights |
+| CLICK dome | techy | orange, cyan portholes, ink tiles | portholes, lit tiles |
+| Earth strip / Post | storybook | brick red, purple roof, copper boardwalk | windows |
+| Lantern Terrace | calm, blue-white-gold | blue lanterns, gold menorah | candle glows |
+| River | cool, glassy | ice `#bfe9ff` with emissive `#3a8fd0` 0.25, white cracks pattern (trace-shaped, canvas texture) | reflected glows (a few sprites on the ice under lamps) |
+
+### 7.5 Materials
+
+- Everything: `S.mat` / `F.toy` toon (vertex colours where merged).
+- Ice: toon `#bfe9ff`, emissive `#3a8fd0` 0.25, a canvas texture with white trace-pattern cracks (256²), plus a moving
+  sheen: one wide additive plane strip that slides along the river (0.3 u/s).
+- Snow: toon with a 512² canvas detail texture of soft blue sparkle dots (tiled ×8) on HIGH.
+- Board cliffs: canvas texture (1024 × 64, repeat) with white silkscreen symbols and gold via dots on red.
+- Banana Mountains: toon with a canvas stripe texture (ridges along the banana) and a darker tip.
+
+### 7.6 The UI layer (DOM, in the brand)
+
+- **Ribbon sign** (landmark names): Bungee 26 px, white, `-webkit-text-stroke 1.5px #7d0718` + text-shadow
+  `3px 3px 0 #7d0718`; on a ribbon (orange or green) with notched ends (clip-path), 4 px ink border, rotated −4°,
+  hard shadow `4px 4px 0 #1f1a2e`. Under it the star row: 3 star glyphs (gold / dim). Pops in with a 0.25 s overshoot
+  scale when within 9 u, out at 12 u. At most 3 signs visible at once (the nearest 3).
+- **Info card** (clipped in): docked bottom-left inside the stage, 380 px wide (never over the landmark or Kip; the
+  camera framing leaves the left third for it). §9.4.
+- **HUD** (Silkscreen counters): `PLAYED 0/7`, `STARS 0/21`, `BELLS 0/24`. Gelt shows as a counter only on the terrace
+  (`GELT 0/8` replaces `STARS` while within 10 u of the menorah).
+- **Shouts**: Bungee white with red outline, as the title.
+- **Rail** (right): `← ↑ ↓ → WALK` (pink, hold), `SPACE` = `HOP` when free / `GO IN` when clipped (lime glow when
+  clipped), `CLICK` = `HOP` / `GO IN` (same), W A S D appear only after Pip joins (`P2`). Transport: `F HINT`, `G MENU`.
+
+---
+
+## 8. Audio design
+
+All synthesis through `kit.sfx` (so mute works) plus a small music scheduler (ENGINE §12.3). Mix targets are
+`gain` values passed to `sfx.note` etc.
+
+### 8.1 The music bed: "Current Carol" (original)
+
+- **Key** F major, **tempo** 96 BPM (beat 0.625 s), 4/4, light swing on 8ths (58/42).
+- **Form**: 8-bar loop. Odd loops (A): bed + melody. Even loops (B): bed + bell counter-melody (melody rests). Every
+  4th loop: a "breath" loop with only pad + sleigh bells (rests the ear).
+- **Chords** (one per bar): `F | Dm | B♭ | C | F | Dm | Gm7 | C7`
+
+| bar | chord | pad (voicing, MIDI) | bass (beats 1, 3; and the 8th before 3 on bars 4, 8) |
+|---|---|---|---|
+| 1 | F | 53 57 60 65 | 41, 48 |
+| 2 | Dm | 50 57 62 65 | 38, 45 |
+| 3 | B♭ | 50 53 58 62 | 34, 41 |
+| 4 | C | 52 55 60 64 | 36, 43, (pickup 40) |
+| 5 | F | 53 57 60 65 | 41, 48 |
+| 6 | Dm | 50 57 62 65 | 38, 45 |
+| 7 | Gm7 | 50 53 55 58 | 43, 50 |
+| 8 | C7 | 52 55 58 64 | 36, 43, (pickup 40) |
+
+- **Melody** (A loops), `[midi, beats]`:
+```
+bar1  [72,1] [77,.5] [76,.5] [74,.5] [72,.5] [69,1]
+bar2  [74,1.5] [72,.5] [69,1] [65,1]
+bar3  [70,1] [74,.5] [77,.5] [79,1] [77,1]
+bar4  [76,1.5] [74,.5] [72,2]
+bar5  [72,1] [77,.5] [76,.5] [74,.5] [72,.5] [81,1]
+bar6  [79,1] [77,.5] [74,.5] [77,2]
+bar7  [79,.5] [77,.5] [74,.5] [70,.5] [72,1] [74,1]
+bar8  [76,1] [79,1] [77,2]
+```
+- **Bell counter-melody** (B loops), 1 note per beat, one octave up: bars 1–8:
+  `84 81 84 89 | 86 81 77 81 | 82 86 89 86 | 84 79 76 79 | 84 81 84 89 | 86 89 86 81 | 82 79 77 74 | 76 79 82 84`.
+
+**Instruments** (oscillator recipes; "env" = attack / decay / sustain / release):
+
+| voice | build | env | gain | notes |
+|---|---|---|---|---|
+| **celesta** (melody) | sine at f + sine at 4f (gain 0.25) + triangle at 2f (gain 0.15) | 0.004 / 0.5 / 0 / 0.3 (struck) | 0.07 | the "music box" sound |
+| **pad** | 2 sawtooth voices detuned ±7 cents through lowpass 900 Hz (Q 0.5), per chord tone | 0.6 / 0 / 1 / 0.8; holds the bar | 0.018 per voice (total ≈ 0.05) | needs the ENGINE voice; fallback: triangle notes at 0.03, 2.4 s |
+| **pizz bass** | triangle f + sine f/2 (0.5) | 0.005 / 0.25 / 0 / 0.1 | 0.09 | |
+| **sleigh bells** | noise, highpass 6500 Hz, 0.05 s | on every 8th; accents (×1.6) on beats 2 and 4 | 0.012 | humanise ±8 ms |
+| **soft kick** | `sfx.drum('kick', 0.25)` | beats 1 and 3 in B loops only | | |
+| **bell counter** | `F.playJingle` bell (triangle + sine 2 oct) | 0.004 / 0.8 | 0.05 | |
+
+### 8.2 Zones and landmark motifs
+
+The bed is always on (at the plaza mix). Each landmark adds its **layer** with a gain that follows distance from its mat:
+full at ≤ 6 u, fading to 0 at 16 u (smoothstep), updated per bar (gain ramps over 0.5 s). At most 2 layers at once
+(the 2 nearest). When Kip is clipped in, that landmark's **motif** plays once on the next downbeat, then its layer
+plays at full while the bed ducks to 60 %.
+
+| landmark | layer (loops with the bed, follows its chords) | motif on clip-in (`[midi, beats]`) |
+|---|---|---|
+| Jingle Jam | carillon: the chord's tones as a rising 8th-note arpeggio, bell voice, gain 0.04 | `[72,.5] [76,.5] [79,.5] [84,.5] [79,.5] [84,1.5]` (the 5 bells) |
+| Midnight Launch | synth octave bass (square, lowpass 600 Hz) 8ths on the root + a rising noise sweep (bandpass 400 → 4000 Hz, 2.5 s) every 4 bars | `[60,.25] [64,.25] [67,.25] [72,.25] [76,.5] [79,.5] [84,2]` + `sfx.drum('kick')` on the last note |
+| Chimney Drop | brushed shuffle: noise bandpass 2500 Hz, 0.08 s on swung 8ths (gain 0.02) + a "whee" sweep 400 → 1200 Hz every 2 bars | `[67,.5] [72,.5] [76,.5] [79,.25] [81,.25] [84,2]` (a sweep 300 → 1800 Hz under it) |
+| Cocoa Café | "café keys": sine + sine 2f (0.3), chord stabs on the off-beats (2&, 4&), gain 0.035 | `[65,.5] [69,.5] [72,.5] [74,.5] [77,1] [76,1]` (counting up) |
+| Tree Trim | clap on 2 and 4 (`sfx.drum('clap', 0.3)`) + tom fill (sine 180 → 90 Hz) on the 4th beat of every 4th bar | `[72,.25] [72,.25] [79,.5] [79,.5] [77,.5] [76,.5] [72,1.5]` + 2 claps on the last beat |
+| Robo-Reindeer | bleep arp: square wave 16ths (chord tones, 2 octaves up), lowpass 2200 Hz, gain 0.018 | `[84,.25] [79,.25] [84,.25] [88,.25] [91,.5] [0,.5] [96,.25] [91,.25]` (square) |
+| North Pole Post | "typewriter": tick (`sfx.tick`) on 8ths, a ding (`note(96, .3, 'sine')`) on bar 4 and 8 | `[77,.5] [74,.5] [72,.5] [74,.5] [77,.5] [81,1.5]` + ding |
+| Lantern Terrace | glass harmonica: sine with a slow attack (0.25 s) playing the chord's 3rd and 5th, gain 0.03 | the candle-lighting notes: candle n plays `[62, 65, 67, 69, 70, 72, 74, 77][n-1]` |
+
+### 8.3 Movement and world SFX
+
+| sound | recipe | gain | when |
+|---|---|---|---|
+| snow step | `noise(0.06, { filter: { type: 'lowpass', freq: 1700, to: 600 } })`, alternate L/R 1700 / 1950 Hz | 0.035 | each step bob |
+| trace step | snow step at 0.6× + `note(98, 0.02, 'square', 0.012)` (an electric tick) | | on traces |
+| via tick | `note(91 + (i % 5) * 2, 0.04, 'sine', 0.03)` (pentatonic as you cross vias) | | each via crossed |
+| ice glide | a looping noise bed, bandpass 4200 Hz, gain = 0.03 × speed/13 | ≤ 0.03 | on ice while moving |
+| ice spin / land | `noise(0.25, { filter: { type: 'highpass', freq: 3000 } })` "shhk" | 0.06 | spin, hop landing on ice |
+| wood step | `note(64, 0.03, 'triangle', 0.05)` + `noise(0.02, 900)` | | bridges, boardwalk, station |
+| hop | "thock" `sweep(180, 60, 0.07, 'sine', 0.12)` then a boing `sweep(300, 700, 0.18, 'triangle', 0.07)` | | SPACE/CLICK hop |
+| land | `noise(0.08, { filter: 1200 })` | 0.05 | |
+| bump | `sweep(500, 260, 0.15, 'sine', 0.09)` "boing" | | prop bump |
+| clip in | snap: `noise(0.03, { filter: { type: 'bandpass', freq: 3200, q: 2 } })` 0.12 + `note(84, 0.05, 'square', 0.04)`; then a current hum `sweep(110, 220, 0.35, 'sawtooth', 0.03)` | | clip-in |
+| unclip | `sweep(700, 400, 0.08, 'triangle', 0.05)` "pop" | | leaving |
+| enter | "thock" (as hop, gain 0.16) + `sweep(220, 1760, 0.6, 'triangle', 0.1)` + `chord([65, 69, 72, 77], 0.8, 'triangle', 0.14, 0.45)` | | SPACE in |
+| return | `sweep(1600, 300, 0.4, 'sine', 0.08)` then the boing + that game's motif | | from a game |
+| train whistle | `chord([74, 77, 81], 0.7, 'sine', 0.06)` with a 0.05 s attack, + chuff noise 0.05 s lowpass 500 on 8ths while near (≤ 10 u) | 0.04 | |
+| firework | `F.playJingle(sfx, 'boom', { gain: 0.08 })` at a distance-scaled gain | | |
+| shooting star | `sweep(2400, 1200, 1.0, 'sine', 0.025)` + highpass noise 1 s | | |
+| wind gust | noise 3 s, bandpass 600 → 300 Hz, gain 0.04 swell | | flurry |
+| snowman choir | `note(n, 0.6, 'sine', 0.08)` with a vibrato-free "ooh" (sine + 2f at 0.2) | | |
+
+### 8.4 Stingers
+
+| moment | notes |
+|---|---|
+| Banana Bell | bell voice, pitch climbs with a streak (bells within 8 s): F major pentatonic `77, 79, 81, 84, 86, 89, 91, 93` (step n), 0.25 s + sparkle highpass noise 0.15 s |
+| every 5th bell (constellation) | `[84,.25] [88,.25] [91,.25] [96,1]` bell + the pad swells |
+| Gelt | coin: `note(88, 0.08, 'square', 0.05)` + `note(95, 0.3, 'sine', 0.07, 0.07)` |
+| Lantern Ceremony | glass harmonica `62 65 67 69 70 72 74 77` (0.3 s each), then a D-major chord `[62, 66, 69, 74]` 2 s (a warm turn) |
+| unlock toast | `F.playJingle(sfx, 'open')` |
+| circuit complete | `[65,.25] [69,.25] [72,.25] [77,.25] [81,1]` celesta + current hum |
+| intro "zap" | per cable: `sweep(200, 800, 0.4, 'sawtooth', 0.03)` lowpassed at 1500, pitches up a 4th each (200, 267, 356 Hz starts) |
+| Grand Circuit finale | the carol's bars 5–8 modulated up to G major (+2 semitones), all layers, 6 fireworks, then `F.playJingle(sfx, 'bells')` |
+
+### 8.5 Mix, mute, captions
+
+| bus | level (peak gain sum) |
+|---|---|
+| music bed | ≈ 0.12 total (celesta 0.07 + bass 0.09 at different times; pad 0.05) |
+| zone layers | ≤ 0.05 each, ≤ 2 at once |
+| movement SFX | 0.03–0.06 |
+| interaction SFX | 0.08–0.16 |
+| stingers | ≤ 0.16 |
+
+- During cards, the bed ducks to 50 %. During a game transition it fades out over 0.6 s.
+- Mute: the host's speaker button mutes `kit.sfx` (the scheduler checks `sfx.muted` each bar and skips scheduling).
+- **Music toggle**: a `MUSIC ON/OFF` item in the G menu (bed + layers only; SFX stay).
+- **Captions** (`kit.hud.caption`, ≥ 20 px, throttled to one per 4 s per type): `[bells jingling]` entering the Jingle
+  zone, `[fireworks]`, `[train whistle]`, `[clip snaps in]`, `[coin ting: a candle is lit]`, `[the snowmen sing]`,
+  `[current hums]`. Zone music changes are captioned only on first entry per visit.
+
+---
+
+## 9. Onboarding and UX
+
+### 9.1 The first 10 seconds
+
+| t | screen | sound |
+|---|---|---|
+| 0–5.2 s | intro fly-over (§5.5). At 0.6 s the **title ribbon** slams in at the top centre: a red-outlined white Bungee `MAKEY HOLIDAY WORLD` (52 px) on a green ribbon, with an orange ribbon under it: `An invention world for everyone` (Fjalla 24 px). It slides out at 4.2 s. A small `ANY KEY: SKIP` pill (bottom) | sleigh-bell roll, pad, the 3 zaps, the topper's thock |
+| 5.2 s | Kip springs out at the plaza. Pinned under him: `[←][↑][↓][→] WALK` keycap pill. The four WALK rail buttons pulse (0.8 Hz). A ribbon banner: *"Walk with the arrows!"* | boing, the carol starts |
+| first arrow press | the banner changes to *"Follow the glowing paths to a game."*; the trace under Kip lights a pulse toward the nearest landmark (Jingle Jam, 10 u away) | snow steps |
+| first time within 9 u of a mat | the sign pops; banner: *"Stand in the glowing hole."* | the zone layer fades in |
+| first clip-in | the card; banner: *"Touch SPACE to go in!"*; the SPACE rail button glows lime | clip snap, motif |
+| after 2 s on the mat without SPACE | Kip looks at the camera and taps his foot; the SPACE keycap pin above him bounces | |
+
+All banners are DOM, ≥ 22 px, one at a time, and disappear after the step is done (stored: `world.onboarded`).
+Returning players skip the banners entirely.
+
+### 9.2 Finding games
+
+- **Traces**: every game is at the end of a trace from the plaza; the trace pulses toward the nearest unplayed game.
+- **Signpost** at the plaza (§4.8).
+- **Signs** pop up when near (§7.6); at most 3.
+- **Off-screen pointers**: when no landmark is in view (rare), a small DOM ribbon arrow at the screen edge points to the
+  nearest unplayed game with its name (Fjalla 20 px).
+- **CLICK zip** (accessibility + small kids): when not clipped in and not on a secret spot, **holding CLICK for 0.6 s**
+  (a ring fills around Kip) makes Kip ride the current along the traces to the next landmark (in board order ← ↑ → ↓
+  SPACE CLICK EARTH), at 24 u/s with a gold trail. A tap of CLICK is still a hop. One-switch users: the rail `CLICK`
+  button is `NEXT` on the scan rail and zips directly.
+
+### 9.3 F = HINT
+
+- 1st press: Kip's tail sparks, a bright current pulse runs from Kip along the traces to the nearest **unplayed** game
+  (or the next one in board order if all played); that game's sign pops in even if far, with a bouncing arrow; the
+  camera nudges 30 % toward it for 1.2 s and comes back. Caption: *"Follow the light to Cocoa Count Café!"*
+- 2nd press within 6 s: the same for the next unplayed game.
+- When clipped in: F reads the card aloud (`sfx.say`, captioned) and highlights the DIY line.
+- In a secret spot: a gentle riddle line (*"The snowmen like to sing in order…"*).
+
+### 9.4 The info card (clipped in)
+
+Docked bottom-left, 380 px wide, white, 5 px ink border, 22 px radius, hard shadow `7px 7px 0 #1f1a2e`. Top to bottom:
+1. A tilted ribbon kicker in the game's colour: `CHRISTMAS · MUSIC` (Fjalla 18 px, white).
+2. Title: Bungee 34 px (`JINGLE JAM`), with the 3 stars at the right (gold / grey).
+3. Key row: keycaps (`.s25-key`) + one word each, wrapping to 2 lines max (Fjalla 20 px).
+4. **Make it from:** with a small inline-SVG doodle (a banana with a clip, white line art in a red circle) and the DIY
+   line (Lexend 20 px).
+5. 2P line where it applies (`[W][A][S][D] Player 2 on the back pins!`).
+6. The primary button: `[SPACE] GO IN` on lime `#8ec640`, breathing (scale 1 → 1.04, 0.8 Hz).
+
+It slides in from the left (0.22 s) on clip-in and out on unclip. It never takes keys (it is not a modal `S.card`):
+arrows still walk, SPACE/CLICK enter.
+
+### 9.5 Entering and exiting
+
+- Enter: §4 shared rules (1.2 s, skippable by nothing: it is short). The host loads the game with `?from=holiday-world`.
+- Exit: the game's `ARCADE`/menu returns to `holiday-world.html?from=<id>`: no fly-over, Kip pops out of that clip
+  hole, stars fly (§6.6). Kip stands 0.2 u off-centre so he is clipped in again: the card shows with the new stars, and
+  any arrow walks away.
+
+### 9.6 G = MENU and the list fallback
+
+G opens the stage card menu: `[↑][↓] PICK · [SPACE] GO`: the 7 games as a list (with stars), then `MUSIC ON/OFF`,
+`SEE INTRO AGAIN`, `ALL GAMES (LIST)` (the existing plain list page, the same as the header's `ALL GAMES` link). The
+list page is the full fallback for no-WebGL, very slow machines and screen-reader users. If WebGL fails to start, the
+host goes straight to the list with a friendly line.
+
+### 9.7 Accessibility
+
+- **Text**: all DOM, ≥ 18 px (signs 26, card 20–34, banners 22).
+- **Reduced motion** (live): no fly-over (a 0.6 s fade-in to the plaza), no camera lead/sway/orbit/push-in/shake, no
+  aurora waving (static), steady lights, current as steady glow, fireworks as soft blooms, no snow-globe shake, no
+  glitch effect, Kip's step bob halved. Sound unchanged.
+- **Flashing**: nothing above 3 Hz; light chases ≤ 1.5 steps/s; tree "flash" = 0.5 s swells; nose blinks 0.5 Hz.
+- **Holds**: walking is a hold (declared, Tap-to-latch works); CLICK zip is a 0.6 s hold OR the rail `NEXT` button.
+- **One-switch**: the scan rail visits `NEXT` (zip) and `GO IN`; with those two a player can reach and enter every game.
+- **Captions** for meaningful sounds (§8.5); a screen-reader live region announces *"Jingle Jam. Touch SPACE to go in."*
+  on clip-in and the game list via G.
+- **Colour**: lit vs unlit also changes shape (star bulbs filled/hollow, check tab on signs); no red text on green.
+
+---
+
+## 10. Performance plan
+
+Target: ≥ 30 fps on a school Chromebook (LOW), 60 on a laptop (HIGH); ≤ 150 draw calls at the busiest view (HIGH),
+≤ 100 on LOW. Measure with `S.stats()`.
+
+### 10.1 Draw-call budget (HIGH)
+
+| element | draws | how |
+|---|---|---|
+| sky dome (gradient shader) | 1 | |
+| stars | 1 | points |
+| doodle constellations | 1 | one atlas texture (1024²), 5 quads merged, per-vertex alpha for "fill" |
+| aurora | 1 | 3 ribbons merged, vertex shader wave |
+| Banana Mountains (bananas + clips + cables) | 3 | merged per material |
+| far ridge + its pines | 2 | merged / instanced |
+| near forest pines | 2 | instanced (trunks+tiers merged into 1 geometry) + snow tiers |
+| board slab + cliffs + snow lip | 3 | |
+| snow top + detail | 1 | |
+| traces + vias + clip-hole rings | 3 | traces merged (1), vias instanced (1), rings instanced (1) |
+| clip-hole wells + current pulses + fireflies + all glows | 2 | 1 instanced well mesh, 1 shared `glowPoints` (256) |
+| river ice + sheen + banks | 3 | |
+| bridges + boardwalk + steps + terrace | 2 | merged static props |
+| plaza: tree (6) + topper (2) + gifts (2) + rug (1) | 11 | |
+| train + track + sleepers + gates | 4 | train merged and moved as one group; parts instanced |
+| signpost, lamps (clip lamps ×16, instanced), snow banks | 3 | |
+| 7 landmarks | 7 × ~5 = 35 | static parts merged into 1 per landmark; animated parts (bells, hands, sleigh, deer, flag) are separate small meshes or one instanced mesh per landmark |
+| menorah + candles + dreidel + lanterns | 4 | |
+| Kip (+ Pip when present) | 5 (+5) | |
+| actors: elves, carried items, penguins, reindeer, bunnies | 5 | 1 instanced mesh each |
+| envelopes, smoke, music-note sprites | 3 | instanced |
+| collectibles: banana bells, gelt | 2 | instanced |
+| footprints + tail grooves | 2 | instanced ring buffers |
+| snowfall | 1 | |
+| fireworks + bursts | 2 | |
+| string lights (bandstand, runway, tree) | 3 | merged bulb sets |
+| outlines (HIGH) | 8 | Kip + 7 landmark main meshes |
+| **total** | **~123** (+5 with Pip, + transient) | |
+
+### 10.2 Strategy
+
+- **Merge all static geometry per material** at build time (`F.toy`); each landmark = 1 static merged mesh + ≤ 4 animated.
+- **Instance everything repeated**: pines, sleepers, vias, lamps, actors, envelopes, footprints, bells, smoke.
+- **One glow system** (`glowPoints`, 256 slots) for every glow (bulbs, flames, windows, pulses, fireflies), one texture.
+- **Distance LOD**: landmark idle shows run at full rate within 14 u, at quarter rate (bar-only events) beyond, and
+  stop entirely if off-screen (frustum check on the landmark's bounding sphere).
+- **Textures**: canvas-drawn, ≤ 1024², total ≤ 12 MB GPU; built once, cached.
+- **No real-time shadows, no post-processing.** Blob shadows + glows + fog carry the look.
+- **Audio**: schedule a bar ahead (lookahead 0.1 s, a timer per beat via the game clock); ≤ 24 simultaneous voices;
+  drop the pad (the most expensive voice) on LOW.
+- **Pixel ratio**: ≤ 1 LOW, ≤ 1.5 HIGH (kit rule).
+
+### 10.3 LOW tier cuts
+
+| cut | saving |
+|---|---|
+| no ink outlines | −8 draws |
+| no aurora (a static gradient band on the sky dome instead) | −1 draw, vertex cost |
+| far ridge pines removed, near forest at half count | −1 draw, triangles |
+| no snow detail texture, no ice sheen | −1 draw |
+| snowfall 120, stars 220, fireflies 0, footprints 60, tail groove off | fill rate |
+| point lights 0 (emissive + glow only) | shader cost |
+| actors: elves 3, penguins 2, bunnies 0 | |
+| landmark idle shows only within 10 u | CPU |
+| fireworks: max 1 bloom at a time, 60 % particles | |
+| ~30 fps cap (kit) | |
+
+The kit already drops to LOW by itself on a slow machine; the world also listens and rebuilds tier-dependent parts.
+
+---
+
+## 11. Build plan
+
+### M1: World shell and camera
+Build: the board slab, cliffs, snow, traces/vias/clip holes (all 7 + plaza hole), river + bridges + rink, Up Hill
+steps, terrace ramp, Earth strip, sky dome + fog + lights, Banana Mountains + cables, forests. Kip (static model, walk,
+run, ice, hop, bump, footprints), the camera rig (follow, lead, landmark framing), bounds. Placeholder landmark blocks
+at the right sizes.
+**Accept**: walk the full width in ≤ 6.5 s; no stutter at the bounds; ice feels slippery but controllable (a kid can
+stop on the rink within 1 s of letting go and pressing back); `S.stats().calls` ≤ 70; ≥ 45 fps HIGH on a laptop and
+≥ 30 on LOW; screenshot from the plaza shows the Banana Mountains, the tree and 3 landmarks in frame.
+
+### M2: Landmarks and the circuit
+Build: the 7 set pieces with idle shows, clip-in reactions, enter beats; the plaza tree with the keycap topper, the
+train, the signpost; clip-in logic (tail snap), the docked info card, ribbon signs, rail words; enter transition;
+return-from-game (`?from=`), star flight, circuit-complete trace.
+**Accept**: each landmark's silhouette is recognisable in a 64 px black-filled thumbnail (do the test); the bot can walk
+to each mat, see the card, press SPACE and land in the right game; returning puts Kip in the hole with stars shown;
+calls ≤ 120.
+
+### M3: Life and magic
+Build: the bar clock (stubbed without audio), cable + trace pulses, actors (elves, penguins, reindeer, bunnies,
+envelopes), weather cycle, aurora, doodle constellations, shooting stars, fireworks, Lantern Terrace + gelt + ceremony,
+dreidel, 24 Banana Bells + unlocks, all 7 secrets, Pip.
+**Accept**: in any 5 s of standing still anywhere, at least 3 different things move on screen; all 24 bells and 8 gelt
+are collectable by the test bot (`window.__game.bot()` path list); unlocks persist across reloads; reduced-motion pass
+shows no waving, no shakes; calls ≤ 145.
+
+### M4: Audio
+Build: the music scheduler + voices, the carol, zone layers by distance, motifs, all SFX, stingers, ducking, mute,
+music toggle, captions.
+**Accept**: the carol loops for 5 min without drift (scheduled on the audio clock); the bar clock drives the visuals
+(current pulses land on downbeats ±30 ms); no clicks/pops; peak level never clips (a gain meter in `?debug`); each
+meaningful sound has a caption; mute silences everything within one frame.
+
+### M5: Polish
+Build: the intro fly-over + title ribbon, onboarding banners, F hint, CLICK zip, G menu, off-screen pointers, Kip's
+idles, LOW tier cuts, outlines, tuning pass on colours and timings, the Grand Circuit finale.
+**Accept**: a first-time 6-year-old (or the bot standing in) reaches and enters a game in ≤ 30 s with no help; every
+screenshot passes the "would this be on a box?" test; LOW tier on a Chromebook ≥ 30 fps with calls ≤ 100; no text
+< 18 px; `node tools/test-game.cjs holiday-world` passes with the world shots.
+
+### WOW moments (10)
+
+| # | moment | trigger |
+|---|---|---|
+| 1 | **The plug-in**: the fly-over where current runs down three giant banana cables and lights up the whole board, wave by wave | first visit |
+| 2 | **Clip-in**: Kip's tail snaps into a copper hole, current climbs into the landmark, and it wakes up singing its motif | standing in any mat |
+| 3 | **The sleigh loop**: the cardboard sleigh launches off the rooftop ramp and loops the tower with a sparkle trail | clip in at Chimney Drop |
+| 4 | **Midnight at the tower**: the clock hands spin to 12, four tubes fire in sequence over the darkest sky | clip in at Midnight Launch |
+| 5 | **Circuit complete**: back from a game, stars fly into the marquee and a gold pulse races home along the trace, which stays lit | first completion of a game |
+| 6 | **Banana piano bridge**: each resistor-stripe plank plays a note under your feet | walking over the Resistor Bridge |
+| 7 | **Lantern Ceremony**: the eighth candle lights and blue lanterns light one by one across the terrace with a glass-harmonica melody | collect the 8th gelt |
+| 8 | **Ride the Current Express**: Kip rides the toy train around the giant tree, camera at train height | 18 Banana Bells, SPACE at the station |
+| 9 | **Glitch Cave**: walk into the icefall and the world bends into its pink PCB view | find it |
+| 10 | **The Grand Circuit**: all 7 games played: the giant banana keycap on the tree presses down, current floods every trace, the three clips spark, the aurora blazes, the carol modulates up, six fireworks, banner *"You're an inventor!"* | 7th game completed (once; replay from the G menu) |
+
+---
+
+## 12. ENGINE: what stage25d / festive / sfx need (small, additive)
+
+1. **Camera rig**: `S.camRig = { target: Vector3, tilt, fit: [w, h], fov, orbit }`, read every frame (today `tilt`/`fit`
+   are fixed at creation and `camDist` is computed on resize). Add `S.setCamera({ tilt, fit, fov }, ms)` with easing,
+   and a hook to override the camera position entirely for the fly-over and the train ride.
+2. **Fog and sky dome**: `S.scene.fog` set by the world; a gradient sky dome (a sphere with a 4-stop vertex-colour
+   gradient, `fog: false`, `depthWrite: false`) instead of the flat backdrop sky.
+3. **Music scheduler** in `shared/sfx.js` (or a world-local module that uses the same AudioContext and master gain):
+   `sfx.voice({ type, freq, detune, attack, decay, sustain, release, filter: { type, freq, q }, gain, at, dur })` for the
+   pad and filtered voices; `sfx.now()` (audio time) for lookahead scheduling; `sfx.muted`. Everything stays behind the
+   existing master gain so mute works.
+4. **Toon outline** helper (inverted hull) for HIGH.
+5. **Non-modal docked card** (`S.panel({ side: 'left', html })` with show/hide/update) that does not take keys, for the
+   info card.
+6. **Ground height function** for the world (`heightAt(x, z)`) used by Kip, actors and collectibles (steps, terrace,
+   river).
+
+Everything else (props, glow points, bursts, shouts, pins, cards, `F.toy` merging, instancing, blob shadows, the
+rail/transport/HUD, the BEND look) already exists in `play/kit/stage25d.js` and `play/kit/festive.js`.
