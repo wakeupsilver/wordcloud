@@ -201,7 +201,7 @@ export function mount(root, ctx) {
   for (const k of ['up', 'down', 'left', 'right', 'space', 'click']) if (railBtn[k]) railBtn[k].style.gridColumn = '1';
 
   /* ── the set ── */
-  F.winterBackdrop(S, { frame: 'xmas2', pines: false, drifts: [[0, -140, 1]], moonAt: [0.66, 0.5], stars: 60 });
+  F.winterBackdrop(S, { frame: 'xmas2', pines: false, drifts: [[0, -140, 1]], moonAt: [0.7, 0.35], stars: 60, ground: '#d3def8' });
   const rnd = F.mulberry(21);
   // scrolling pine forest behind the back street (perspective gives the parallax for free)
   const PINES = 26, PW = 96;
@@ -278,7 +278,7 @@ export function mount(root, ctx) {
   players[1].g.visible = false;
   const ringMatGold = new T.MeshBasicMaterial({ color: '#ffcf33', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
   const ringMatIdle = [new T.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }), new T.MeshBasicMaterial({ color: '#ffd6e8', transparent: true, opacity: 0.65, depthWrite: false, depthTest: false })];
-  const ringGeo = new T.TorusGeometry(1, 0.11, 8, 40).rotateX(Math.PI / 2);
+  const ringGeo = new T.TorusGeometry(1, 0.17, 8, 44).rotateX(Math.PI / 2);
   for (const p of players) {
     p.ringMesh = new T.Mesh(ringGeo, ringMatIdle[p.id]); p.ringMesh.renderOrder = 6; S.scene.add(p.ringMesh);
     p.ring = { x: 0, y: 4.6, gold: false, house: null, offset: 9, near: null };
@@ -322,7 +322,7 @@ export function mount(root, ctx) {
 
   /* ── pins on the stage ── */
   const keyHtml = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
-  const helpPin = S.pin('', () => V3(players[0].x + 1.6, players[0].g.position.y - 0.4, players[0].z + 1.2), { html: true, cls: 's25-pill', anchor: 'top' });
+  const helpPin = S.pin('', () => V3(players[0].x + 2.2, players[0].g.position.y + 3.2, players[0].z), { html: true, cls: 's25-pill', anchor: 'bottom' });
   helpPin.show(false);
   const dropPin = F.keyPin(S, 'space', 'DROP', () => V3(players[0].ring.x, players[0].ring.y - 0.4, players[0].z + 0.8), { anchor: 'top' });
   dropPin.show(false);
@@ -718,7 +718,7 @@ export function mount(root, ctx) {
         if (ph.ver !== d.ver || ph.litNow !== d.lit) { ph.h.setLit(d.lit); ph.litNow = d.lit; ph.ver = d.ver; }
         const html = pinFor(d);
         if (html !== ph.pinKey) { ph.pinKey = html; ph.pin.set(html); ph.pin.show(!!html); }
-        ph.tmp.set(d.cx - G.W, d.cy + 0.55, d.cz);
+        ph.tmp.set(d.cx - G.W, d.cy + 1.25, d.cz);
         stacks.set(nStack++, d.cx - G.W, d.cy - 0.12 - STACK_H - 0.06, d.cz, 1, 1, 1);
       }
     }
