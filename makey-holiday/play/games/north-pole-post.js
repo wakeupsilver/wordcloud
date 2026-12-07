@@ -344,7 +344,7 @@ export function mount(root, ctx) {
   if (remix) {   // the silly sentence is wide: side labels sit centred over their sacks
     PIN_ANCHOR.left = 'bottom'; PIN_ANCHOR.right = 'bottom';
   }
-  const PIN_OFF = remix ? { left: [-75, 0], up: [0, 0], right: [60, 0], down: [0, 0] } : { left: [70, 0], up: [0, -36], right: [-70, 0], down: [0, 0] };
+  const PIN_OFF = remix ? { left: [-75, 0], up: [0, 0], right: [60, 0], down: [0, 0] } : { left: [70, 0], up: [0, -24], right: [-70, 0], down: [0, 0] };
   for (const k of SACK_KEYS) {
     const s = sacks[k];
     s.pin = S.pin('', () => PIN_AT[k](s), { html: true, cls: 'npp-sack', anchor: PIN_ANCHOR[k], offset: PIN_OFF[k] });
