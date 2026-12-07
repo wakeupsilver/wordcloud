@@ -313,7 +313,7 @@ export function mount(root, ctx) {
   let strings = [];
   const STRING_COLS = ['#ff3b4f', '#ffcf33', '#2ee6e6', '#8ec640', '#ff5fa2', '#ff8a1e'];
   if (remix) {
-    strings = [[-30, 14.6, -44, 3.0], [-34, 12.2, -40, 2.6], [-32, 9.9, -36, 2.4]].map(([x0, y, z, sag], i) => {
+    strings = [[-30, 13.2, -44, 2.6], [-34, 11.0, -40, 2.4], [-32, 8.9, -36, 2.2]].map(([x0, y, z, sag], i) => {
       const pts = []; for (let j = 0; j <= 4; j++) pts.push([x0 + j * (-x0 * 2) / 4, y + (j % 2 ? 1.2 : 0), z]);
       const sl = F.stringLights(S, { points: pts, count: 16, sag, lit: false, size: 2.0 });
       return { sl, next: 0, color: i };
@@ -484,7 +484,7 @@ export function mount(root, ctx) {
     const pend = pendingWishes();
     if (pend.length) return;
     if (G.route.wishes.some((d) => d.passed && d.need > 0 && !d.relooped)) { startLoopBack(); return; }
-    if (G.route.wishes.every((d) => d.need === 0)) {
+    if (G.route.wishes.every((d) => d.need === 0 || d.relooped)) {
       if (G.doneT < 0) G.doneT = S.time;
       else if (S.time - G.doneT > 1.3 * ts()) { G.phase = 'levelEnd'; const r = G.levelDone; G.levelDone = null; if (r) r(); }
     }
@@ -1067,7 +1067,7 @@ export function mount(root, ctx) {
         }
         const w = nextWishFor(p);
         if (w && w.s !== p.street && p.glideT >= 1) { await keys.press(w.s < p.street ? 'up' : 'down', 40); await wait(120); continue; }
-        if (p.ring.gold && Math.abs(p.ring.offset) <= 0.5 && S.time - p.lastDrop > DROP_GAP + 0.05 && !p.queued) { await keys.press('space', 40); await wait(520); continue; }
+        if (p.ring.gold && p.ring.offset < (p.ring.near && p.ring.near.need > 1 ? 0.9 : 0.5) && p.ring.offset > -0.8 && S.time - p.lastDrop > DROP_GAP + 0.05 && !p.queued) { await keys.press('space', 40); await wait(520); continue; }
         await wait(25);
       }
       return G.completed;
