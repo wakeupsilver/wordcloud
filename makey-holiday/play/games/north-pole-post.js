@@ -9,6 +9,7 @@
 
 import { createStage25d } from '../kit/stage25d.js';
 import * as F from '../kit/festive.js';
+import { CONTENT, SACK_KEYS, buildLevel, rightLine, wrongLine, selfTest } from './north-pole-post-data.js';
 
 export const meta = {
   id: 'north-pole-post', title: 'North Pole Post', pathway: 'holiday',
@@ -16,132 +17,8 @@ export const meta = {
   modes: ['play', 'remix'],
 };
 
-/* ───────────────────────────── content (pure data, self-tested) ───────────────────────────── */
-
-const SACK_KEYS = ['left', 'up', 'right', 'down'];
-
-export const CONTENT = {
-  families: {
-    ow:   { label: '-OW',   ex: 'snow',  pic: 'snow', words: ['glow', 'show', 'slow', 'throw', 'grow', 'blow', 'crow', 'below'] },
-    ee:   { label: '-EE',   ex: 'tree',  pic: 'tree', words: ['bee', 'see', 'free', 'knee', 'three', 'ski', 'key', 'me'] },
-    ight: { label: '-IGHT', ex: 'night', pic: 'moon', words: ['light', 'bright', 'kite', 'white', 'bite', 'write', 'tight', 'flight'] },
-    ell:  { label: '-ELL',  ex: 'bell',  pic: 'bell', words: ['shell', 'well', 'tell', 'smell', 'yell', 'spell', 'fell', 'sell'] },
-  },
-  // teaching moments: the sack's line when right
-  moments: {
-    ski: 'different spelling, same sound!', key: 'different spelling, same sound!', me: 'different spelling, same sound!',
-    kite: 'the ending sounds the same even when it is spelled differently!', bite: 'the ending sounds the same even when it is spelled differently!',
-    white: 'the ending sounds the same even when it is spelled differently!', write: 'the ending sounds the same even when it is spelled differently!',
-  },
-  level1: { sacks: { left: 'ow', right: 'ee' }, words: ['glow', 'bee', 'show', 'see', 'go', 'knee'] },
-  level2: { sacks: { left: 'ow', up: 'ee', right: 'ight', down: 'ell' }, perFamily: 3 },
-  // [word, shown, choices (← ↑ → ↓ in the table; shuffled per item), answer, picture]
-  smudge: [
-    ['snow', 'sn_w', 'oaie', 'o', 'snow'], ['sled', 'sl_d', 'eaou', 'e', 'sled'], ['star', 'st_r', 'aoue', 'a', 'star'],
-    ['gift', 'g_ft', 'iaou', 'i', 'gift'], ['elf', 'e_f', 'lrst', 'l', null], ['cold', 'c_ld', 'oaei', 'o', null],
-    ['frost', 'fr_st', 'oaie', 'o', null], ['drum', 'dr_m', 'ueio', 'u', null], ['moon', 'm_on', 'oaei', 'o', 'moon'],
-    ['wish', 'w_sh', 'ieuo', 'i', null], ['tree', 't_ee', 'rlnm', 'r', 'tree'], ['snow', '_now', 'sbmp', 's', 'snow'],
-    ['mitten', 'mi_ten', 'tdsn', 't', 'mitten'], ['candy', 'c_ndy', 'aeou', 'a', null],
-  ],
-  smudgePerRound: 8,
-  kinds: {
-    thing: { label: 'THING', key: 'left', say: 'a thing', pic: 'gift', items: [
-      'The **sled** is fast.', 'My **mitten** is red.', 'A **reindeer** can fly.', 'This **cookie** is warm.', 'Santa climbs the **chimney**.',
-      'Our **snowman** has a hat.', 'The **elf** is busy.', 'I lost my **scarf**.', 'Light the **candle**.', 'Look at the **star**!'] },
-    action: { label: 'ACTION', key: 'up', say: 'an action', pic: 'sled', items: [
-      'We **sing** loudly.', 'Dad will **bake** bread.', 'I **shiver** in the snow.', "Let's **build** a fort.", '**Throw** the snowball!',
-      'Puppies **wiggle**.', 'Elves **giggle** a lot.', 'We **skate** on the pond.', 'Owls **hoot** at night.', 'Snowflakes **fall** softly.'] },
-    describe: { label: 'DESCRIBE', key: 'right', say: 'a describing word', pic: 'star', items: [
-      'The wind is **cold**.', 'My hat is **fuzzy**.', 'Look at the **shiny** bell.', 'Santa is **jolly**.', 'The cat is **sleepy**.',
-      'A **tiny** mouse peeks out.', 'The star is **bright**.', 'Candy canes are **sticky**.', 'The cabin is **cozy**.', "It's a **frosty** morning."] },
-  },
-  kindsPerRound: 4,
-  // remix: the Silly Sentence Machine
-  silly: {
-    thing: ['reindeer', 'snowman', 'elf', 'penguin', 'cookie', 'mitten', 'puppy', 'robot', 'teapot', 'Santa'],
-    action: ['giggle', 'dance', 'skate', 'sneeze', 'wiggle', 'sing', 'bake', 'hop', 'snore', 'juggle'],
-    describe: ['fuzzy', 'jolly', 'sleepy', 'tiny', 'sticky', 'sparkly', 'grumpy', 'wobbly', 'frosty', 'giant'],
-    places: {
-      WINTER: ['on the roof', 'in a sock', 'at the North Pole', 'under the tree', 'on the moon', 'in the snow'],
-      SPACE: ['on Mars', 'in a rocket', 'on a comet', 'near a star', 'in a space suit', 'on the moon'],
-      HOME: ['in the bath', 'under the bed', 'on the sofa', 'in the fridge', 'on the stairs', 'in a laundry basket'],
-    },
-  },
-};
-
+export { CONTENT, buildLevel, selfTest };
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
-const boldWord = (s) => (s.match(/\*\*(.+?)\*\*/) || [])[1] || '';
-const plain = (s) => s.replace(/\*\*/g, '');
-
-function shuffle(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-
-/** Level 2 order: perFamily from each family, no 3 in a row from the same family. */
-export function rhymeRound(rnd = Math.random) {
-  const L = CONTENT.level2;
-  const fams = Object.entries(L.sacks);
-  for (let tries = 0; tries < 400; tries++) {
-    const items = [];
-    for (const [key, fam] of fams) for (const w of shuffle(CONTENT.families[fam].words, rnd).slice(0, L.perFamily)) items.push({ word: w, fam, key });
-    const order = shuffle(items, rnd);
-    if (!order.some((x, i) => i >= 2 && order[i - 1].fam === x.fam && order[i - 2].fam === x.fam)) return order;
-  }
-  return null;
-}
-
-/** Build every level's items. Each item: { kind, word, say, answer (key), sacks: { key: { label, ex, pic, fam? } }, ... } */
-export function buildLevel(n, rnd = Math.random) {
-  const C = CONTENT;
-  if (n === 1 || n === 2) {
-    const L = n === 1 ? C.level1 : C.level2;
-    const sacks = {};
-    for (const [k, fam] of Object.entries(L.sacks)) sacks[k] = { label: C.families[fam].label, ex: C.families[fam].ex, pic: C.families[fam].pic, fam };
-    const list = n === 1
-      ? C.level1.words.map((w) => { const fam = Object.values(L.sacks).find((f) => C.families[f].words.includes(w) || (f === 'ow' && w === 'go')); return { word: w, fam, key: Object.keys(L.sacks).find((k) => L.sacks[k] === fam) }; })
-      : rhymeRound(rnd);
-    return { n, mode: 'rhyme', sacks, items: list.map((x) => ({ kind: 'rhyme', word: x.word, say: x.word, answer: x.key, fam: x.fam })) };
-  }
-  if (n === 3) {
-    const pick = shuffle(C.smudge, rnd).slice(0, C.smudgePerRound);
-    // never the same word twice in a round (snow is in the table twice)
-    const seen = new Set(), items = [];
-    for (const row of shuffle(C.smudge, rnd)) { if (seen.has(row[0])) continue; seen.add(row[0]); items.push(row); if (items.length >= C.smudgePerRound) break; }
-    void pick;
-    return { n, mode: 'smudge', sacks: null, items: items.map(([word, shown, choices, ans, pic]) => {
-      const letters = shuffle(choices.split(''), rnd);
-      const sacks = {};
-      SACK_KEYS.forEach((k, i) => { sacks[k] = { label: letters[i].toUpperCase(), letter: letters[i] }; });
-      return { kind: 'smudge', word, shown, say: word, answer: SACK_KEYS[letters.indexOf(ans)], letter: ans, pic, sacks };
-    }) };
-  }
-  // n === 4: word kinds
-  const sacks = {};
-  for (const [id, K] of Object.entries(C.kinds)) sacks[K.key] = { label: K.label, ex: K.say, pic: K.pic, kindId: id };
-  const items = [];
-  for (const [id, K] of Object.entries(C.kinds)) for (const s of shuffle(K.items, rnd).slice(0, C.kindsPerRound)) items.push({ kind: 'kinds', word: boldWord(s), sentence: s, say: plain(s), answer: K.key, kindId: id });
-  let order = shuffle(items, rnd);
-  for (let t = 0; t < 200 && order.some((x, i) => i >= 2 && order[i - 1].kindId === x.kindId && order[i - 2].kindId === x.kindId); t++) order = shuffle(items, rnd);
-  return { n, mode: 'kinds', sacks, items: order };
-}
-
-/** What a sack says when it gets the right letter. */
-export function rightLine(item, sack) {
-  if (item.kind === 'rhyme') { const m = CONTENT.moments[item.word]; return `${cap(item.word)}, ${sack.ex}!` + (m ? ` ${cap(m)}` : ''); }
-  if (item.kind === 'smudge') return `${cap(item.word)}!`;
-  return `${cap(item.word)}: that's ${CONTENT.kinds[item.kindId].say}!`;
-}
-/** What the wrong sack says (the contrast), never "wrong". */
-export function wrongLine(item, sack) {
-  if (item.kind === 'rhyme') return `${cap(sack.ex)}… ${item.word}? Those don't rhyme!`;
-  if (item.kind === 'smudge') {
-    const i = item.shown.indexOf('_'), w = item.shown.replace('_', sack.letter);
-    const parts = [item.shown.slice(0, i), sack.letter, item.shown.slice(i + 1)].filter(Boolean).join('-');
-    return `${parts}… ${w}? That's not a word!`;
-  }
-  const w = item.word.toLowerCase(), k = item.kindId, s = sack.kindId;
-  if (s === 'thing') return k === 'action' ? `Can you hold ${w}? You can't hold ${w}. You do it!` : `${cap(w)} is not a thing. It tells what something is like!`;
-  if (s === 'action') return k === 'describe' ? `Can you ${w}? No… it tells what something is LIKE.` : `${cap(w)} is not something you do. It IS a thing!`;
-  return k === 'thing' ? `${cap(w)} doesn't tell what something is like. It IS a thing!` : `${cap(w)} doesn't tell what something is like. You do it!`;
-}
 
 const LEVELS = [
   { title: 'Two Sacks', lines: ['Listen to the end of each word.', 'Toss it into the sack that rhymes!'], hint1: 'Press READ IT and listen to the end of the word.' },
@@ -149,53 +26,6 @@ const LEVELS = [
   { title: 'Smudged Letters', lines: ['Snow smudged a letter!', 'Each sack holds a letter. Fix the word.'], hint1: 'Try each letter in your head.' },
   { title: 'Word Kinds', lines: ['Is it a THING, an ACTION', 'or does it DESCRIBE?'], hint1: 'Can you do it, hold it, or does it describe?' },
 ];
-
-/** Node-runnable content check. Returns { ok, errors }. */
-export function selfTest() {
-  const errors = [];
-  const C = CONTENT;
-  for (const [id, f] of Object.entries(C.families)) {
-    if (f.label.length > 8) errors.push(`label too long ${f.label}`);
-    if (new Set(f.words).size !== f.words.length) errors.push(`dup word in ${id}`);
-  }
-  const all = Object.values(C.families).flatMap((f) => f.words);
-  if (new Set(all).size !== all.length) errors.push('a rhyme word is in two families');
-  const real = new Set(['snaw', 'slid', 'slad', 'stir', 'gaft', 'eel', 'cald', 'frist', 'dram', 'mean', 'wash', 'tlee', 'know', 'bnow', 'mitten', 'condy', 'ells', 'elk', 'scold', 'sold', 'drim', 'mien', 'wush', 'mow', 'now', 'pnow', 'sniw', 'snew']);
-  // words that ARE real in the choice slot would make a second answer; keep the known real ones out
-  const reallyReal = new Set(['slid', 'stir', 'eel', 'mean', 'wash', 'know', 'now', 'mow', 'elk', 'sold']);
-  void real;
-  for (const [w, shown, ch, ans] of C.smudge) {
-    if (shown.replace('_', ans) !== w) errors.push(`smudge ${w}: answer does not rebuild the word`);
-    if (ch.length !== 4 || new Set(ch).size !== 4 || !ch.includes(ans)) errors.push(`smudge ${w}: choices`);
-    for (const c of ch) if (c !== ans && reallyReal.has(shown.replace('_', c))) errors.push(`smudge ${w}: ${shown.replace('_', c)} is also a word`);
-  }
-  for (const [id, K] of Object.entries(C.kinds)) {
-    if (K.label.length > 8) errors.push(`label too long ${K.label}`);
-    for (const s of K.items) if (!boldWord(s)) errors.push(`kinds ${id}: no bold word in "${s}"`);
-  }
-  const words = Object.values(C.kinds).flatMap((K) => K.items.map((s) => boldWord(s).toLowerCase()));
-  if (new Set(words).size !== words.length) errors.push('a word-kinds word is in two kinds');
-  for (let n = 1; n <= 4; n++) {
-    for (let r = 0; r < 20; r++) {
-      const L = buildLevel(n, F.mulberry(r + n * 100));
-      if (!L.items.length) errors.push(`level ${n} empty`);
-      for (const it of L.items) {
-        const sacks = it.sacks || L.sacks;
-        if (!sacks[it.answer]) errors.push(`level ${n}: answer key ${it.answer} has no sack (${it.word})`);
-        if (n === 1 || n === 2) {
-          const fams = Object.values(sacks).filter((s) => s.fam === it.fam);
-          if (fams.length !== 1) errors.push(`level ${n}: ${it.word} fits ${fams.length} sacks`);
-        }
-        if (n === 3 && sacks[it.answer].letter !== it.letter) errors.push('level 3 answer letter');
-        for (const s of Object.values(sacks)) if (s.label.length > 8) errors.push(`label ${s.label}`);
-      }
-      if (n === 2 && L.items.length !== 12) errors.push('level 2 needs 12');
-      if (n === 4 && L.items.length !== 12) errors.push('level 4 needs 12');
-      if (n === 3 && new Set(L.items.map((x) => x.word)).size !== L.items.length) errors.push('level 3 repeats a word');
-    }
-  }
-  return { ok: !errors.length, errors };
-}
 
 /* ───────────────────────────── little canvas pictures (8 stamps) ───────────────────────────── */
 
@@ -282,7 +112,7 @@ function drawPip(g, W, H, mood) {
 /* ───────────────────────────── styles (DOM words) ───────────────────────────── */
 
 const CSS = `
-.npp-env{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:280px;max-width:640px;min-height:128px;
+.npp-env{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:340px;max-width:640px;min-height:128px;
   padding:24px 32px 18px;background:#fff4dc;color:${INK};border:5px solid ${INK};border-radius:16px;box-shadow:7px 7px 0 ${INK};
   font-family:'Lexend','Segoe UI',sans-serif;transform-origin:50% 50%;white-space:normal;text-align:center}
 .npp-env::before{content:'';position:absolute;left:10px;right:10px;top:0;height:46%;pointer-events:none;
@@ -292,16 +122,18 @@ const CSS = `
   background:repeating-linear-gradient(135deg,#e8112d 0 12px,#fff4dc 12px 22px,#2fa8e8 22px 34px,#fff4dc 34px 44px);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:6px;opacity:.85}
 .npp-env__to{position:absolute;left:22px;top:14px;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;letter-spacing:.06em;color:#7a2ee8}
-.npp-env__stamp{position:absolute;right:16px;top:-26px;width:74px;height:80px;background:#fff;border:4px dashed ${INK};border-radius:6px;transform:rotate(6deg);
+.npp-env__stamp{position:absolute;right:-22px;top:-40px;width:74px;height:80px;background:#fff;border:4px dashed ${INK};border-radius:6px;transform:rotate(6deg);
   display:grid;place-items:center;box-shadow:3px 3px 0 ${INK}}
 .npp-env__stamp canvas{width:60px;height:60px}
 .npp-env__word{position:relative;z-index:1;font-weight:700;font-size:68px;line-height:1.0;letter-spacing:.02em}
-.npp-env__word.is-sentence{font-size:38px;font-weight:600;line-height:1.25}
+.npp-env__word.is-sentence{font-size:38px;font-weight:600;line-height:1.25;margin-top:12px}
+.npp-env__word.is-silly{font-size:30px;max-width:500px}
 .npp-env__word b{background:#ffcf33;padding:0 10px;border-radius:10px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);font-weight:800}
 .npp-env__word .npp-slot{display:inline-block;min-width:1.6em;padding:0 8px;margin:2px 0;border-radius:10px;border:3px dashed #a89fc0;color:#8c84a6;font-size:.62em;
   font-family:'Fjalla One','Arial Narrow',sans-serif;letter-spacing:.05em;vertical-align:middle}
 .npp-env__word .npp-slot.is-full{border:3px solid ${INK};color:${INK};font-family:'Lexend','Segoe UI',sans-serif;font-size:1em;font-weight:800;letter-spacing:0;
-  background:var(--sc,#ffcf33);animation:npp-pop .35s ease-out}
+  background:var(--sc,#ffcf33)}
+.npp-env__word .npp-slot.is-new{animation:npp-pop .35s ease-out}
 .npp-smudge{display:inline-block;width:.62em;height:.9em;margin:0 3px;vertical-align:-.08em;border-radius:45% 55% 50% 40%;
   background:radial-gradient(circle at 40% 40%,#9aa3c8,#6f78a3 60%,rgba(111,120,163,.2) 75%,transparent 78%)}
 .npp-stamp{display:inline-block;margin:0 2px;padding:0 6px;border-radius:8px;color:#fff;background:#1f9e5a;border:4px solid ${INK};font-family:'Bungee','Arial Black',sans-serif;
@@ -399,10 +231,8 @@ export function mount(root, ctx) {
     { g: new T.SphereGeometry(1, 16, 10), at: [7, 0.6, -16], s: [8, 3, 3], color: '#e4e9ff' },
   ]);
   for (const [x, z, h] of [[-4.5, -13, 5.5], [-1.4, -17, 6.5], [4.6, -12.5, 4.6], [2.2, -19, 7]]) F.xmasTree(S, { at: [x, 0.6, z], h, ornaments: 0, star: false, pool: false });
-  const cottage = F.houseWithChimney(S, { at: [1.6, 0.6, -13.5], ry: -0.25, smoke: false });
-  void cottage;
-  const outSnow = F.snowfall(S, { count: 70, area: [10, 10, 5], center: [0, 1, -9.2], size: 0.26 });
-  void outSnow;
+  F.houseWithChimney(S, { at: [1.6, 0.6, -13.5], ry: -0.25, smoke: false });
+  F.snowfall(S, { count: 70, area: [10, 10, 5], center: [0, 1, -9.2], size: 0.26 });
   const winGlow = F.glowPoints(S, 2, { size: 5 });
   winGlow.set(0, -6, 6.2, -5.6, '#ffb36b', 0.35); winGlow.set(1, 6.5, 6.2, -5.6, '#ffb36b', 0.35); winGlow.count(2); winGlow.commit();
 
@@ -411,7 +241,7 @@ export function mount(root, ctx) {
   const bulbs = F.stringLights(S, { points: [[-14, 9.6, WALL_Z + 0.5], [-7, 10.4, WALL_Z + 0.5], [0, 9.4, WALL_Z + 0.5], [7, 10.4, WALL_Z + 0.5], [14, 9.6, WALL_Z + 0.5]], count: NB, sag: 1.4, lit: false });
 
   // the tree in the corner + its gift pile
-  const tree = F.xmasTree(S, { at: [11.6, 0, -4.4], h: 6.6, ornaments: 12, lit: true });
+  F.xmasTree(S, { at: [11.6, 0, -4.4], h: 6.6, ornaments: 12, lit: true });
   F.giftPile(S, { at: [9.4, 0, -3.2], items: [[0, 0, 1, F.HOLIDAY.candy, 0.3], [1.1, 0.5, 0.75, F.HOLIDAY.gold, -0.2], [0.5, -0.8, 0.6, '#9a47ff', 0.6]] });
 
   // pigeon-hole shelves on the wall (left of the tree)
@@ -455,6 +285,7 @@ export function mount(root, ctx) {
     }
     beltEnv.count(n); beltSeal.count(n); beltEnv.commit(); beltSeal.commit();
   }
+  belt.queue = 5; paintBelt();
 
   // the sorting gate: two candy posts with golden bells on top, a little brass stand between them
   F.toy(S, [
@@ -499,7 +330,7 @@ export function mount(root, ctx) {
   }
   const sackShadows = S.blobs(5);
   SACK_KEYS.forEach((k, i) => sackShadows.set(i, SACK_AT[k][0], SACK_AT[k][2], 1.4));
-  sackShadows.set(4, -4.4, 2.8, 0.9); sackShadows.count(5); sackShadows.commit();
+  sackShadows.set(4, -3.9, 4.4, 0.9); sackShadows.count(5); sackShadows.commit();
   const sackGlow = F.glowPoints(S, 4, { size: 5.2 });
   SACK_KEYS.forEach((k, i) => sackGlow.set(i, SACK_AT[k][0], SACK_AT[k][1] + 1.6, SACK_AT[k][2] + 0.4, '#ffcf33', 0));
   sackGlow.count(4); sackGlow.commit();
@@ -507,17 +338,18 @@ export function mount(root, ctx) {
 
   // sack label pins: [key] LABEL + the sack's example word
   const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x + 2.0, s.base.y + 1.6, s.base.z + 0.6),
-    right: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), down: (s) => V3(s.base.x + 1.9, s.base.y + 1.4, s.base.z) };
-  const PIN_ANCHOR = { left: 'bottom', up: 'left', right: 'bottom', down: 'left' };
+    right: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), down: (s) => V3(s.base.x + 1.9, s.base.y + 2.7, s.base.z) };
+  const PIN_ANCHOR = { left: 'bottom-right', up: 'left', right: 'bottom-left', down: 'left' };
+  const PIN_OFF = remix ? { left: [20, 0], up: [0, 0], right: [-20, 0], down: [0, 0] } : { left: [60, 0], up: [0, 0], right: [-60, 0], down: [0, 0] };
   for (const k of SACK_KEYS) {
     const s = sacks[k];
-    s.pin = S.pin('', () => PIN_AT[k](s), { html: true, cls: 'npp-sack', anchor: PIN_ANCHOR[k] });
+    s.pin = S.pin('', () => PIN_AT[k](s), { html: true, cls: 'npp-sack', anchor: PIN_ANCHOR[k], offset: PIN_OFF[k] });
     s.pin.inner.style.setProperty('--sc', RAIL_COL[k]);
-    s.zzz = S.pin('Zzz', () => V3(s.base.x - 1.2, s.base.y + 3.4 * s.sc, s.base.z), { cls: 'npp-zzz', anchor: 'bottom' });
-    s.zzz.show(false);
+    s.zzz = S.pin('Zzz', () => V3(s.base.x + 1.3, s.base.y + 3.2 * s.sc, s.base.z), { cls: 'npp-zzz', anchor: 'bottom' });
+    s.zzz.show(false); s.pin.show(false);
   }
   function setSack(k, d) {
-    const s = sacks[k]; s.data = d;
+    const s = sacks[k]; s.data = d; s.pin.show(true);
     const esc = (x) => String(x).replace(/[&<>]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
     s.asleep = !d;
     s.pin.inner.classList.toggle('is-sleep', !d);
@@ -538,8 +370,8 @@ export function mount(root, ctx) {
   };
 
   /* ── Pip ── */
-  const pip = S.sprite({ draw: drawPip, w: 256, h2: 256, height: 3.3, mood: 'happy', at: [-4.4, 0, 2.8] });
-  pip.obj.position.set(-4.4, 0, 2.8);
+  const pip = S.sprite({ draw: drawPip, w: 256, h2: 256, height: 3.3, mood: 'happy', at: [-3.9, 0, 4.4] });
+  pip.obj.position.set(-3.9, 0, 4.4);
 
   /* ── the big envelope (DOM) ── */
   const doc = S.view.ownerDocument;
@@ -789,10 +621,10 @@ export function mount(root, ctx) {
   }
 
   // round payoff: the full sacks hop out the window onto Santa's sleigh, which zooms off with sleigh bells
-  const sl = F.sleigh(S, { at: [-14, 5.2, -11], ry: 0, scale: 0.75 });
+  const sl = F.sleigh(S, { at: [-14, 2.8, -9.4], ry: 0, scale: 1.05 });
   sl.obj.visible = false;
   async function sleighRun(my) {
-    sl.obj.visible = true; sl.obj.position.set(-9, 3.4, -10); sl.obj.rotation.set(0, 0, 0);
+    sl.obj.visible = true; sl.obj.position.set(-9, 2.8, -9.4); sl.obj.rotation.set(0, 0, 0);
     const p = sl.obj.position;
     await kit.tween(p, { x: -1.5 }, 700, 'out');
     if (!alive || my !== run) return;
@@ -808,11 +640,9 @@ export function mount(root, ctx) {
       s.grp.visible = false;
     })));
     if (!alive || my !== run) return;
-    let t0 = S.time;
     const offC = S.onFrame((dt, t) => bulbs.chase(t));
     sfx.noise(0.3, { filter: 5000, gain: 0.05 });
     await kit.tween(p, { x: 16, y: 11 }, 1200, 'in');
-    void t0;
     offC();
     sl.obj.visible = false;
     if (!alive || my !== run) return;
@@ -830,17 +660,17 @@ export function mount(root, ctx) {
   }
 
   /* ── remix: the Silly Sentence Machine ── */
-  const SILLY_SACKS = { left: { label: 'THING', id: 'thing', ex: 'reindeer' }, up: { label: 'ACTION', id: 'action', ex: 'giggle' }, right: { label: 'DESCRIBE', id: 'describe', ex: 'fuzzy' }, down: { label: 'PLACE', id: 'place', ex: 'on the roof' } };
+  const SILLY_SACKS = { left: { label: 'THING', id: 'thing' }, up: { label: 'ACTION', id: 'action' }, right: { label: 'DESCRIBE', id: 'describe' }, down: { label: 'PLACE', id: 'place' } };
   function frameSlots() { return bend && bend.get('frame') === 'SHORT' ? ['thing', 'action'] : ['describe', 'thing', 'action', 'place']; }
   function sentenceFull() { return frameSlots().every((s) => G.sentence[s]); }
   function sentenceText() {
     const w = G.sentence;
     return bend && bend.get('frame') === 'SHORT' ? `The ${w.thing} can ${w.action}.` : `The ${w.describe} ${w.thing} likes to ${w.action} ${w.place}.`;
   }
-  function renderSentence() {
+  function renderSentence(fresh) {
     const slot = (id) => { const k = Object.keys(SILLY_SACKS).find((x) => SILLY_SACKS[x].id === id); const w = G.sentence[id];
-      return `<span class="npp-slot${w ? ' is-full' : ''}" style="--sc:${RAIL_COL[k]}">${w ? escH(w) : SILLY_SACKS[k].label}</span>`; };
-    envWord.classList.add('is-sentence');
+      return `<span class="npp-slot${w ? ' is-full' : ''}${id === fresh ? ' is-new' : ''}" style="--sc:${RAIL_COL[k]}">${w ? escH(w) : SILLY_SACKS[k].label}</span>`; };
+    envWord.classList.add('is-sentence', 'is-silly');
     envWord.innerHTML = bend && bend.get('frame') === 'SHORT'
       ? `The ${slot('thing')} can ${slot('action')}.`
       : `The ${slot('describe')} ${slot('thing')} likes to ${slot('action')} ${slot('place')}.`;
@@ -870,12 +700,12 @@ export function mount(root, ctx) {
     S.shout('SILLY MAIL!', V3(0, 8, -2), { color: '#ffffff', size: 50 });
     await kit.after(1400);
     if (!alive || G.completed) return;
-    const prev = G.phase; G.phase = 'card';
+    G.phase = 'card';
     await S.card({ kicker: 'SILLY SENTENCE MACHINE', title: 'Five Silly Letters!', stars: [3, 3], lines: ['You built 5 sentences from 4 sacks.', { text: 'Keep going, or CLICK to bend the voice and places!', small: true }],
       keys: [{ key: 'space', label: 'MORE', primary: true }] });
     if (!alive) return;
     finish();
-    G.phase = prev === 'card' ? 'play' : 'play';
+    G.phase = 'play';
   }
   async function pull(k) {
     const s = sacks[k];
@@ -888,7 +718,7 @@ export function mount(root, ctx) {
     s.gulp = 0.7; pip.setMood('proud'); pip.squash(0.2);
     sfx.note(60 + SACK_KEYS.indexOf(k) * 4, 0.12, 'triangle', 0.12);
     S.burst(s.top(), { count: 12, colors: [RAIL_COL[k], '#ffffff'], up: 3.5, speed: 2.5, size: 0.6 });
-    renderSentence();
+    renderSentence(id);
     if (sentenceFull()) { if (bend.get('auto')) { await kit.after(250); if (alive) readSentence(); } }
     else say(w);
   }
@@ -953,7 +783,7 @@ export function mount(root, ctx) {
       applyFrame();
       setReadPin(bend.get('readKey'));
       envFx.s = 1; env.show(true); envEl.classList.add('is-new');
-      setPic('gift');
+      setPic(null);
       G.phase = 'play';
       bend.locked = false;
       kit.hud.message('Touch the 4 sacks! CLICK opens BEND');

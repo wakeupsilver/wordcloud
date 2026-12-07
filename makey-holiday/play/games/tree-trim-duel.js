@@ -23,7 +23,7 @@ export const ORN = Object.freeze({
   R: { word: 'RED', name: 'red ball', color: '#e8112d' },
   S: { word: 'STAR', name: '★ star', color: '#ffcf33' },
   B: { word: 'BELL', name: 'blue bell', color: '#2f7cf0' },
-  C: { word: 'CANE', name: 'candy cane', color: '#22b35a' },
+  C: { word: 'CANE', name: 'candy cane', color: '#119a46' },
 });
 export const LETTERS = ['R', 'S', 'B', 'C'];
 /** Which key puts which ornament on, per player. P2's keys mirror P1's on the back of the board. */
@@ -87,8 +87,8 @@ export function selfTest() {
 const INK = '#1f1a2e';
 const PCOL = ['#2ee6e6', '#ff5fa2'];          // P1 cyan, P2 / Pip pink (GAME-DESIGN §1.4)
 const TREE_X = 6.6, TREE_Z = -1.6, TREE_H = 7.4;
-const BOARD_Z = 4.7, BOARD_Y = 1.45;
-const PAD = { up: [0, 0.95], down: [0, -0.95], left: [-1.65, 0], right: [1.65, 0] };
+const BOARD_Z = 4.9, BOARD_Y = 1.2;
+const PAD = { up: [0, 0.82], down: [0, -0.82], left: [-1.45, 0], right: [1.45, 0] };
 const PAD_OF = { S: 'up', C: 'down', R: 'left', B: 'right' };
 const NOTE = [0, 2, 4, 5, 7, 9, 11, 12];
 const CSS = `
@@ -111,7 +111,7 @@ const CSS = `
   font-size:17px;color:${INK};box-shadow:2px 2px 0 ${INK}}
 .ttd-2p .s25-rail{width:178px;display:grid;grid-template-columns:84px 84px;column-gap:10px;row-gap:7px;align-content:center;
   background:linear-gradient(90deg,rgba(46,230,230,.22) 0 84px,transparent 84px 94px,rgba(255,95,162,.25) 94px);border-radius:18px;padding:6px 0}
-.ttd-2p .s25-rail .s25-tool{min-height:60px;max-height:84px}
+.ttd-2p .s25-rail .s25-tool{min-height:60px;max-height:84px;width:auto}
 .ttd-2p .ttd-rhead{display:block}
 .s25-rail .s25-tool.ttd-p2key{display:none}
 .ttd-2p .s25-rail .s25-tool.ttd-p2key{display:flex}
@@ -224,7 +224,7 @@ export function mount(root, ctx) {
   const relabel = (idx, txt) => { const l = S.shell.querySelectorAll('.s25-count__l')[idx]; if (l) l.textContent = txt; };
 
   /* ── the set ── */
-  F.winterBackdrop(S, { frame: 'xmas3' });
+  F.winterBackdrop(S, { frame: 'xmas3', pines: [[-19, -10, 1.1], [-23.5, -15, 1.3], [-27, -6, 1], [-30, -19, 1.4], [19, -11, 1.15], [24, -16, 1.35], [28, -7, 1], [31, -20, 1.3], [-36, -10, 1.2], [36, -12, 1.2], [-15.5, -20, 0.9], [16, -21, 0.95]] });
   const snow = F.snowfall(S, { count: 110 });
   F.giftPile(S, { at: [-12.2, 0, -4.6], n: 3, seed: 5 });
   F.giftPile(S, { at: [12.8, 0, -5.2], n: 3, seed: 9 });
@@ -275,12 +275,12 @@ export function mount(root, ctx) {
     grp.rotation.x = -0.3;
     const pads = Object.values(PAD);
     F.toy(S, [
-      { g: S.geo.box(5.6, 3.3, 0.36, 0.3).clone(), at: [0, BOARD_Y, -0.06], color: INK },
-      { g: S.geo.box(5.3, 3.0, 0.4, 0.3).clone(), at: [0, BOARD_Y, 0], color: PCOL[pi] },
-      ...pads.map(([px, py]) => ({ g: new T.CylinderGeometry(0.62, 0.62, 0.14, 22), at: [px, BOARD_Y + py, 0.2], rot: [Math.PI / 2, 0, 0], color: INK })),
-      ...pads.map(([px, py]) => ({ g: new T.CylinderGeometry(0.54, 0.54, 0.14, 22), at: [px, BOARD_Y + py, 0.25], rot: [Math.PI / 2, 0, 0], color: '#e8eef8' })),
-      { g: new T.CylinderGeometry(0.16, 0.2, 0.5, 8), at: [-1.9, 0.25, -0.3], color: INK },
-      { g: new T.CylinderGeometry(0.16, 0.2, 0.5, 8), at: [1.9, 0.25, -0.3], color: INK },
+      { g: S.geo.box(4.85, 2.95, 0.36, 0.3).clone(), at: [0, BOARD_Y, -0.06], color: INK },
+      { g: S.geo.box(4.6, 2.7, 0.4, 0.3).clone(), at: [0, BOARD_Y, 0], color: PCOL[pi] },
+      ...pads.map(([px, py]) => ({ g: new T.CylinderGeometry(0.56, 0.56, 0.14, 22), at: [px, BOARD_Y + py, 0.2], rot: [Math.PI / 2, 0, 0], color: INK })),
+      ...pads.map(([px, py]) => ({ g: new T.CylinderGeometry(0.49, 0.49, 0.14, 22), at: [px, BOARD_Y + py, 0.25], rot: [Math.PI / 2, 0, 0], color: '#e8eef8' })),
+      { g: new T.CylinderGeometry(0.16, 0.2, 0.5, 8), at: [-1.6, 0.0, -0.3], color: INK },
+      { g: new T.CylinderGeometry(0.16, 0.2, 0.5, 8), at: [1.6, 0.0, -0.3], color: INK },
     ], { parent: grp });
     return grp;
   });
@@ -297,7 +297,7 @@ export function mount(root, ctx) {
   shadows.set(2, 0, 3.4, 1.3); shadows.count(3); shadows.commit();
 
   // garland rope between and above the trees
-  const GX = 4.6, GY = 10.05, GZ = -2.6, GSAG = 0.85;
+  const GX = 4.5, GY = 9.75, GZ = -2.6, GSAG = 0.75;
   const ropeY = (x) => GY - GSAG * (1 - (x / GX) * (x / GX));
   {
     const pts = []; for (let x = -5.4; x <= 5.41; x += 0.45) pts.push(V3(x, ropeY(x), GZ));
@@ -313,7 +313,7 @@ export function mount(root, ctx) {
     ]);
     void rope;
   }
-  const slotPos = (i, n, out = V3(0, 0, 0)) => { const x = n === 1 ? 0 : -GX + (2 * GX * i) / (n - 1); return out.set(x, ropeY(x) - 0.55, GZ); };
+  const slotPos = (i, n, out = V3(0, 0, 0)) => { const x = n === 1 ? 0 : -GX + (2 * GX * i) / (n - 1); return out.set(x, ropeY(x) - 0.62, GZ); };
 
   /* ── ornament meshes: 4 instanced shapes shared by everything (+ snowballs) ── */
   const vc = new T.MeshToonMaterial({ vertexColors: true, gradientMap: S.mat('#ffffff').gradientMap, side: T.DoubleSide });
@@ -322,11 +322,11 @@ export function mount(root, ctx) {
     const pts = []; for (let i = 0; i <= 5; i++) pts.push(V3(0, -0.5 + (i / 5) * 0.66, 0));
     for (let i = 1; i <= 9; i++) { const a = Math.PI - (i / 9) * (Math.PI + 0.5); pts.push(V3(0.19 + Math.cos(a) * 0.19, 0.16 + Math.sin(a) * 0.19, 0)); }
     const curve = new T.CatmullRomCurve3(pts);
-    const ts_ = 40, rs = 8, g = new T.TubeGeometry(curve, ts_, 0.085, rs, false);
+    const ts_ = 40, rs = 8, g = new T.TubeGeometry(curve, ts_, 0.12, rs, false);
     const col = new Float32Array(g.attributes.position.count * 3), c1 = new T.Color(ORN.C.color), c2 = new T.Color('#ffffff');
-    for (let i = 0; i <= ts_; i++) for (let j = 0; j <= rs; j++) { const v = i * (rs + 1) + j, c = Math.floor(i / 3.2 + j / rs) % 2 ? c2 : c1; col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; }
+    for (let i = 0; i <= ts_; i++) for (let j = 0; j <= rs; j++) { const v = i * (rs + 1) + j, c = Math.floor(i / 3.6 + j / rs) % 2 ? c2 : c1; col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; }
     g.setAttribute('color', new T.BufferAttribute(col, 3));
-    return F.mergeParts(S, [{ g }, { g: new T.SphereGeometry(0.085, 8, 6), at: [0, -0.5, 0], color: ORN.C.color }, { g: new T.SphereGeometry(0.085, 8, 6), at: [pts[pts.length - 1].x, pts[pts.length - 1].y, 0], color: '#ffffff' }]);
+    return F.mergeParts(S, [{ g }, { g: new T.SphereGeometry(0.12, 8, 6), at: [0, -0.5, 0], color: ORN.C.color }, { g: new T.SphereGeometry(0.12, 8, 6), at: [pts[pts.length - 1].x, pts[pts.length - 1].y, 0], color: '#ffffff' }]);
   })();
   const GEO = {
     R: F.mergeParts(S, [
@@ -381,9 +381,9 @@ export function mount(root, ctx) {
     const off = side === 'left' ? [-36, 20] : side === 'right' ? [36, 20] : side === 'up' ? [40, -2] : [40, 2];
     return S.pin(`<span class="s25-key">${S.keycap(keyOf(pi, L))}</span>`, () => padWorld(pi, L), { html: true, cls: `ttd-capw ttd-capw--p${pi}`, anchor: 'center', offset: off });
   }));
-  const tagPins = [0, 1].map((pi) => S.pin('', () => boards[pi].localToWorld(V3(0, -0.25, 0.3)), { html: true, cls: `ttd-tag ttd-tag--p${pi}`, anchor: 'top' }));
-  const hiPin = F.keyPin(S, 'space', remix ? 'LIGHTS' : 'HI-FIVE', V3(0, -0.15, 3.9), { anchor: 'top' });
-  const gTitle = S.pin('', V3(0, 8.55, GZ), { cls: 's25-pill s25-pill--ink', anchor: 'center' });
+  const tagPins = [0, 1].map((pi) => S.pin('', () => V3(pi ? 10.9 : -10.9, pi ? 4.9 : 4.4, TREE_Z), { html: true, cls: `ttd-tag ttd-tag--p${pi}`, anchor: 'bottom' }));
+  const hiPin = F.keyPin(S, 'space', remix ? 'LIGHTS' : 'HI-FIVE', V3(0, 3.75, 3.4), { anchor: 'bottom' });
+  const gTitle = S.pin('', V3(0, 7.75, GZ), { cls: 's25-pill s25-pill--ink', anchor: 'center' });
   gTitle.show(false);
   const qPins = Array.from({ length: 16 }, (_, i) => S.pin('?', () => slotPos(i, R.n || 8), { cls: 's25-pill s25-pill--ink ttd-q', anchor: 'center' }));
   qPins.forEach((p) => p.show(false));
@@ -396,7 +396,7 @@ export function mount(root, ctx) {
     for (const pl of P) {
       const who = pl.i === 0 ? (twoP ? 'P1' : 'YOU') : twoP ? 'P2' : 'PIP';
       const wins = remix ? '' : `<span class="ttd-wins">${'★'.repeat(pl.lvWins)}</span>`;
-      const ld = lead === pl.i ? '<span class="ttd-lead">LEAD!</span>' : '';
+      const ld = lead === pl.i && !pl.done ? '<span class="ttd-lead">LEAD!</span>' : '';
       const show = pl.kind === 'off' ? `<span class="ttd-who">${who}</span> Zzz…` : `<span class="ttd-who">${who}</span> ${pl.done ? 'DONE!' : pl.filled + '/' + R.n} ${wins}${ld}`;
       tagPins[pl.i].set(show, true);
       tagPins[pl.i].inner.classList.toggle('is-done', pl.done);
@@ -594,7 +594,7 @@ export function mount(root, ctx) {
       : R.kind === 'memory' ? ['Press F to peek at the garland for 2 seconds.']
       : R.free ? [] : ['Say the garland out loud: ' + [...R.pattern.slice(0, 4)].map((c) => ORN[c].word.toLowerCase()).join(', ') + '…', 'Find the part that repeats.', 'Look at your tree: a ghost shows the next one.']);
     gTitle.set(R.free ? 'DECORATE ANYTHING!' : { guide: 'COPY ONE AT A TIME', copy: 'COPY THE GARLAND!', next: 'WHAT COMES NEXT?', memory: 'REMEMBER IT!' }[R.kind]);
-    gTitle.show(true);
+    G.titleOn = true;
     setTags();
     G.phase = 'reveal';
     G.chase = false;
@@ -649,7 +649,7 @@ export function mount(root, ctx) {
   function doHighFive() {
     S.rail.glow('space', false);
     sfx.drum('clap'); sfx.say('Up high!');
-    S.shout('UP HIGH!', V3(0, 4.4, 3.4), { color: F.HOLIDAY.gold, size: 52 });
+    S.shout('UP HIGH!', V3(0, 5.6, 3.4), { color: F.HOLIDAY.gold, size: 52 });
     S.burst(V3(0, 2.4, 3.4), { count: 30, colors: [...F.GOLD_BURST, PCOL[0], PCOL[1]], up: 6, speed: 5 });
     S.bump(3);
     popStar();
@@ -757,8 +757,7 @@ export function mount(root, ctx) {
     pip.obj.visible = true;
     pip.setMood(rv === 'OFF' ? 'sleepy' : 'happy');
     relabel(2, twoP ? 'P2' : 'PIP'); relabel(1, twoP ? 'P1' : 'YOU');
-    pip.obj.position.x = twoP ? 0 : 11.1; pip.obj.position.z = twoP ? -3.4 : 0.9;
-    setPipH(twoP ? 2.6 : 3.3);
+    setPipH(twoP ? 2.9 : 3.3);
   }
   async function toyLoop() {
     while (alive) {
@@ -834,16 +833,16 @@ export function mount(root, ctx) {
       for (let i = 0; i < pl.hooks.length; i++) {
         const h = pl.hooks[i]; if (!h) continue;
         hookWorld(pl.i, i, _a);
-        let s = 0.68, sy = 0.68, x = _a.x, y = _a.y, z = _a.z;
+        let s = 0.8, sy = 0.8, x = _a.x, y = _a.y, z = _a.z;
         if (t < h.land) {
           const k = Math.max(0, Math.min(1, (t - h.t0) / (h.land - h.t0)));
           x = h.from.x + (_a.x - h.from.x) * k; z = h.from.z + (_a.z - h.from.z) * k;
           y = h.from.y + (_a.y - h.from.y) * k + (rm ? 0 : Math.sin(Math.PI * k) * 1.8);
-          s = 0.75 - 0.07 * k; sy = s;
+          s = 0.86 - 0.06 * k; sy = s;
         } else {
           const e = t - h.land, amp = bouncy ? 0.5 : 0.32, dec = bouncy ? 2.2 : 6;
           const q = rm ? 0 : Math.exp(-e * dec) * Math.sin(e * 22) * amp + (bouncy && !rm ? Math.sin(t * 3 + i) * 0.05 : 0);
-          s = 0.68 * (1 + q * 0.6); sy = 0.68 * (1 - q);
+          s = 0.8 * (1 + q * 0.6); sy = 0.8 * (1 - q);
           addGlow(_a, ORN[h.L].color, 0.5);
         }
         put(h.L, x, y, z, s, sy, 0, rm ? 0 : Math.sin(t * 1.3 + i * 1.7) * 0.08 + tr.obj.rotation.z);
@@ -854,7 +853,7 @@ export function mount(root, ctx) {
         addGlow(_a, pl.i ? '#ffd0e6' : '#d0ffff', rm ? 0.7 : 0.45 + 0.35 * Math.sin(t * Math.PI * 2 * 0.9));
         if (pl.ghost && t < pl.ghost.until) {
           const k = rm ? 1 : 0.85 + 0.15 * Math.sin(t * Math.PI * 2 * 1.2);
-          put(pl.ghost.L, _a.x, _a.y, _a.z + 0.05, 0.62 * k, 0.62 * k, 0, 0, '#c8d4ff');
+          put(pl.ghost.L, _a.x, _a.y, _a.z + 0.15, 0.95 * k, 0.95 * k, 0, 0, '#dfe6ff');
           addGlow(_a, '#ffffff', 0.9);
         } else pl.ghost = null;
       }
@@ -863,7 +862,7 @@ export function mount(root, ctx) {
     for (let pi = 0; pi < 2; pi++) for (const L of LETTERS) {
       padWorld(pi, L, _a);
       const lit = keys.isDown(keyOf(pi, L)) && (pi === 0 || P[1].kind === 'human');
-      const s = lit ? 0.92 : 0.8;
+      const s = lit ? 0.86 : 0.74;
       put(L, _a.x, _a.y + (lit && !rm ? 0.12 : 0), _a.z, s, s, rm ? 0 : Math.sin(t * 0.8 + pi + LETTERS.indexOf(L)) * 0.25, 0, pi === 1 && P[1].kind === 'off' ? '#9aa3b8' : WHITE);
     }
     // flying wrong ornaments (up to the hook, then back down to the board) and shaken / cleared ones
@@ -896,7 +895,7 @@ export function mount(root, ctx) {
       if (i >= n || R.free || !L || G.phase === 'card' || G.phase === 'intro' || G.phase === 'pads' || G.phase === 'pads2') { q.show(false); continue; }
       slotPos(i, n, _a);
       const sway = rm ? 0 : Math.sin(t * 1.1 + i * 0.7) * 0.06;
-      const sz = Math.min(0.72, (2 * GX / Math.max(1, n - 1)) * 0.72);
+      const sz = Math.min(0.98, (2 * GX / Math.max(1, n - 1)) * 0.78);
       let shown, ask = false;
       if (R.kind === 'guide') shown = i < Math.max(P[0].filled, twoP ? P[1].filled : 0) + 1 && i <= 7;
       else if (R.kind === 'next') { shown = i < R.revealed && i < R.prefill; ask = i >= R.prefill && i < R.revealed; }
@@ -921,14 +920,18 @@ export function mount(root, ctx) {
       if (R.hintWalk > 0 && Math.floor((t - R.hintWalk) / 0.6) === i && !covered) addGlow(_a, '#ffe680', 1);
       if (R.hintUnit && i < periodOf(R.pattern) && !covered) addGlow(_a, '#ffe680', rm ? 0.9 : 0.6 + 0.3 * Math.sin(t * Math.PI * 2 * 0.5));
     }
+    let hintOn = false;
     if (R.hintWalk > 0) {
       const wi = Math.floor((t - R.hintWalk) / 0.6);
-      if (wi >= n) { R.hintWalk = -1; hintPill.show(false); }
-      else { hintPill.retarget(slotPos(wi, n).add(V3(0, -0.75, 0))); hintPill.set(ORN[R.pattern[wi]].word); hintPill.show(true); }
-    } else if (R.hintUnit && R.active) {
+      if (wi >= n) R.hintWalk = -1;
+      else { hintOn = true; hintPill.retarget(slotPos(wi, n).add(V3(0, -0.75, 0))); hintPill.set(ORN[R.pattern[wi]].word); }
+    } else if (R.hintUnit && R.active && !R.covered) {
       const per = periodOf(R.pattern);
-      hintPill.retarget(slotPos(0, n).lerp(slotPos(per - 1, n), 0.5).add(V3(0, -0.8, 0))); hintPill.set(per < n ? 'THIS PART REPEATS!' : 'NO REPEAT: READ IT ALL'); hintPill.show(true);
-    } else hintPill.show(false);
+      hintOn = true;
+      hintPill.retarget(slotPos(0, n).lerp(slotPos(per - 1, n), 0.5).add(V3(0, -0.8, 0))); hintPill.set(per < n ? 'THIS PART REPEATS!' : 'NO REPEAT: READ IT ALL');
+    }
+    hintPill.show(hintOn);
+    gTitle.show(!!G.titleOn && !hintOn);
     snowInst.count(sn); snowInst.commit();
     for (const L of LETTERS) { INST[L].count(Math.min(MAXI, cnt[L])); INST[L].commit(); }
     glow.count(gN); glow.commit();
@@ -996,7 +999,7 @@ export function mount(root, ctx) {
       S.shell.classList.add('ttd-2p');
       P[1].kind = 'human';
       relabel(1, 'P1'); relabel(2, 'P2');
-      pip.obj.position.set(0, 0, -3.4); setPipH(2.6); pip.setMood('cheer');
+      setPipH(2.9); pip.setMood('cheer');
       G.phase = 'pads2';
       S.shell.classList.add('ttd-p2check');
       await F.padCheck(S, kit, { keys: meta.p2Controls, title: 'PLAYER 2 PADS', line: 'Player 2: touch W, A, S and D!', idleS: 15,

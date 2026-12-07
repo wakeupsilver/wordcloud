@@ -127,7 +127,7 @@ const LANE_BURST = {
 const P2_LANE = { a: 'left', s: 'down', w: 'up', d: 'right' };
 const LANE_P2 = { left: 'a', down: 's', up: 'w', right: 'd' };
 const TUBE_Z = 1.6, TUBE_TOP = 2.3, RING_Y = 9, RING_R = 1.55;
-const TOWER = { x: 0, z: -11, clockY: 12.6 };
+const TOWER = { x: 0, z: -11, clockY: 10.9 };
 const SAY = ['Zero!', 'One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six!', 'Seven!', 'Eight!', 'Nine!', 'Ten!'];
 const INK = '#1f1a2e';
 
@@ -139,7 +139,7 @@ const CSS = `
 .ml-count.is-zero{font-size:120px;color:#ffcf33}
 .s25[data-motion=reduced] .ml-count.is-pop{animation:none}
 @keyframes ml-pop{0%{transform:scale(.4) rotate(-6deg);opacity:.2}100%{transform:none;opacity:1}}
-.ml-banner{font-family:'Bungee','Arial Black',sans-serif;font-size:40px;color:#ffcf33;-webkit-text-stroke:3px ${INK};paint-order:stroke fill;text-shadow:4px 4px 0 ${INK};
+.ml-banner{font-family:'Bungee','Arial Black',sans-serif;font-size:40px;text-align:center;line-height:1.1;color:#ffcf33;-webkit-text-stroke:3px ${INK};paint-order:stroke fill;text-shadow:4px 4px 0 ${INK};
   white-space:nowrap;animation:ml-pop .5s cubic-bezier(.3,1.6,.6,1)}
 .s25[data-motion=reduced] .ml-banner{animation:none}
 .ml-word{font-family:'Bungee','Arial Black',sans-serif;font-size:30px;color:#fff;-webkit-text-stroke:2px ${INK};paint-order:stroke fill;text-shadow:3px 3px 0 ${INK};white-space:nowrap}
@@ -154,6 +154,10 @@ const CSS = `
 .ml-cell{width:38px;height:38px;border-radius:10px;border:3px solid #4a4466;display:grid;place-items:center;font-family:'Bungee','Arial Black',sans-serif;font-size:18px;color:${INK}}
 .ml-cell.is-now{outline:4px solid #fff;outline-offset:1px}
 .ml-cell.is-done{opacity:.35}
+.ml-tell{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);opacity:0;z-index:3;padding:6px 18px 8px;border-radius:999px;background:#fff;color:${INK};
+  border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;font-weight:700;font-size:22px;white-space:nowrap;transition:opacity .25s,transform .25s;pointer-events:none}
+.ml-tell.is-on{opacity:1;transform:translate(-50%,0)}
+.s25[data-motion=reduced] .ml-tell{transition:none}
 .ml-two .s25-rail{width:176px;display:grid;grid-template-columns:84px 84px;grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-flow:column;gap:8px;align-content:center}
 .ml-two .s25-rail .s25-tool{min-height:0;max-height:none}
 `;
@@ -224,15 +228,15 @@ export function mount(root, ctx) {
   // clock tower (1 merged mesh) + clock face + hands
   const tw = F.toy(S, [
     { g: new T.BoxGeometry(5.2, 1.2, 5.2), at: [0, 0.6, 0], color: '#3a3577' },
-    { g: new T.BoxGeometry(3.6, 10.6, 3.6), at: [0, 6.2, 0], color: '#4a4592' },
+    { g: new T.BoxGeometry(3.6, TOWER.clockY - 1.2, 3.6), at: [0, (TOWER.clockY - 1.2) / 2 + 0.6, 0], color: '#4a4592' },
     { g: new T.BoxGeometry(3.9, 0.4, 3.9), at: [0, 4.2, 0], color: '#ffcf33' },
     { g: new T.BoxGeometry(4.6, 4.4, 4.6), at: [0, TOWER.clockY, 0], color: '#5a54a8' },
     { g: new T.BoxGeometry(4.9, 0.45, 4.9), at: [0, TOWER.clockY - 2.3, 0], color: '#ffcf33' },
     { g: new T.BoxGeometry(4.9, 0.45, 4.9), at: [0, TOWER.clockY + 2.3, 0], color: '#ffcf33' },
-    { g: new T.ConeGeometry(3.6, 4.2, 4), at: [0, TOWER.clockY + 4.6, 0], rot: [0, Math.PI / 4, 0], color: '#2b2766' },
-    { g: new T.CylinderGeometry(0.08, 0.14, 1.8, 6), at: [0, TOWER.clockY + 7.5, 0], color: '#ffcf33' },
-    { g: new T.SphereGeometry(0.3, 10, 8), at: [0, TOWER.clockY + 8.5, 0], color: '#ffcf33' },
-    ...[0, 1, 2].map((i) => ({ g: new T.BoxGeometry(0.7, 1.6, 0.1), at: [-1 + i, 7 + (i % 2) * 0.3, 1.82], color: '#ffd66b' })),
+    { g: new T.ConeGeometry(3.5, 2.8, 4), at: [0, TOWER.clockY + 3.9, 0], rot: [0, Math.PI / 4, 0], color: '#2b2766' },
+    { g: new T.CylinderGeometry(0.08, 0.14, 1.2, 6), at: [0, TOWER.clockY + 5.8, 0], color: '#ffcf33' },
+    { g: new T.SphereGeometry(0.3, 10, 8), at: [0, TOWER.clockY + 6.5, 0], color: '#ffcf33' },
+    ...[0, 1, 2].map((i) => ({ g: new T.BoxGeometry(0.7, 1.4, 0.1), at: [-1 + i, 5.6 + (i % 2) * 0.3, 1.82], color: '#ffd66b' })),
   ], { at: [TOWER.x, 0, TOWER.z] });
   const face = S.cyl(1.9, 1.9, 0.2, { seg: 32, at: [TOWER.x, TOWER.clockY, TOWER.z + 2.35], mat: S.mat('#fff4dc', { basic: true }) });
   face.rotation.x = Math.PI / 2;
@@ -248,7 +252,7 @@ export function mount(root, ctx) {
   const setClock = (minutes) => { clock.m = minutes; const mm = minutes % 60, hh = 11 + minutes / 60; handM.rotation.z = -(mm / 60) * Math.PI * 2; handH.rotation.z = -((hh % 12) / 12) * Math.PI * 2; };
   setClock(55);
   const towerGlow = F.glowPoints(S, 2, { size: 9 });
-  towerGlow.set(0, TOWER.x, TOWER.clockY, TOWER.z + 2.3, '#fff1c0', 0.45); towerGlow.set(1, TOWER.x, TOWER.clockY + 8.5, TOWER.z, '#ffcf33', 0.25); towerGlow.count(2); towerGlow.commit();
+  towerGlow.set(0, TOWER.x, TOWER.clockY, TOWER.z + 2.3, '#fff1c0', 0.45); towerGlow.set(1, TOWER.x, TOWER.clockY + 6.5, TOWER.z, '#ffcf33', 0.25); towerGlow.count(2); towerGlow.commit();
 
   // the stage: a long platform with gold trim and a string of bulbs
   F.toy(S, [
@@ -338,7 +342,7 @@ export function mount(root, ctx) {
     return { mesh, m, t: 9, dur: 1.4, r: 2 };
   });
   // finale spark word
-  const sparkPts = F.glowPoints(S, 320, { size: 0.62, renderOrder: 6 });
+  const sparkPts = F.glowPoints(S, 320, { size: 0.8, renderOrder: 6 });
 
   /* ── labels on the stage ── */
   const tubePins = {};
@@ -349,9 +353,9 @@ export function mount(root, ctx) {
   const ringPins = {};
   for (const k of LANES) { ringPins[k] = S.pin(`<span class="s25-key">${S.keycap(k)}</span>`, V3(LANE_X[k], RING_Y, TUBE_Z + 0.3), { html: true, cls: 'ml-bigkey' }); ringPins[k].show(false); }
   const countPin = S.pin('', V3(TOWER.x, TOWER.clockY - 0.4, TOWER.z + 2.6), { cls: 'ml-count' }); countPin.show(false);
-  const towerBanner = S.pin('HAPPY NEW YEAR!', V3(TOWER.x, TOWER.clockY + 3.2, TOWER.z + 2.6), { cls: 'ml-banner' }); towerBanner.show(false);
+  const towerBanner = S.pin('HAPPY NEW YEAR!', V3(TOWER.x, 6.6, TOWER.z + 2.6), { cls: 'ml-banner' }); towerBanner.show(false);
   const spacePin = F.keyPin(S, 'space', 'COUNT', V3(0, 3.1, TUBE_Z + 1), { anchor: 'top', cls: 's25-pill--big' }); spacePin.show(false);
-  const wordPin = S.pin('', V3(0, 15.6, -2), { cls: 'ml-word' }); wordPin.show(false);
+  const wordPin = S.pin('', V3(0, 9.9, 0), { cls: 'ml-word' }); wordPin.show(false);
 
   /* ── BEND panel (remix): created before our key handlers ── */
   let bend = null;
@@ -369,6 +373,15 @@ export function mount(root, ctx) {
   function applyRing() { const s = bend ? { BIG: 1, HUGE: 1.2, GIANT: 1.4 }[bend.get('ring')] : 1; for (const k of LANES) rings[k].mesh.scale.setScalar(s); }
   applyRing();
   const yearWord = () => { const d = new Date(); return String(d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)); };
+
+  /* ── a short line at the top of the stage (DOM, Lexend) ── */
+  const tellEl = S.view.ownerDocument.createElement('div'); tellEl.className = 'ml-tell'; S.view.appendChild(tellEl);
+  let tellT = null;
+  function tell(text, ms = 2200) {
+    tellEl.textContent = text; tellEl.classList.remove('is-on'); void tellEl.offsetWidth; tellEl.classList.add('is-on');
+    if (tellT) tellT.cancel();
+    tellT = kit.after(ms); tellT.then((done) => { if (done && alive) tellEl.classList.remove('is-on'); });
+  }
 
   /* ── sound ── */
   const whoosh = (k) => { sfx.sweep(260 + LANES.indexOf(k) * 60, 1300, 0.22, 'sine', 0.07); sfx.noise(0.18, { filter: 2600, gain: 0.05 }); };
@@ -388,7 +401,8 @@ export function mount(root, ctx) {
     if (look) o = { ...o, ...look };
     if (big) o = { ...o, count: Math.round((o.count || 40) * 1.4), speed: (o.speed || 6.5) * 1.2 };
     if (S.reducedMotion) { softBloom(at, o.colors[0], big ? 3 : 2.2); return; }
-    F.firework(S, { at, rocket: false, count: 40, ...o });
+    F.firework(S, { at, rocket: false, count: 48, ...o });
+    F.firework(S, { at, rocket: false, count: 14, speed: 2.2, life: 0.7, gravity: 0.5, colors: ['#ffffff', '#fff2c4'] });
     if (k === 'right' && (!bend || bend.get('burst') === 'CLASSIC')) {     // blue ring: an extra flat ring of sparks
       F.firework(S, { at, rocket: false, count: 24, speed: (o.speed || 6.5) * 1.15, colors: ['#ffffff', '#9fe0ff'], life: 1.2, gravity: o.gravity == null ? 2 : o.gravity });
     }
@@ -508,6 +522,7 @@ export function mount(root, ctx) {
       const pe = s.frozen ? Math.min(1, p) : p;
       const y = pe <= 1 ? TUBE_TOP + (RING_Y - TUBE_TOP) * (1 - Math.pow(1 - pe, 1.6) * 0.15 - (1 - pe) * 0.85) : RING_Y + (pe - 1) * (RING_Y - TUBE_TOP) * 0.35;
       const x = LANE_X[s.lane], c = LANE_COL[s.lane];
+      if (y > RING_Y + 0.4 && !s.judged && !s.auto) { /* just past the ring: the shell starts to sputter (dims) until its window closes */ }
       if (nc < cores.max) { cores.set(nc++, x, y, TUBE_Z + 0.2, '#ffffff', 1); }
       if (nc < cores.max) { cores.set(nc++, x, y, TUBE_Z + 0.15, c, 0.9); }
       for (let i = 1; i <= 5 && nt < trail.max; i++) trail.set(nt++, x + (S.reducedMotion ? 0 : Math.sin(i * 2.1 + s.hitT) * 0.08), y - i * 0.32, TUBE_Z + 0.1, i < 2 ? '#fff2c4' : c, 1 - i / 6);
@@ -555,10 +570,10 @@ export function mount(root, ctx) {
     }
   });
 
-  function sparkWord(word) {
+  function sparkWord(word, pin = true) {
     const chars = String(word).toUpperCase().split('');
-    const pitch = 0.46, cw = 6 * pitch;
-    const w = chars.length * cw - pitch, x0 = -w / 2, y0 = 15.2, z = -1;
+    const pitch = chars.length > 6 ? 0.42 : 0.6, cw = 6 * pitch;
+    const w = chars.length * cw - pitch, x0 = -w / 2, y0 = 14.6, z = 0;
     const pts = [];
     const pal = ['#ffcf33', '#ffffff', '#ff5fa2', '#2ee6e6', '#8ec640'];
     chars.forEach((ch, ci) => {
@@ -570,7 +585,7 @@ export function mount(root, ctx) {
       }
     });
     G.sparks = { t: 0, pts, cx: 0, cy: y0 - 1.5 };
-    wordPin.set(String(word).toUpperCase() + '!'); wordPin.show(true);
+    if (pin) { wordPin.set(String(word).toUpperCase() + '!'); wordPin.show(true); }
   }
 
   /* ── input ── */
@@ -621,7 +636,7 @@ export function mount(root, ctx) {
     const n = hints.used;
     if (G.phase === 'show') {
       const next = G.shells.filter((s) => !s.judged).sort((a, b) => a.hitT - b.hitT).slice(0, 4);
-      if (n === 2) { next.forEach((s) => { s.slow = true; }); kit.hud.message('Slow-mo for 4 shells!'); }
+      if (n === 2) { next.forEach((s) => { s.slow = true; }); tell('Slow-mo for 4 shells!'); }
       if (n >= 3) next.forEach((s) => { s.big = true; });
     } else if (G.phase === 'guided' && G.guide && G.guide.shell) S.rail.flash(G.guide.shell.lane);
     else if (G.phase === 'count') S.rail.glow('space', true);
@@ -692,7 +707,7 @@ export function mount(root, ctx) {
     for (let i = 0; i < order.length; i++) {
       if (!alive) return;
       const lane = order[i];
-      if (i === 4) { kit.hud.message('Now RED, GOLD, GREEN, BLUE!'); await kit.after(600); }
+      if (i === 4) { tell('Now RED, GOLD, GREEN, BLUE!', 2600); await kit.after(600); }
       await new Promise((res) => {
         G.guide.shell = addShell(lane, G.t + 1.4, { frozen: true, rise: 1.4, midi: [72, 74, 77, 79, 81, 79, 77, 84][i] });
         G.guide.done = res;
@@ -724,20 +739,21 @@ export function mount(root, ctx) {
     towerBanner.show(true);
     spacePin.set(`<span class="s25-key">SPACE</span> BOOM!`); spacePin.show(true);
     S.rail.glow('space', true); S.rail.glow('click', true);
-    kit.hud.message('Everyone hold hands! Last one taps BOOM!', 3000);
+    tell('Everyone hold hands! The last one taps BOOM!', 5000);
     G.boomReady = true; G.boomBy = 'crowd';
     await Promise.race([new Promise((r) => { G.boomGo = r; }), kit.after(8000)]);
     G.boomReady = false; G.boomGo = null;
     if (!alive) return;
     spacePin.show(false); S.rail.glow('space', false); S.rail.glow('click', false);
-    if (G.boomBy === 'crowd') kit.hud.message('The crowd helped!', 2000);
+    tellEl.classList.remove('is-on');
+    if (G.boomBy === 'crowd') tell('The crowd helped!', 2000);
     sfx.drum('kick', 1); sfx.noise(0.6, { filter: 600, gain: 0.14 });
     F.playJingle(sfx, 'midnight');
     S.shout('HAPPY NEW YEAR!', V3(0, 6, 2), { color: '#ffcf33', size: 52 });
     kit.hud.caption('[BOOM] Happy New Year!', 2000);
     cheer(10, 0.8);
     S.bump(3);
-    const spots = [[-9, 11.5], [9, 12], [-4, 14], [4, 13.5], [-12, 13], [12, 13.5], [-6, 10], [6, 10.5], [0, 15], [-10, 15.5], [10, 15], [0, 11]];
+    const spots = [[-9, 11.5], [9, 12], [-4, 14], [4, 13.5], [-12, 13], [12, 13.5], [-11, 9.5], [11, 10], [-12.5, 14], [12.5, 14.5], [-9.5, 12], [9.5, 12.5]];
     for (let w = 0; w < 6; w++) {
       if (!alive) return;
       for (let j = 0; j < 2; j++) {
@@ -746,11 +762,11 @@ export function mount(root, ctx) {
         if (S.reducedMotion) softBloom([x, y, -2], cols[0], 2.6);
         else F.firework(S, { at: [x, y, -2], colors: cols, count: 50, rise: 0.7 }).then(() => { if (alive) { sfx.drum('kick', 0.4); sfx.noise(0.25, { filter: 900, gain: 0.06 }); } });
       }
-      if (w === 2) sparkWord(word || yearWord());
+      if (w === 2) { const wd = word || yearWord(); sparkWord(wd, false); towerBanner.inner.innerHTML = `HAPPY NEW YEAR<br>${wd}!`; }
       await kit.after(720);
     }
     await kit.after(2600);
-    towerBanner.show(false);
+    towerBanner.show(false); towerBanner.set('HAPPY NEW YEAR!');
   }
 
   /* ── cards + flow ── */
@@ -851,11 +867,11 @@ export function mount(root, ctx) {
       G.echo = { leader, seq: [], step: 0, miss, done: null };
       S.hud.set('show', `ROUND ${round + 1}/5`);
       G.phase = 'echoLead'; renderEcho();
-      kit.hud.message(`Player ${leader}: launch 4 shells!`, 2200);
+      tell(`Player ${leader}: launch 4 shells!`, 2200);
       await new Promise((r) => { G.echo.done = r; });
       if (!alive) return;
       G.phase = 'echoFollow'; G.echo.done = null; renderEcho();
-      kit.hud.message(`Player ${leader === 1 ? 2 : 1}: echo the show!`, 2200);
+      tell(`Player ${leader === 1 ? 2 : 1}: echo the show!`, 2200);
       await new Promise((r) => { G.echo.done = r; });
       if (!alive) return;
       S.shout('ECHO!', V3(0, 8, 0), { color: '#ff5fa2', size: 50 });
@@ -896,7 +912,7 @@ export function mount(root, ctx) {
     ty.strip[ty.cursor] = k; ty.cursor = (ty.cursor + 1) % 16; ty.launched++;
     addShell(k, G.t + 0.6, { auto: true, rise: 0.6, midi: [65, 69, 72, 74][LANES.indexOf(k)] });
     renderStrip();
-    if (ty.launched === 4) kit.hud.message('SPACE plays your show!', 2200);
+    if (ty.launched === 4) tell('SPACE plays your show!', 2200);
   }
   function startShow() {
     const ty = G.toy;
@@ -918,7 +934,7 @@ export function mount(root, ctx) {
   function toggleShow() {
     const ty = G.toy;
     if (ty.playing) { stopShow(); return; }
-    if (!ty.strip.some(Boolean)) { kit.hud.message('Launch some shells first: ← ↓ ↑ →', 2000); sfx.tick(); return; }
+    if (!ty.strip.some(Boolean)) { tell('Launch some shells first: ← ↓ ↑ →', 2000); sfx.tick(); return; }
     startShow();
   }
   function toyLoop() {
@@ -939,7 +955,7 @@ export function mount(root, ctx) {
     renderStrip();
     S.hud.set('count', null); S.hud.set('show', 'SKY PAINTER');
     spacePin.set(`<span class="s25-key">SPACE</span> PLAY SHOW`); spacePin.show(true);
-    kit.hud.message('Launch shells! CLICK opens BEND.', 2600);
+    tell('Launch shells! CLICK opens BEND.', 2600);
     if (bend) bend.locked = false;
     kit.every(2000, () => { if (alive && G.toy) ctx.store.set('skyStrip', G.toy.strip); });
   }
@@ -966,7 +982,7 @@ export function mount(root, ctx) {
   const hooks = {
     state: () => ({
       phase: G.phase, level: G.li + 1, t: +G.t.toFixed(3), completed: G.completed, card: S.cardOpen, countIdx: G.countIdx, countLit: G.countLit,
-      hits: G.hits, missed: G.missed, total: G.total, twoP: G.twoP, boomReady: G.boomReady,
+      hits: G.hits, missed: G.missed, total: G.total, twoP: G.twoP, boomReady: G.boomReady, sparks: G.sparks ? +G.sparks.t.toFixed(2) : null,
       shells: G.shells.filter((s) => !s.judged).map((s) => ({ lane: s.lane, dt: +(s.hitT - G.t).toFixed(3), frozen: s.frozen })),
       toy: G.toy ? { playing: G.toy.playing, filled: G.toy.strip.filter(Boolean).length } : null,
       bend: bend ? bend.values() : null, stats: S.stats(),

@@ -192,21 +192,28 @@ const INK = '#1f1a2e';
 const STEP_C = '#2fa8e8';
 const GIFT_COLS = [F.HOLIDAY.berry, F.HOLIDAY.holly, F.HOLIDAY.gold, F.HOLIDAY.ice, F.HOLIDAY.candy, '#9a47ff'];
 const TS = 1.6, TOP = 0.47;
-const MAX_TREES = 12, MAX_GIFTS = 6;
+const MAX_TREES = 12, MAX_GIFTS = 6, BOLT_S = 1.32;
+const CHEERS = ['SOLVED!', 'HO HO HO!', 'BEEP BOOP YES!', 'NICE CODE!', 'GIFTS GOT!', 'JINGLE!'];
 
 const CSS = `
 .rr-code{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:18px 16px 12px 18px;
-  background:#fff;color:${INK};border:5px solid ${INK};border-radius:22px;box-shadow:6px 6px 0 ${INK};max-width:calc(100% - 20px);transition:opacity .2s}
+  background:#fff;color:${INK};border:5px solid ${INK};border-radius:22px;box-shadow:6px 6px 0 ${INK};min-width:600px;max-width:calc(100% - 20px);justify-content:center;transition:opacity .2s}
 .rr-code[hidden]{display:none}
+.rr-say{position:absolute;left:18px;top:26px;max-width:330px;z-index:1}
+.rr-say[hidden]{display:none}
+.rr-say::after{content:'';position:absolute;right:-16px;top:28px;border:10px solid transparent;border-left:14px solid #1f1a2e}
 .rr-code__kick{position:absolute;top:-20px;left:16px;display:flex;align-items:center;gap:8px;padding:3px 12px 4px;background:#ff8a1e;color:#fff;border:4px solid ${INK};border-radius:10px;
   transform:rotate(-3deg);font-family:'Bungee','Arial Black',sans-serif;font-size:18px;text-shadow:2px 2px 0 ${INK};box-shadow:3px 3px 0 ${INK};white-space:nowrap}
 .rr-code__count{font-family:'Silkscreen','Courier New',monospace;font-size:18px;padding:0 8px;border-radius:7px;background:${INK};text-shadow:none}
-.rr-loop{position:relative;display:flex;align-items:center;gap:10px}
-.rr-loop.is-loop{padding:16px 12px 10px 14px;border:5px solid #9f44fb;border-right:none;border-radius:18px 0 0 18px;background:#f4ecff;margin-left:4px}
-.rr-loop__tag,.rr-loop__lap{display:none;position:absolute;white-space:nowrap;font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;
-  padding:4px 10px 5px;border-radius:10px;border:3px solid ${INK}}
-.rr-loop.is-loop .rr-loop__tag{display:block;top:-16px;left:10px;background:#9f44fb;color:#fff;text-shadow:2px 2px 0 ${INK}}
-.rr-loop.is-loop .rr-loop__lap{display:block;bottom:-17px;right:-8px;background:#fff;color:${INK};box-shadow:2px 2px 0 ${INK};transition:background .2s}
+.rr-loop{position:relative;display:flex;align-items:center;gap:0}
+.rr-bracket{position:relative}
+.rr-loop.is-loop .rr-bracket{padding:12px 16px 10px 14px;border:6px solid #9f44fb;border-right:none;border-radius:16px 0 0 16px;background:#f4ecff}
+.rr-loop.is-loop .rr-bracket::after{content:'';position:absolute;right:-2px;top:-6px;width:18px;height:6px;background:#9f44fb;box-shadow:0 calc(100% + 0px) 0 #9f44fb}
+.rr-loop__tag,.rr-loop__lap{display:none;white-space:nowrap;font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1.1;
+  padding:5px 10px 6px;border-radius:12px;border:3px solid ${INK};text-align:center}
+.rr-loop.is-loop .rr-loop__tag{display:flex;flex-direction:column;align-items:center;margin-right:-4px;z-index:1;background:#9f44fb;color:#fff;text-shadow:2px 2px 0 ${INK};box-shadow:3px 3px 0 ${INK}}
+.rr-loop__tag b{font-size:30px;line-height:1}
+.rr-loop.is-loop .rr-loop__lap{display:block;margin-left:10px;background:#fff;color:${INK};box-shadow:2px 2px 0 ${INK};transition:background .2s}
 .rr-loop__lap.is-tick{animation:rr-pop .35s ease-out;background:#ffcf33}
 .rr-loop__lap.is-bump{background:#ffd0d6}
 .rr-chips{display:flex;gap:9px;align-items:center;min-height:66px}
@@ -234,7 +241,7 @@ const CSS = `
 .rr-key--run.is-ready{background:#8ec640;animation:rr-breathe 1.4s ease-in-out infinite}
 .rr-key--run.is-busy{background:#ffcf33}
 .rr-code.is-edit .rr-chips,.rr-code.is-edit .rr-loop{display:none}
-.rr-edit{display:none;font-family:'Lexend','Segoe UI',sans-serif;font-weight:600;font-size:20px;line-height:1.3;max-width:520px}
+.rr-edit{display:none;margin-top:8px;font-family:'Lexend','Segoe UI',sans-serif;font-weight:600;font-size:20px;line-height:1.3;max-width:520px}
 .rr-code.is-edit .rr-edit{display:block}
 .rr-stamp{display:inline-block;padding:0 8px;border-radius:8px;background:#f3f0fa;border:2px solid ${INK};font-family:'Fjalla One',sans-serif;font-size:18px}
 .rr-stamp.is-on{background:#ffcf33}
@@ -266,7 +273,7 @@ export function mount(root, ctx) {
     hud: remix
       ? [{ id: 'gifts', label: 'GIFTS', value: '0/0' }, { id: 'saved', label: 'SAVED', value: 0 }]
       : [{ id: 'puzzle', label: 'PUZZLE', value: '1/4' }, { id: 'gifts', label: 'GIFTS', value: '0/1' }, { id: 'gears', label: 'GEARS', value: 0 }],
-    camera: { fov: 24, tilt: 40, target: [0, 0, 0.9], fit: [17.5, 14.6], sway: 0.12 },
+    camera: { fov: 24, tilt: 34, target: [0, 0.4, 1.3], fit: [16.4, 13.4], sway: 0.12 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
   const doc = S.view.ownerDocument;
@@ -293,16 +300,16 @@ export function mount(root, ctx) {
   const bulbs = F.stringLights(S, { points: [[-5.4, 3.4, BZ - 5.3], [0, 4.4, BZ - 5.7], [5.4, 3.4, BZ - 5.3]], sag: 1.4, count: 10, lit: false });
 
   // board: plinth + instanced snow tiles + start pad
-  const plinth = S.box(1, 1, 1, { color: '#6a74d8', parent: board });
+  const plinth = S.box(1, 1, 1, { color: '#4a50b8', parent: board });
   const lip = S.box(1, 1, 1, { color: '#e9efff', parent: board });
   const tiles = S.instanced(S.geo.box(TS * 0.9, 0.22, TS * 0.9, 0.07), S.mat('#ffffff'), 64, { parent: board, colors: true });
   const pad = S.box(TS * 0.8, 0.05, TS * 0.8, { r: 0.02, color: '#ff8a1e', parent: board });
   const padDot = S.cyl(TS * 0.24, TS * 0.24, 0.06, { color: '#ffcf33', parent: board, seg: 20 });
-  const cursor = S.box(TS * 0.98, 0.1, TS * 0.98, { parent: board, mat: S.mat('#ffcf33', { transparent: true, opacity: 0.6 }) });
+  const cursor = S.box(TS * 0.98, 0.1, TS * 0.98, { parent: board, mat: S.mat('#ffcf33', { transparent: true, opacity: 0.75 }) });
   cursor.visible = false;
   const trees = Array.from({ length: MAX_TREES }, () => { const t = F.xmasTree(S, { h: 2.1, ornaments: 0, star: false, pool: false, parent: board }); t.obj.visible = false; return t; });
   const gifts = Array.from({ length: MAX_GIFTS }, (_, i) => { const g = F.gift(S, { size: 0.82, color: GIFT_COLS[i], parent: board, ry: (i % 3 - 1) * 0.3 }); g.obj.visible = false; return g; });
-  const prints = S.instanced(S.geo.cyl(0.1, 0.12, 0.03, 10), S.mat('#93a6dc'), 220, { parent: board });
+  const prints = S.instanced(S.geo.cyl(0.1, 0.12, 0.03, 10), S.mat('#5f6fc0'), 220, { parent: board });
   const ghosts = S.instanced(S.geo.cyl(0.12, 0.14, 0.04, 10), S.mat('#ffcf33', { basic: true }), 120, { parent: board });
 
   // ── Bolt, the robot reindeer (faces +z = toward you at rotation 0) ──
@@ -349,8 +356,8 @@ export function mount(root, ctx) {
     glow.set(0, 0, -0.06, 0.56, '#ff3b4f', 0.8); glow.count(1); glow.commit();
     const lump = S.sphere(0.2, { parent: head, at: [0, 0.34, -0.02], color: '#ffffff', sy: 0.6 });
     lump.scale.setScalar(0.001);
-    g.scale.setScalar(1.12);
-    S.blob(g, { r: 0.75 });
+    g.scale.setScalar(BOLT_S);
+    S.blob(g, { r: 0.8 });
     return { g, rig, head, nose, glow, lump, face: 0, faceTo: 0, headTo: 0, lumpK: 0, squash: 0, squashV: 0 };
   })();
 
@@ -359,7 +366,7 @@ export function mount(root, ctx) {
   code.className = 'rr-code';
   code.setAttribute('data-keys-ignore', '');
   code.innerHTML = `<div class="rr-code__kick">BOLT'S CODE <span class="rr-code__count"></span></div>
-    <div class="rr-loop"><div class="rr-loop__tag"></div><div class="rr-chips"></div><div class="rr-loop__lap"></div></div>
+    <div class="rr-loop"><div class="rr-loop__tag"></div><div class="rr-bracket"><div class="rr-chips"></div></div><div class="rr-loop__lap"></div></div>
     <div class="rr-edit"></div>
     <div class="rr-keys"><div class="rr-key rr-key--run"><span class="s25-key">SPACE</span> <span class="rr-key__w">RUN</span></div><div class="rr-key rr-key--undo"><span class="s25-key">CLICK</span> UNDO</div></div>`;
   S.view.appendChild(code);
@@ -373,7 +380,7 @@ export function mount(root, ctx) {
   const G = {
     phase: 'intro', level: startLevel, pi: 0, puzzle: null, board: parse('....../....../....../....../....../R.....'), prog: [], limit: 10, repeat: 1, guided: false, sol: [],
     bx: 0, by: 0, mask: 0, bug: -1, ghost: null, levelFailed: 0, failedRuns: 0, gears: 0, stars: [], completed: false,
-    runId: 0, onSolved: null, cx: 0, cy: 0, draft: null, undoStack: [], savedIdx: -1, solvedBoards: 0,
+    runId: 0, cheer: 0, onSolved: null, cx: 0, cy: 0, draft: null, undoStack: [], savedIdx: -1, solvedBoards: 0,
   };
   let alive = true;
 
@@ -399,7 +406,7 @@ export function mount(root, ctx) {
   // ── pins: what each key does, on the board ──
   const keyHtml = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
   const edgeAt = {
-    up: () => world(V3(0, TOP, -(G.board.h * TS) / 2 - 0.55)),
+    up: () => world(V3(0, TOP, -(G.board.h * TS) / 2 - 1.1)),
     down: () => world(V3(0, TOP, (G.board.h * TS) / 2 + 0.5)),
     left: () => world(V3(-(G.board.w * TS) / 2 - 0.55, TOP, 0)),
     right: () => world(V3((G.board.w * TS) / 2 + 0.55, TOP, 0)),
@@ -410,16 +417,21 @@ export function mount(root, ctx) {
     edgePins[d].show(false);
   }
   const setEdgeWords = (w) => { for (const d in edgePins) edgePins[d].set(w ? `${keyHtml(d)} ${w}` : keyHtml(d)); };
-  const bubble = S.pin('', () => world(bolt.g.position.clone().add(V3(0, 2.6, 0))), { cls: 's25-bubble', anchor: 'bottom' });
-  bubble.show(false);
+  // Bolt's speech bubble lives in the top-left corner of the view (always on screen, never over the board)
+  const bubble = doc.createElement('div');
+  bubble.className = 's25-bubble rr-say';
+  bubble.setAttribute('role', 'status');
+  bubble.innerHTML = '<span class="s25-bubble__who">BOLT SAYS</span><span class="rr-say__t"></span>';
+  bubble.hidden = true;
+  S.view.appendChild(bubble);
   let sayTok = 0;
   function say(text, ms = 3000) {
     const tok = ++sayTok;
-    bubble.set(text); bubble.show(true);
-    bubble.inner.classList.remove('is-new'); void bubble.inner.offsetWidth; bubble.inner.classList.add('is-new');
-    kit.after(ms).then(() => { if (alive && tok === sayTok) bubble.show(false); });
+    bubble.querySelector('.rr-say__t').textContent = text; bubble.hidden = false;
+    bubble.classList.remove('is-new'); void bubble.offsetWidth; bubble.classList.add('is-new');
+    kit.after(ms * 1.2).then(() => { if (alive && tok === sayTok) bubble.hidden = true; });
   }
-  const hush = () => { sayTok++; bubble.show(false); };
+  const hush = () => { sayTok++; bubble.hidden = true; };
   const stampPin = F.keyPin(S, 'space', 'STAMP', () => world(local(G.cx, G.cy, 0.25)), { anchor: 'bottom', offset: [0, -6] });
   stampPin.show(false);
 
@@ -441,7 +453,7 @@ export function mount(root, ctx) {
     let i = 0;
     for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
       const p = local(x, y);
-      tiles.set(i++, p.x, TOP - 0.11, p.z, 1, 1, 1, 0, (x + y) % 2 ? '#dde8ff' : '#f8fbff');
+      tiles.set(i++, p.x, TOP - 0.11, p.z, 1, 1, 1, 0, (x + y) % 2 ? '#bcd3ff' : '#ffffff');
     }
     tiles.count(b.w * b.h); tiles.commit();
     placeProps();
@@ -516,7 +528,7 @@ export function mount(root, ctx) {
     countEl.textContent = G.limit ? `${n}/${G.limit}` : String(n);
     const loop = G.repeat > 1;
     loopEl.classList.toggle('is-loop', loop);
-    tagEl.textContent = `REPEAT ×${G.repeat}`;
+    tagEl.innerHTML = `REPEAT<b>×${G.repeat}</b>`;
     lapEl.textContent = `LAP 1/${G.repeat}`; lapEl.classList.remove('is-bump');
     updateRunKey();
   }
@@ -525,7 +537,7 @@ export function mount(root, ctx) {
     const ready = G.phase === 'play' && G.prog.length > 0 && (!G.guided || G.prog.length === G.sol.length);
     runKey.classList.toggle('is-ready', ready);
     runKey.classList.toggle('is-busy', G.phase === 'running');
-    runWord.textContent = G.phase === 'running' ? 'RUNNING…' : G.phase === 'edit' ? 'STAMP' : 'RUN';
+    runWord.textContent = G.phase === 'running' ? 'RUNNING…' : G.phase === 'returning' ? 'GOING HOME' : G.phase === 'edit' ? 'STAMP' : 'RUN';
     S.rail.glow('space', ready && (G.guided || G.prog.length === (G.limit || 99)));
   }
 
@@ -535,6 +547,7 @@ export function mount(root, ctx) {
     if (!G.guided || G.phase !== 'play') { updateRunKey(); return; }
     const need = G.sol[G.prog.length];
     if (need) S.rail.glow(need, true);
+    G.ghost = need ? { i: G.prog.length, d: need } : null;     // the needed block waits as a ghost in the code line
     updateRunKey();
   }
 
@@ -561,11 +574,11 @@ export function mount(root, ctx) {
     G.prog.push(d);
     G.ghost = null;
     sfx.tick(); sfx.note(72 + ORDER.indexOf(d) * 2, 0.08, 'triangle', 0.14);
+    glowNeed();
     renderCode(G.prog.length - 1);
     headPreview(d);
     bolt.squashV += 2.5;
     hush();
-    glowNeed();
   }
   function undo() {
     if (!G.prog.length) { sfx.tick(); bolt.squashV -= 2; say('No blocks to take back yet.', 1800); return; }
@@ -574,6 +587,7 @@ export function mount(root, ctx) {
     G.prog.pop();
     if (G.bug >= G.prog.length) G.bug = -1;
     G.ghost = null;
+    glowNeed();
     sfx.sweep(600, 300, 0.12, 'triangle', 0.12);
     if (el && !rm()) {
       el.classList.add('is-fly');
@@ -581,7 +595,6 @@ export function mount(root, ctx) {
       kit.after(220).then(() => { if (alive && id === flyNext) renderCode(); });
     } else renderCode();
     bolt.headTo = G.prog.length ? wrapA(angleOf(G.prog[G.prog.length - 1]) - bolt.face) : 0;
-    glowNeed();
   }
 
   async function runProgram() {
@@ -649,11 +662,11 @@ export function mount(root, ctx) {
       const far = from.distanceTo(to) > TS * 1.5;           // WRAP: blink across the board
       const icy = runOpts().icy;
       await anim(per, (k) => {
-        if (far) { bolt.g.scale.setScalar(1.12 * Math.abs(1 - 2 * k) + 0.01); if (k > 0.5) bolt.g.position.copy(to); return; }
+        if (far) { bolt.g.scale.setScalar(BOLT_S * Math.abs(1 - 2 * k) + 0.01); if (k > 0.5) bolt.g.position.copy(to); return; }
         bolt.g.position.lerpVectors(from, to, icy ? k : ease(k));
         bolt.g.position.y = TOP + (rm() || icy ? 0 : Math.sin(Math.PI * k) * 0.55);
       });
-      bolt.g.scale.setScalar(1.12);
+      bolt.g.scale.setScalar(BOLT_S);
       bolt.g.position.copy(to);
       G.bx = x; G.by = y;
       if (!icy) bolt.squashV += 3;
@@ -675,6 +688,7 @@ export function mount(root, ctx) {
   }
   async function bonk(bk, ms) {
     G.phase = 'returning';
+    updateRunKey();
     const n = bk.block + 1;
     const dir = G.prog[bk.block];
     await turnTo(dir);
@@ -711,6 +725,7 @@ export function mount(root, ctx) {
   }
   async function endShort(res) {
     G.phase = 'returning';
+    updateRunKey();
     clearChipMarks();
     const left = G.board.gifts.length - popcount(G.mask);
     sfx.miss();
@@ -768,7 +783,7 @@ export function mount(root, ctx) {
     const short = G.prog.length <= G.sol.length;
     F.playJingle(sfx, 'open');
     kit.hud.caption('[jingle] Every gift found!', 2200);
-    S.shout(kit.praise ? kit.praise().toUpperCase() : 'SOLVED!', world(bolt.g.position.clone().add(V3(0, 2.6, 0))), { color: F.HOLIDAY.gold, size: 50 });
+    S.shout(CHEERS[(G.cheer++) % CHEERS.length], world(bolt.g.position.clone().add(V3(0, 2.6, 0))), { color: F.HOLIDAY.gold, size: 50 });
     bulbs.setAll(true);
     // spin!
     const f0 = bolt.face;
@@ -873,6 +888,7 @@ export function mount(root, ctx) {
     F.playJingle(sfx, [[67, 0.06], [72, 0.1]], { gain: 0.08 });
     G.phase = 'play';
     glowNeed();
+    renderCode();
     if (P.pre) say('This code has a bug! RUN it and watch where I go.', 4500);
     else if (LV.guided && pi === 0) say(`Press the glowing ${ARROW[sol[0]]} to snap in a block!`, 4000);
     else if (LV.loop && pi === 0) say(`Only ${P.slots} block${P.slots > 1 ? 's' : ''}, but REPEAT runs ${P.repeat} laps!`, 4000);
@@ -1048,8 +1064,9 @@ export function mount(root, ctx) {
     setRail(false); setEdgeWords('STEP');
     $('.rr-code__kick').firstChild.textContent = "BOLT'S CODE ";
     G.puzzle = null;
-    setupPuzzle(b, { limit: repeat > 1 ? 4 : 12, repeat, guided: false, sol });
     G.phase = 'play';
+    setupPuzzle(b, { limit: repeat > 1 ? 4 : 12, repeat, guided: false, sol });
+    updateRunKey();
     say('Your board! Now code it.', 2400);
     new Promise((res) => { G.onSolved = res; }).then(remixSolved);
   }
@@ -1112,7 +1129,7 @@ export function mount(root, ctx) {
     bolt.glow.dim(0, 0.6 + (rm() ? 0.2 : 0.3 * Math.sin(t * 2))); bolt.glow.commit();
     if (bolt.lumpK > 0) { bolt.lumpK = Math.max(0, bolt.lumpK - dt * 0.35); }
     bolt.lump.scale.setScalar(Math.max(0.001, Math.min(1, bolt.lumpK * 1.6)));
-    if (cursor.visible) cursor.material.opacity = rm() ? 0.6 : 0.45 + 0.2 * Math.sin(t * 2);
+    if (cursor.visible) cursor.material.opacity = rm() ? 0.75 : 0.6 + 0.2 * Math.sin(t * 2);
   });
 
   // ── start ──

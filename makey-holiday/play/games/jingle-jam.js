@@ -130,6 +130,7 @@ const CSS = `
 .jj-bellpin .jj-n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:50%;background:var(--c);border:3px solid ${INK};color:${INK};font-size:17px;line-height:1}
 .jj-bellpin.is-next{background:#ffcf33;transform:scale(1.18);animation:jj-bob 1.1s ease-in-out infinite}
 .jj-bellpin.is-dim{opacity:.7}
+.jj-bellpin.is-dim.is-next{opacity:1}
 @keyframes jj-bob{50%{transform:scale(1.18) translateY(-5px)}}
 .s25[data-motion=reduced] .jj-bellpin.is-next{animation:none}
 .jj-ribbon{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;padding:5px 12px 6px 10px;
@@ -250,7 +251,7 @@ export function mount(root, ctx) {
   const bulbs = F.stringLights(S, { points: [[-14.5, 11.6, -3.5], [-7, 12.6, -3.5], [0, 13.2, -3.5], [7, 12.6, -3.5], [14.5, 11.6, -3.5]], sag: 1.2, count: 25, lit: false, size: 1.5 });
 
   // snow globe (progress meter) on a little table at the front left, with a metronome dot on its base
-  const globe = S.group({ at: [-13.2, 0, 3.2] });
+  const globe = S.group({ at: remix ? [-9.5, 0, 5.4] : [-11.2, 0, 4.4] });
   F.toy(S, [
     { g: new T.CylinderGeometry(1.0, 1.2, 0.9, 16), at: [0, 0.45, 0], color: '#7a3b1e' },
     { g: new T.CylinderGeometry(1.08, 1.08, 0.16, 16), at: [0, 0.95, 0], color: GOLD },
@@ -262,7 +263,7 @@ export function mount(root, ctx) {
   fill.scale.set(1.02, 0.05, 1.02);
   const glass = S.sphere(1.35, { seg: 20, parent: globe, at: [0, 2.05, 0], mat: S.mat('#d8f2ff', { transparent: true, opacity: 0.3 }) });
   glass.renderOrder = 4;
-  const globeFlakes = F.glowPoints(S, 22, { size: 0.32, soft: false, blend: 'normal', parent: globe, renderOrder: 5 });
+  const globeFlakes = F.glowPoints(S, 22, { size: 0.32, soft: false, blend: 'normal', parent: globe, renderOrder: 3 });
   const gfl = Array.from({ length: 22 }, (_, i) => ({ a: i * 2.4, r: 0.2 + ((i * 37) % 9) / 9 * 0.85, y: ((i * 53) % 11) / 11, v: 0.25 + ((i * 17) % 7) / 14 }));
   gfl.forEach((f, i) => globeFlakes.set(i, 0, 0, 0, '#ffffff', 1));
   globeFlakes.count(22); globeFlakes.commit();
@@ -271,7 +272,7 @@ export function mount(root, ctx) {
   const globePin = S.pin('SONG', () => globe.localToWorld(V3(0, 3.6, 0)), { cls: 's25-pill', anchor: 'bottom' });
 
   // the sleigh-bell shaker (CLICK): a red strap ring of little gold bells on a candy-striped post
-  const shaker = S.group({ at: [13.3, 0, 3.0] });
+  const shaker = S.group({ at: remix ? [9.6, 0, 5.4] : [11.9, 0, 4.4] });
   const shParts = [{ g: new T.CylinderGeometry(0.14, 0.18, 3.0, 8), at: [0, 1.5, 0], color: '#ffffff' }];
   for (let k = 0; k < 6; k++) shParts.push({ g: new T.TorusGeometry(0.19, 0.06, 5, 10), at: [0, 0.4 + k * 0.48, 0], rot: [Math.PI / 2, 0, 0], color: F.HOLIDAY.berry });
   F.toy(S, shParts, { parent: shaker });
@@ -283,8 +284,8 @@ export function mount(root, ctx) {
 
   // the elf choir: one elf per front bell, wearing its bell's color
   const ELF_AT = remix
-    ? { left: [-12.0, 0, 1.6], down: [-3.6, 0, 3.6], space: [3.6, 0, 3.6], up: [-3.3, TIER_Y[1] + 0.62, 0], right: [12.0, 0, 1.6] }
-    : { left: [-6.6, 0, 2.4], down: [-3.6, 0, 3.6], space: [3.6, 0, 3.6], up: [3.3, TIER_Y[1] + 0.62, 0], right: [6.6, 0, 2.4] };
+    ? { left: [-12.4, 0, 2.0], down: [-3.6, 0, 3.6], space: [3.6, 0, 3.6], up: [-3.3, TIER_Y[1] + 0.62, 0], right: [12.4, 0, 2.0] }
+    : { left: [-6.6, 0, 2.4], down: [-3.6, 0, 3.6], space: [3.6, 0, 3.6], up: [-3.4, TIER_Y[1] + 0.62, 0], right: [6.6, 0, 2.4] };
   const elves = {};
   for (const k of FRONT) {
     const b = BELLS.find((x) => x.key === k);
@@ -309,7 +310,7 @@ export function mount(root, ctx) {
     bellPins[b.key] = { pin, el };
   }
   const setPinNote = (k, m) => { const p = bellPins[k]; if (p) p.el.querySelector('.jj-n').textContent = noteName(m); };
-  const shakerPin = F.keyPin(S, 'click', remix ? 'BEND' : 'JINGLE', () => shaker.localToWorld(V3(0, 4.5, 0)), { anchor: 'bottom' });
+  const shakerPin = F.keyPin(S, 'click', remix ? 'BEND' : 'JINGLE', () => shaker.localToWorld(V3(1.3, 4.5, 0)), { anchor: 'bottom-right' });
   // the ghost-note ribbon (L3, L4, Bell Lab): the next 3 notes
   const ribbon = S.view.ownerDocument.createElement('div');
   ribbon.className = 'jj-ribbon'; ribbon.hidden = true;
@@ -450,6 +451,7 @@ export function mount(root, ctx) {
     }
     if (!tg) { ring(k); return; }
     if (tg.key === 'click') { ring(k); S.notYet(k, { right: 'click', shout: false }); kit.hud.caption('Now shake the JINGLE: CLICK!'); return; }
+    if (tg.key !== k && G.phase === 'toy') { ring(k); return; }       // Bell Lab: jam freely, Twinkle just waits
     if (tg.key === k) {
       const dur = Math.max(0.6, tg.beats * (G.level === 4 && !remix ? 60 / (G.tempo || 100) : BEAT) * 1.5);
       ring(k, { dur, m: remix ? undefined : tg.m });
@@ -924,7 +926,7 @@ export function mount(root, ctx) {
       if (f.y < 0) f.y += 1; if (f.y > 1) f.y -= 1;
       const a = f.a + t * swirl * (rm ? 0.2 : 1) * 0.6;
       const hy = 1.25 + f.y * 1.9, rr = f.r * Math.sqrt(Math.max(0, 1 - Math.pow((hy - 2.05) / 1.3, 2))) * 1.1;
-      globeFlakes.set(i, Math.cos(a) * rr, hy, Math.sin(a) * rr, '#ffffff', G.progress > 0.02 || globeShake > 0 ? 1 : 0.4);
+      globeFlakes.set(i, Math.cos(a) * rr, hy, Math.sin(a) * rr, '#ffffff', 1);
     });
     globeFlakes.commit();
     // metronome dot: the band's tempo (L4) or the Bell Lab tempo
