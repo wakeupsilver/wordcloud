@@ -282,7 +282,7 @@ export function mount(root, ctx) {
     P.x = nx; P.z = nz;
     tally.obj.position.set(P.x, 0, P.z);
     if (ix) tally.look = ix;
-    if (sp > 1 && !ice) { stepT -= dt; if (stepT <= 0) { stepT = 0.28; tally.hop(0.25, 200); sfx.noise(0.04, { filter: 2600, gain: 0.03 }); } }
+    if (sp > 1 && !ice) { stepT -= dt; if (stepT <= 0) { stepT = 0.28; tally.hop(0.25, 200); } }
     if (P.moved > 6 || walkPin_hide) walkPin.show(false);
     // follow-cam (keeps the walker a little low in the frame so you see what is ahead)
     const ct = S.camTarget;
@@ -317,7 +317,7 @@ export function mount(root, ctx) {
     }
     // the odd firework over the clock tower
     fwT -= dt;
-    if (fwT <= 0 && fwSpots.length) {
+    if (fwT <= 0 && fwSpots.length && !S.reducedMotion) {   // silent sky fireworks (no booms in the overworld)
       fwT = 5 + Math.random() * 4;
       const [fx, fy, fz] = fwSpots[0];
       if (Math.abs(fx - ct.x) < 30) F.firework(S, { at: [fx + (Math.random() - 0.5) * 6, fy + Math.random() * 2, fz], colors: F.BULBS }).catch(() => {});
