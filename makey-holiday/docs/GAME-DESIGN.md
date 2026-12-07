@@ -1,0 +1,854 @@
+# Holiday Pack: Game Design
+
+Seven Makey Makey mini-games for kids aged about 6 to 11. Each one is a single ES module in `play/games/<id>.js` built on the GameBender
+bezel (`play/kit/stage25d.js`) and the holiday props (`play/kit/festive.js`, see `docs/STYLE.md`). Each game follows the contract in
+`play/README.md`: F = HINT and G = MENU everywhere, Level 1 is a guided warm-up that cannot be failed, levels last 30 to 90 s,
+no timing window is shorter than about 400 ms, every sound has a caption, and `window.__game.bot()` wins by pressing keys.
+
+---
+
+## 0. The Arcade
+
+**Pack name:** **Frosty Bender Arcade**. Alternatives: *Jingle Bender*, *Snow Day Arcade*.
+
+**Hub page** (`play/holiday.html`, or a section of `play/index.html`):
+- A 4 + 3 grid of chunky cards. Each card is filled with the game's bezel color (FRAMES key), has a small canvas-drawn thumbnail
+  (the game's hero prop: bell, sleigh, tree, firework, robot reindeer, mail sack, mug), the title in Bungee, the one-line pitch, a
+  category chip (CHRISTMAS / NEW YEAR / CODING / ENGLISH / MATH) and the **keycaps the game uses**, laid out the way they sit on the board.
+- Below the grid is a **keys legend**: a drawing of the Makey Makey board (front: ↑ ← SPACE → ↓ CLICK, back: W A S D F G). F (HINT)
+  and G (MENU) are shown as the same in every game.
+- The hub works with Makey keys only. Arrows move a glowing ring across the cards, SPACE opens a game, ↓ toggles PLAY / BEND
+  (`mode=remix`). Each card also shows the game's **DIY controller** idea in one line ("Make it from: 5 foil bells + a banana").
+- Two pill buttons: "Test my pads" (the shared pad-check strip, below) and "2 players?" (filters to the games with a 2P mode).
+
+### Pack table
+
+| # | id | Title | Category | FRAMES | Keys (front) | Back pins | Holds | Core mechanic |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `jingle-jam` | Jingle Jam | Christmas (music) | `xmas1` | ← ↓ SPACE ↑ → = 5 bells, CLICK = jingle | W A S D = 4 more bells (BEND / duet) | none | Banana-piano bell choir: echo, play along, loop |
+| 2 | `chimney-drop` | Chimney Drop | Christmas (arcade) | `xmas2` | ↑ ↓ = street, SPACE (CLICK) = drop | W S D = sleigh 2 (2P) | ← WHOA, → ZOOM | Fly over rooftops and drop gifts down chimneys |
+| 3 | `tree-trim-duel` | Tree Trim Showdown | Christmas (2P pattern race) | `xmas3` | ← ↑ → ↓ = 4 ornaments, SPACE = high-five | A W D S = P2's ornaments | none | Two trees, one pattern, race to trim |
+| 4 | `midnight-launch` | Midnight Launch | New Year (rhythm) | `newyear` | ← ↓ ↑ → = 4 launch tubes, SPACE (CLICK) = COUNT / BOOM | A S W D = P2 tubes (2P echo) | none | Count down from 10 to 0, then burst rising shells to Auld Lang Syne |
+| 5 | `robo-reindeer` | Robo-Reindeer | Coding | `coding` | ← ↑ → ↓ = move blocks, SPACE = RUN, CLICK = UNDO | none | none | Queue a program, run it, debug it, then loop it |
+| 6 | `north-pole-post` | North Pole Post | English | `english` | ← ↑ → ↓ = 4 mail sacks, SPACE (CLICK) = READ IT | none | none | Sort word-letters into sacks by rhyme, missing letter and word kind |
+| 7 | `cocoa-count` | Cocoa Count Café | Math | `math` | SPACE = POUR (hold), ← → = scoop size, ↓ = SPOON OUT, ↑ (CLICK) = SERVE | none | SPACE | Hold to skip-count marshmallows into a mug |
+
+What makes the seven different: music without timing (1), steering plus held speed (2), a 2P race by board side (3), a timed rhythm
+game with wide windows (4), building a program in a queue (5), sorting into categories (6) and a hold-to-count control (7).
+
+---
+
+## 1. Shared conventions (build these once, use them in all 7)
+
+### 1.1 BEND mode (`ctx.mode === 'remix'`): the GameBender "Play. Bend. Code."
+The menu label for remix is **BEND**. Each game ships a small creative toy and a **BEND panel** that exposes 3 to 5 variables. This is
+GameBender's exposedVariables panel, driven by Makey keys only.
+
+- **The panel** is DOM inside `S.view`. It slides in from the right edge of the bezel: a dark slab (#222338 / #2F3043), with one
+  pill per row. Row kinds: **slider** (a 3- to 7-stop chunky track), **option** (cycles through named chips), **boolean** (an ON/OFF
+  "glitch" chip, color-coded the GameBender way: green = movement, pink = powers, red = magic, blue = rules, purple = effects) and
+  **key picker** (shows a keycap and cycles through `up down left right space click w a s d`; it never offers F or G).
+- **Keys while the panel is open:** ↑ ↓ choose the row (the chosen row glows), ← → change its value (the toy updates live behind the
+  panel, with a `blip` and the new value in a caption), and SPACE = **PLAY** (the panel slides away). The rail shows the same four jobs
+  while the panel is open: `ROW ↑`, `ROW ↓`, `LESS`, `MORE`, `PLAY`.
+- **Reopening the panel:** **hold CLICK for 1 s** (a ring fills on the rail's BEND button; a short tap keeps CLICK's toy job). Add
+  `click` to `meta.holds` in remix so Tap to latch works. A mouse can just click the rail's BEND button.
+- **Key-picker rows** swap on conflict: if you give DROP the ↑ key, the job that was on ↑ moves to DROP's old key. Both rail buttons
+  wobble so the swap is visible. Rail labels follow the remap live.
+- Values persist with `ctx.store.set('bend', {...})`. A **RESET** chip as the last row (← → on it = reset) restores the defaults.
+- Suggested shared helper: `play/kit/bend.js`, about 150 lines: `createBend(S, kit, { rows, onChange, store })` → `{ open(), close(), isOpen, values }`.
+  Each game below lists its rows; types: `slider(min,max,step)`, `option([...])`, `bool`, `key`.
+
+### 1.2 PAD CHECK strip (on every intro)
+Before the intro card, the stage shows a strip of the game's keycaps laid out like the board (for back pins: `W ↑ A / ← SPACE → / S ↓ D`).
+Each press lights its cap, plays that pad's own sound (a bell for Jingle Jam, a tube whoosh for Midnight Launch, etc.) and shows a ✓.
+Once all of them are lit, it shouts "ALL PADS WORK!" and the intro card opens. A pad nobody has pressed for 8 s gets a soft pulse with
+the caption "Is the ↓ clip on? Touch it!". The strip moves on by itself after 15 s idle, or on SPACE once at least SPACE has been
+tested. Skip it on replays (`ctx.store.get('padsChecked')` this session) and in `bot()`.
+
+### 1.3 DIY controller line
+The intro card's first line is always a craft invitation ("Make it from…"). The same text appears on the hub card.
+
+### 1.4 2-player by board side
+Where a game has a 2P mode, P1 plays the **front** (arrows / SPACE) and P2 plays the **back** pins (W A S D), and the rail shows two
+color-coded columns (P1 cyan, P2 pink). Each player wears an EARTH clip, or both hold the same earth wire. 2P is offered on the
+intro card as a second key (`↓ 2 PLAYERS`) and inside BEND as a boolean.
+
+### 1.5 Feedback grammar (all games)
+- **Every press** gets a rail flash, a sound and a 3D reaction within one frame.
+- **Success:** `S.burst` in the prop's colors, `kit.sfx.good()` or a musical note, `S.shout(kit.praise())` at most once per 3 s, and the
+  HUD counter flashes.
+- **Off:** the model reacts in-world (a bounce, a sneeze, a hiccup, a fizzle). `kit.sfx.miss()` is soft. The right key glows through
+  `S.notYet(key, { right })`. Never a red X, never a buzzer.
+- **Hints (F):** `kit.hint([...])`, three steps from gentlest to most direct. The 3rd step shows the answer *in the world*
+  (a glowing ghost), never as text alone.
+- **Stars:** each game states its own rule. The level-end card shows `[n, 3]` stars.
+
+---
+
+## 2. JINGLE JAM: `jingle-jam`
+
+| | |
+|---|---|
+| **Pitch** | Your pads are bells. The elf choir rings a tune, you ring it back, and the whole town lights up as you play Jingle Bells. |
+| **Category** | Christmas: music, call and response |
+| **Age** | 6–10 |
+| **Frame** | `FRAMES.xmas1` |
+| **Why it's cool** | A real banana piano that plays real carols. Every pad is a bell you can *see* swing, and the string lights over the stage follow your notes. BEND turns it into a 9-pad looper laid out like the board. |
+
+### Controls
+| Key | Action | Rail label | Note |
+|---|---|---|---|
+| ← | Bell C4 (red) | `C BELL` | midi 60 |
+| ↓ | Bell D4 (orange) | `D BELL` | 62 |
+| SPACE | Bell E4 (yellow, the big center bell) | `E BELL` | 64 |
+| ↑ | Bell F4 (green) | `F BELL` | 65 |
+| → | Bell G4 (blue) | `G BELL` | 67 |
+| CLICK | Sleigh-bell shaker (JINGLE!) | `JINGLE` | `sfx.drum('hat')` + `sfx.note(96,0.05,'square',0.05)` ×3 at 40 ms |
+| W / A / S / D | (BEND and duet only) A4 69 / C5 72 / G3 55 / A3 57 | `A BELL` `HI C` `LO G` `LO A` | |
+
+`meta.controls: ['left','down','space','up','right','click']`, `holds: []`. The middle row ← SPACE → is a C major chord (C E G), and E,
+the most-used note in Jingle Bells, sits on the big SPACE pad.
+
+### DIY controller
+"Make 5 bell pads: foil cupcake liners or 5 bananas in a row. Clip ← ↓ SPACE ↑ → in that order, low to high. Tape jingle bells to a
+foil strip for CLICK and shake it against your earth hand!"
+
+### Scene
+- `winterBackdrop` (dusk), `snowfall` (light).
+- A wooden bell stand across the middle: 5 big bells (`S.cone` + `S.sphere` clapper, or a festive bell if one is provided) arranged in
+  **board layout**: C at left, E at center front and slightly larger, G at right, D in front-center-low, F behind-center-high.
+  This mirrors ← SPACE → with ↓ / ↑. Each bell has a keycap pin (`S.pin(…, { cls: 's25-key' })`) and a note-name pill.
+- Behind: a row of 5 elf choir sprites (`S.sprite({ draw })`, simple drawn elves in matching colors) and a `houseWithChimney` village.
+- Overhead: `stringLights` with 25 bulbs. Each correct note lights the next bulb in that bell's color (`setLit(i, color)`), and the
+  end of a song runs `chase()`.
+- A small **snow globe** on the left fills with snow as song progress goes up (progress meter).
+- Camera: `{ fov: 24, tilt: 22, target: [0, 3, 0], fit: [26, 13], sway: 0.25 }`. Pressing a bell swings it (rotation.z tween ±25°,
+  0.35 s), squashes its elf and bursts 6 snowflake particles.
+
+### Core loop
+The elf choir **rings a phrase** (bells light and play), then it's **your turn**. The bells you need glow in order. Press them in order;
+there is **no timing** except in Level 4. A wrong bell still rings (it's music!), the elf beside the right bell waves and that bell
+pulses. The next note waits for you. When a phrase is done, its string-light bulbs chase and the choir cheers.
+
+### Levels
+| # | Name | Length | What happens | Win | Stars |
+|---|---|---|---|---|---|
+| 1 | **Meet the Bells** (guided, unfailable) | ~40 s | Each bell glows in turn ← ↓ SPACE ↑ → (a rising scale), then CLICK. Then "Three Snowmen" (Hot Cross Buns tune, PD): E D C, E D C. Wrong keys ring but `S.notYet` points at the glowing one. | Finish the tune | always 3 |
+| 2 | **Echo Elves** | ~60 s | 8 calls from the Jingle Bells chorus. The choir rings each call, then you echo it. Calls: `[E,E,E]`, `[E,E,E]`, `[E,G,C,D,E]`, `[F,F,F,F]`, `[F,E,E,E,E]`, `[E,D,D,E]`, `[D,G]`, `[G,G,F,D,C]`. After each correct echo the choir sings it back **in rhythm** so you hear the song build. | All 8 calls | `kit.rate(wrong, 1, 4)` |
+| 3 | **Ring the Whole Song** | 60–90 s | The full Jingle Bells chorus (51 notes, below) as "follow the glow". The next 3 notes show as ghost bells on a ribbon above the stand. Each note plays at its real length *after* you press, so a steady player hears the real song. Hit CLICK on the "JINGLE!" marks at the end of each line (4 marks). | All notes | `kit.rate(wrong, 2, 6)` |
+| 4 | **On the Beat: Deck the Halls** | ~45 s | A rhythm lane: snowballs slide down 5 sleigh tracks to the bells at 80 bpm (750 ms per beat, ×`timeScale`). Press when the snowball reaches the bell; the window is **±450 ms**. A missed note is played softly by the choir and the song never stops. Plays Deck the Halls (adapted) ×2, then Ode to Joy. | Reach the end | hits ≥ 90 % = 3, ≥ 70 % = 2, else 1 |
+
+Optional **Level 5, Duet** (2P, shown only when 2P is on): P1 plays the Jingle Bells melody on the front pads, and P2 plays a harmony bell on
+the back pins on beat 1 of each bar (S = G3 55, D = A3 57, W = A4 69, A = C5 72). The bar's glowing bell shows which: a simple line
+of A·A·A·A·W·W·A·S (C5 C5 C5 C5 A4 A4 C5 G3), repeated. A wrong back-pin bell still rings. Keep it optional.
+
+### Music (all public domain), as `[midi, beats]`
+```js
+const C=60, D=62, E=64, F=65, G=67, A=69, C5=72, G3=55, B3=59;
+// Jingle Bells chorus (J. Pierpont, 1857). 51 notes
+const JINGLE = [
+  [E,1],[E,1],[E,2], [E,1],[E,1],[E,2], [E,1],[G,1],[C,1.5],[D,.5], [E,4],                 // Jingle bells, jingle bells, jingle all the way
+  [F,1],[F,1],[F,1.5],[F,.5], [F,1],[E,1],[E,1],[E,.5],[E,.5], [E,1],[D,1],[D,1],[E,1], [D,2],[G,2], // Oh what fun it is to ride…
+  [E,1],[E,1],[E,2], [E,1],[E,1],[E,2], [E,1],[G,1],[C,1.5],[D,.5], [E,4],
+  [F,1],[F,1],[F,1.5],[F,.5], [F,1],[E,1],[E,1],[E,.5],[E,.5], [G,1],[G,1],[F,1],[D,1], [C,4],
+];
+const JINGLE_MARKS = [10, 25, 36, 50];          // note indexes after which a "JINGLE!" (CLICK) cue appears
+// Deck the Halls (Welsh trad.), adapted to 5 bells: the original "C B3 C" ending becomes "D D C"
+const DECK = [ [G,1.5],[F,.5],[E,1],[D,1], [C,1],[D,1],[E,1],[C,1],
+               [D,.5],[E,.5],[F,.5],[D,.5],[E,1.5],[D,.5], [C,1],[D,1],[C,2] ];
+// Ode to Joy / "Joyful, Joyful" (Beethoven, 1824)
+const ODE = [ [E,1],[E,1],[F,1],[G,1], [G,1],[F,1],[E,1],[D,1], [C,1],[C,1],[D,1],[E,1], [E,1.5],[D,.5],[D,2],
+              [E,1],[E,1],[F,1],[G,1], [G,1],[F,1],[E,1],[D,1], [C,1],[C,1],[D,1],[E,1], [D,1.5],[C,.5],[C,2] ];
+// Level 1 "Three Snowmen" (Hot Cross Buns, trad.)
+const SNOWMEN = [ [E,1],[D,1],[C,2], [E,1],[D,1],[C,2] ];
+// BEND / 9-pad only: Twinkle Twinkle (trad.). A = W pad
+const TWINKLE = [ [C,1],[C,1],[G,1],[G,1],[A,1],[A,1],[G,2], [F,1],[F,1],[E,1],[E,1],[D,1],[D,1],[C,2] ];
+```
+In Level 4, the shortest gap between two notes is 0.5 beats = 375 ms at 80 bpm. **Drop the 0.5-beat notes from the chart** (they still
+play as choir notes) so every note you must press is at least 750 ms apart. Bell timbre: `sfx.note(m, 0.9, 'sine', 0.22)` plus
+`sfx.note(m+12, 0.4, 'triangle', 0.06)` (a bright partial). Captions: "♪ E", and "♪ JINGLE!".
+
+### Feedback
+- Good note: bell swings, bulb lights, a note-shaped particle rises, and the matching elf hops.
+- Wrong note: that bell still rings (no miss sound; the music is the feedback), the singer elf beside the right bell points and waves,
+  and the right bell pulses. Caption: "That was D. Find the glowing bell!"
+- End of song: `stringLights.chase()`, village windows light, the snow globe shakes, and `sfx.win()`.
+- Hints (F): (1) "Listen again". The choir replays the call slowly at half tempo. (2) "Watch the colors": the next bell glows
+  brighter and its elf holds up a sign with the key glyph. (3) The choir rings just the next note, and its keycap bounces.
+
+### BEND (remix): "Bell Lab"
+The toy: all **9 pads** in board layout `W ↑ A / ← SPACE → / S ↓ D` ring bells, with CLICK = **LOOP** (tap: record → play → overdub;
+the 2-bar loop is quantized to the beat; hold CLICK 1 s = BEND). A metronome dot blinks on the snow globe.
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| TEMPO | slider | 60–140 bpm, step 10 | 90 |
+| SOUND | option | HANDBELL · MUSIC BOX · BANANA (wobbly sine with slide) · ROBOT (square) | HANDBELL |
+| SCALE | option | MAJOR (C D E F G A C5 G3 A3) · PENTATONIC (C D E G A …: never a wrong note) · MINOR | MAJOR |
+| LOOP | option | OFF · 2 BARS · 4 BARS | 2 BARS |
+| SNOW BURST | bool (red "magic" glitch) | every ring throws snow | ON |
+
+### bot()
+L1–L3: for each target note, `await kit.keys.press(keyOf(note), 90)` and then `await kit.after(note.beats * 300)`. Press CLICK on the
+JINGLE marks. L4: each frame, when the head snowball's `|t - hitT| < 120 ms`, press its lane key (poll at 30 ms with `kit.after`).
+
+### Build risk
+- Bells are 5 grouped meshes. Keep the swing as a simple tween with no physics.
+- Level 4 is the only timed part. Reuse mic-check's beat-clock idea (`kit.time`, `kit.afterExact`) and stretch the window by `timeScale`.
+- The looper: store `[beatIndex, key]`, then replay each bar with `kit.afterExact`. Cap it at 64 events.
+- The 9-pad BEND toy needs W/A/S/D rail buttons. Show them only in BEND (create the stage with a mode-specific rail).
+
+---
+
+## 3. CHIMNEY DROP: `chimney-drop`
+
+| | |
+|---|---|
+| **Pitch** | Fly Santa's sleigh over three snowy streets and drop each gift down the right chimney, and drop as many gifts as the stockings ask for. |
+| **Category** | Christmas: arcade, timing and steering |
+| **Age** | 6–11 |
+| **Frame** | `FRAMES.xmas2` |
+| **Why it's cool** | Real flying: you steer between streets and hold a pad to brake or speed up. A glowing drop ring under the sleigh makes timing fair, and every gift plops into a chimney with a puff of soot and a window that lights up. |
+
+### Controls
+| Key | Action | Rail label | |
+|---|---|---|---|
+| ↑ | Fly to the street farther back | `BACK ST` | |
+| ↓ | Fly to the street nearer the front | `FRONT ST` | |
+| ← (hold) | Slow down | `WHOA` | hold |
+| → (hold) | Speed up | `ZOOM` | hold |
+| SPACE | Drop a gift | `DROP` | |
+| CLICK | Drop a gift (mouse) | `DROP` | |
+
+`meta.controls: ['up','down','left','right','space','click']`, `meta.holds: ['left','right']`. In 2P (back pins), W/S = sleigh 2's street
+and D = sleigh 2's DROP.
+
+### DIY controller
+"Build a sleigh! Sit in a box, tape foil 'reins' to ← and → (hold to WHOA / ZOOM), a foil gift on SPACE to DROP, and two foil
+stars on the box edges for ↑ ↓. Hold the earth wire like a whip handle."
+
+### Scene
+- Side-on, slightly high camera: `{ fov: 26, tilt: 24, target: [0, 3, 0], fit: [30, 15], sway: 0.2 }`. The **world scrolls**, not
+  the camera: houses move −x and the sleigh stays at x = −6 (left third). Recycle 8 houses per street (an object pool).
+- Three streets at depth z = −5 (BACK), 0 (MID) and +5 (FRONT), each a row of `houseWithChimney` props with gaps between them.
+  Roof heights vary.
+- **Wish houses** have a lit window plus a **stocking sign** pin on the chimney showing 1–3 stockings. Sleeping houses are dark
+  with a "Zzz" pin.
+- The sleigh (`sleigh` prop) with reindeer flies at y = 7 over the current street, with a contact shadow (`S.blob`) on the roofs.
+- **Drop ring:** a glowing ring under the sleigh projected onto the roofline of the current street. It turns gold when a wish
+  chimney is inside the catch zone. This makes timing visible.
+- `winterBackdrop` night sky with moon, `snowfall`, and `star` props twinkling far back.
+
+### Core loop
+The sleigh flies at a steady speed. Wish chimneys scroll in. Move to the right street (↑ ↓, a 0.4 s glide) and press DROP when the ring
+is gold. The gift falls in an arc (0.55 s) and lands in the chimney: soot puff, window flash, "THANK YOU!" pin and +1 on the HUD
+**GIFTS**. Wish houses you pass are collected for a **Loop-back** lap at the end of the level, so every house gets its gift and the
+level always finishes.
+
+**Catch zone:** chimney x ± 1.0 world units. Base speed is 2.4 u/s, so the window is about 830 ms. Holding ← makes it 1.2 u/s
+(≈1.7 s). Holding → makes it 3.6 u/s. Scale speed by `1 / timeScale`.
+
+### Levels
+| # | Name | Length | Content | Win | Stars |
+|---|---|---|---|---|---|
+| 1 | **Practice Night** (guided) | ~35 s | One street, 4 wish houses. The sleigh **stops** over each chimney and DROP glows. ← and → are shown but locked until the last house, which teaches "hold ← to slow down". A drop that misses can't happen because the sleigh is parked. | 4 gifts | 3 |
+| 2 | **Main Street** | ~45 s | One street, 8 wish houses among 12, base speed. | all delivered (with loop-back) | `kit.rate(misses, 1, 4)` |
+| 3 | **Three Streets** | ~60 s | ↑ ↓ unlocked. 10 wish houses spread over 3 streets (never two on different streets within 3 u of each other). An arrow pin at the right edge shows which street the next wish is on. | all | `kit.rate(misses, 2, 5)` |
+| 4 | **Stocking Count** | ~75 s | Each wish chimney shows 1, 2 or 3 stockings, and you drop that many gifts (≥ 450 ms between drops). The sleigh automatically eases to 70 % speed over wish chimneys. The window shows the count filling up ("2 of 3"). One gift too many: a kid in the window catches it and juggles (counts as a miss, but funny). | all | `kit.rate(misses, 2, 6)` |
+
+A miss is a gift that lands off a chimney, or a wish house you pass that goes to loop-back.
+
+### Feedback
+- Hit: gift pops into the chimney, then a soot puff (`S.burst` grey/white), the window flashes warm, a stocking ticks ✓, `sfx.good()`
+  and a "ho!" note `sfx.note(48,0.2,'triangle')`.
+- Miss: the gift bounces on the roof, slides off and lands in a front yard where a **snowman catches it** and waves (caption "Snowman
+  caught it!"). The house joins loop-back. `sfx.miss()` is soft.
+- Wrong street: the ring is grey, the drop still happens and a snowman catches it. The arrow pin flashes the right street.
+- Hints (F): (1) "Watch the ring under the sleigh: drop when it's gold." (2) "Hold ← WHOA to slow down." The WHOA button pulses.
+  (3) Slow motion: the sleigh glides at 40 % speed past the next wish chimney, and DROP glows when the ring is gold.
+
+### Audio
+Sleigh-bell loop (`sfx.drum('hat', 0.4)` every 375 ms) while flying, quieter at WHOA. Drop = `sfx.sweep(900, 300, 0.4)`. Landing =
+`sfx.drum('kick', 0.6)` + good. Captions: "[sleigh bells]", "[whoosh]", "[thump] Delivered!".
+
+### 2P (back pins): "Twin Sleighs"
+P2 flies a second sleigh (Rudolph, red-nose glow) half a screen behind on its own street choice (W / S) with D = DROP. The team
+score is shared, and wish houses split by color (cyan stockings for P1, pink for P2) so both players stay busy.
+
+### BEND: "Snow Night Free Flight"
+The toy: endless flight over a village, with every house as a target. Gifts can stack on roofs, and each delivered house lights its
+`stringLights` in a cycling color, so the town slowly lights up.
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| SPEED | slider | 1–6 | 3 |
+| CHIMNEY SIZE | option | TINY · NORMAL · HUGE | NORMAL |
+| GRAVITY | option (green glitch) | FLOATY (gifts drift with umbrellas) · NORMAL · HEAVY (gifts drop fast, bounce) | NORMAL |
+| SNOW | option | NONE · FLURRY · BLIZZARD | FLURRY |
+| DROP KEY | key picker | any Makey key | SPACE |
+
+### bot()
+Each frame: if the next wish house's street ≠ the current one, press ↑ or ↓. When the gift's predicted landing (`sleighX + vx·0.55`)
+is within ±0.5 of the chimney, press SPACE (repeat `stockings` times, 500 ms apart). In Level 1, press SPACE when the DROP glow is on.
+
+### Build risk
+- Use an object pool for houses (3 streets × 8). Scroll by moving the group, not by moving the camera.
+- The gift arc is a parametric curve, not physics.
+- Held speed keys: read `kit.keys.isDown('left')` each frame. That works with latch for free.
+
+---
+
+## 4. TREE TRIM SHOWDOWN: `tree-trim-duel`
+
+| | |
+|---|---|
+| **Pitch** | Two trees, one garland pattern: race your friend (or Pip the elf) to trim your tree in the right order, then high-five to light them up. |
+| **Category** | Christmas: 2-player pattern race (early algebra: copy, continue, remember) |
+| **Age** | 6–10 |
+| **Frame** | `FRAMES.xmas3` |
+| **Why it's cool** | A real two-player Makey game: one kid on the arrows, one on the back pins, and a **high-five that closes the circuit** to start each round. Ornaments pop on with springy squash, and at the end both trees run a light show. |
+
+### Controls
+| P1 key | P2 key | Ornament | Rail label |
+|---|---|---|---|
+| ← | A | Red ball (round) | `RED` |
+| ↑ | W | Gold star (spiky) | `STAR` |
+| → | D | Blue bell (bell shape) | `BELL` |
+| ↓ | S | Green candy cane (hook) | `CANE` |
+| SPACE | (shared) | **HIGH-FIVE**: start round / ready | `HI-FIVE` |
+
+`meta.controls: ['left','up','right','down','space']` (solo vs Pip uses only these). P2 adds `w a s d`. Shapes and colors both differ,
+so the game works for color-blind players. P2's keys mirror P1's on the back of the board.
+
+### DIY controller
+"High-five pad: one player holds EARTH, the other touches the SPACE pad. When you high-five, the circuit closes! Make 4 paper
+ornaments with a foil back for each player. Player 1 clips the arrows, Player 2 clips W A S D."
+
+### Scene
+- Two `xmasTree` props, left (P1, cyan mat) and right (P2 or Pip, pink mat), each with **8 hooks** that use the tree's toggleable
+  ornaments (spiral from bottom to top). The empty hook that is next pulses with a soft ring.
+- Between and above the trees: the **Order Garland**, a curved rope with 8 ornament slots (3D mini ornaments, or `s25-pill` pins for
+  "?" slots). This is the target pattern.
+- In front: two **ornament baskets** with 4 piles each, labeled with keycap pins in the same board layout as the rail.
+- Pip the elf (sprite) stands by the right tree in solo mode. Both trees have `stringLights`.
+- Floor: a `mat2d` rug and a `gift` pile. Camera: `{ fov: 24, tilt: 20, target: [0, 4.5, 0], fit: [26, 14] }`.
+
+### Core loop
+Players high-five (SPACE) and the garland reveals the pattern. Each player presses ornament keys. A **right** ornament pops from the
+basket onto the next hook (a 0.3 s arc, squash, chime). A **wrong** ornament flies up, the tree **wiggles** and shakes it back into
+the basket (a "boing"), and the hook shows a ghost of the right one for 1 s. There's no penalty except time and a counted miss. The
+first tree to fill wins the round topper `star`, and the other player keeps going until they finish (everyone completes their tree).
+3 rounds per level.
+
+### Levels (patterns as letters: R = red ball, S = gold star, B = blue bell, C = green cane)
+| # | Name | Length | Patterns | Win | Stars |
+|---|---|---|---|---|---|
+| 1 | **Ornament Practice** (guided) | ~35 s | No race. The garland lights one ornament at a time (R, S, B, C, then R S B C) and that key glows. Wrong keys use `S.notYet`. In 2P, both players do it side by side. | finish | 3 |
+| 2 | **Copy the Garland** | ~60 s | Full 8-slot pattern shown. Rounds: `RSRSRSRS`, `RRBRRBRR`, `RSBRSBRS`, `CBBCBBCB` (pick 3, random). | 3 rounds | per player: `kit.rate(misses, 1, 4)` |
+| 3 | **What Comes Next?** | ~75 s | The tree already has the first 4 ornaments; the garland shows those 4 and then `? ? ? ?`. Continue the pattern. Units (repeat to 8): `RS` → RSRS·**RSRS**; `RRCC` → RRCC·**RRCC**; `RSB` → RSBR·**SBRS**; `RRB` → RRBR·**RBRR**; `CSSC` → CSSC·**CSSC**; `BCRS` → BCRS·**BCRS**. | 3 rounds | `kit.rate(misses, 1, 4)` |
+| 4 | **Snow Memory** | ~75 s | The 6-slot pattern shows for 4 s (×`timeScale`), then snow covers the garland. F reveals it again for 2 s (counts as a hint, not a miss). Patterns: `RSBRSB`, `CCRCCR`, `SBBSBB`, `RCSRCS`, `BSRRSB` (mirror). | 3 rounds | `kit.rate(misses + peeks, 1, 4)` |
+
+Level 3: store only the repeating unit; hook i (0–7) = `unit[i % unit.length]`. The first 4 hooks are pre-filled, and the player fills hooks 4–7.
+repeating unit; compute them in code with `unit[(i) % unit.length]` and store only the unit: `RS`, `RRCC`, `RSB`, `RRB`, `CSSC`, `BCRS`.
+
+**Pip's speed (solo):** L2 one ornament per 1.8 s, L3 2.2 s (he "thinks": a thought bubble with ?), L4 2.0 s. Pip makes one
+mistake per round so kids see the wiggle. Pip always loses the first round of each level unless the player waits more than 20 s.
+
+### Feedback
+- Right: pop, chime (scale note rising with hook index: `sfx.note(60 + [0,2,4,5,7,9,11,12][i], 0.25)`), and that hook's light turns on.
+- Wrong: the tree wiggle (rotation.z ±6°, 3 cycles over 0.5 s, under 3 Hz), the ornament bounces back, a soft `sfx.miss()`, and the
+  caption "The tree wants a ★ star there".
+- Round win: topper star drops on with `S.burst` gold, the winner's side gets a "ROUND!" shout, and the other side gets "Keep going!".
+  At round end both trees run `chase()` while the HIGH-FIVE key glows: "High-five to start the next round!"
+- Hints (F, per pressing player in 2P is too fiddly, so one shared ladder): (1) "Say the garland out loud: red, star, red, star…"
+  (DOM highlight walks the garland). (2) "Find the part that repeats": the repeating unit gets a bracket. (3) A ghost of the next
+  ornament appears on the hook and its key glows.
+
+### Audio
+Round start: `sfx.chord([60,64,67],0.4)` + say "Go!". High-five: `sfx.drum('clap')` + "Up high!". Finish: `sfx.win()`.
+
+### BEND: "Decorate Anything"
+The toy: one big tree with 16 hooks. Any ornament key adds that ornament (the board-layout basket), SPACE = **LIGHTS** (cycles
+OFF / ON / CHASE / TWINKLE), and CLICK = **SHAKE** (all ornaments drop and bounce, so you start again).
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| HOOKS | slider | 4–16 | 8 |
+| RIVAL PIP | option | OFF · SLEEPY · NORMAL · ZIPPY | NORMAL |
+| PATTERN | option | COPY · NEXT · MEMORY · SURPRISE | COPY |
+| BOUNCY | bool (green) | ornaments bounce on (jelly squash) | OFF |
+| P2 RED KEY…P2 CANE KEY | key pickers (collapsed under "P2 KEYS ▸") | | A W D S |
+
+### bot()
+Read `state().pattern` and `state().filled`, then press `keyOf(pattern[filled])` every 400 ms. Press SPACE on round cards. In 2P,
+alternate presses for P1 and P2.
+
+### Build risk
+- If festive's `xmasTree` exposes `setOrnament(i, type, on)`, use it. If not, place 8 small meshes at fixed hook positions.
+- 2P input: the kit keys map `w a s d` normally, so no special code. Just route by key.
+- The trees must be readable at a glance: keep ornaments big (0.5 u) and limit them to 8.
+
+---
+
+## 5. MIDNIGHT LAUNCH: `midnight-launch`
+
+| | |
+|---|---|
+| **Pitch** | Count down to midnight with the whole crowd, then burst rising fireworks to Auld Lang Syne. Every shell you catch paints the sky. |
+| **Category** | New Year: rhythm and counting back |
+| **Age** | 6–11 |
+| **Frame** | `FRAMES.newyear` |
+| **Why it's cool** | The countdown is something the whole class shouts together, and at zero everyone can make a **human chain** to the BOOM pad for the finale. The fireworks are *in the music*: higher notes come from tubes further right. |
+
+### Controls
+| Key | Action | Rail label |
+|---|---|---|
+| ← | Red tube (low notes C4, D4) | `RED` |
+| ↓ | Green tube (F4) | `GREEN` |
+| ↑ | Gold tube (G4, A4) | `GOLD` |
+| → | Blue tube (high notes C5, D5) | `BLUE` |
+| SPACE | COUNT (during countdown) / BOOM (finale) | `BOOM` |
+| CLICK | same as SPACE (mouse) | `BOOM` |
+
+Tubes stand left to right in **← ↓ ↑ →** order (dance-pad order) so the screen matches a 4-pad floor mat. `meta.controls:
+['left','down','up','right','space','click']`. In 2P, A S W D = P2's tubes.
+
+### DIY controller
+"Make a stomp mat: 4 foil squares on cardboard on the floor (← ↓ ↑ →, left to right) and stand on them in socks with the earth
+clip on your ankle. For the finale, everyone holds hands and the last person taps BOOM."
+
+### Scene
+- Night city: `winterBackdrop` (night), a skyline of dark `S.box` buildings with lit windows, and a big **clock tower** center-back
+  with a DOM digit pin (`s25-digit`) for the countdown.
+- 4 launch tubes on a stage at the front (`S.cyl`, each in its color, keycap pin below). A thin glowing **guide string** rises from each
+  tube to a **burst ring** (a torus) at y = 9. This makes the target zone big and obvious.
+- Crowd: 8–10 simple sprites in party hats at the bottom edge that bounce on every beat and cheer.
+- Fireworks from festive `firework(color, pos)`. Camera: `{ fov: 28, tilt: 8, target: [0, 7, 0], fit: [28, 18] }` (looking up a little).
+
+### Core loop
+1. **Countdown:** the clock shows 10 … 0, one number every 1.2 s (×`timeScale`). Tap SPACE during a number: it lights gold, a
+   sparkler pops, and the crowd shouts it (`sfx.say('Nine!')`). A missed number is just said by the crowd. You can't fail.
+2. **Show:** Auld Lang Syne plays (soft triangle melody). For each charted note, a **shell** rises from its tube along the guide
+   string and reaches the burst ring on the note's beat. Press that tube's key while the shell is in the ring
+   (**±450 ms**, the ring glows) and it **bursts** in that color, with the melody note played loud. Early or late: the shell fizzles
+   (a little puff and a sheepish smiley spark, caption "pfft").
+3. **Finale:** "HAPPY NEW YEAR!" on the tower. BOOM (SPACE) launches the big one: 12 bursts plus the year text "2027" spelled in
+   spark pins (or "HAPPY" if the year is unknown: use `new Date().getFullYear() + (month===11 ? 1 : 0)`).
+
+### Levels
+| # | Name | Length | Content | Win | Stars |
+|---|---|---|---|---|---|
+| 1 | **Light the Fuses** (guided) | ~40 s | Countdown 5→0 (SPACE). Then one shell per tube rises and **freezes in the ring** until you press its key (wrong key: `S.notYet`). Then 4 more in the order RED GOLD GREEN BLUE. | finish | 3 |
+| 2 | **Countdown in the Park** | ~50 s | Countdown 10→0, then the Auld Lang Syne verse (line 1 only), **only the notes ≥ 1 beat**, at 72 bpm, ×2. That's about 16 shells. | reach finale | `kit.rate(missed, 2, 6)` |
+| 3 | **Rooftop Show** | ~60 s | Countdown 10→0. Full verse (lines 1 + 2), notes ≥ 1 beat, 76 bpm. Two shells never rise in the same tube less than 800 ms apart (the chart builder drops any that would). | reach finale | `kit.rate(missed, 3, 8)` |
+| 4 | **Midnight!** | ~75 s | Countdown 10→0, verse ×2. The second time includes the 0.5-beat pickups at 66 bpm (the shortest gap is 455 ms, on *different* tubes only). Finale with a human chain. | reach finale | `kit.rate(missed, 3, 9)` |
+
+### Music: Auld Lang Syne (trad., Burns 1788), F major, `[midi, beats]`
+```js
+const C4=60, D4=62, F4=65, G4=67, A4=69, C5=72, D5=74;
+const AULD = [
+  [C4,1],                                                  // Should
+  [F4,1.5],[F4,.5],[F4,1],[A4,1], [G4,1.5],[F4,.5],[G4,1],[A4,1],   // auld acquaintance be forgot
+  [F4,1.5],[F4,.5],[A4,1],[C5,1], [D5,3],                           // and never brought to mind
+  [D5,1],                                                           // Should
+  [C5,1.5],[A4,.5],[A4,1],[F4,1], [G4,1.5],[F4,.5],[G4,1],[A4,1],   // auld acquaintance be forgot
+  [F4,1.5],[D4,.5],[D4,1],[C4,1], [F4,3],                           // and days of auld lang syne
+];
+const LANE = (m) => m <= 62 ? 'left' : m === 65 ? 'down' : m <= 69 ? 'up' : 'right';
+```
+(Lead: check this by ear. It's the standard melody. If a note sounds off, fix the data; the chart builder takes care of the rest.)
+
+Under the melody: a soft pad `sfx.chord` on F / C / B♭ every bar, and `sfx.drum('kick')` on beat 1 with a `hat` on beat 3 so kids can
+feel the pulse. Captions: "♪ Auld Lang Syne", "Nine!", "[BOOM]", "[pfft]".
+
+### Feedback
+- Burst: firework in the tube color (shape depends on tube: red = peony ball, green = willow, gold = crackle star, blue = ring),
+  melody note louder, crowd jumps, and the HUD **SHOW** counter goes up.
+- Fizzle: a small grey puff, a smiley spark that shrugs and falls, `sfx.noise(0.15, {filter:800})`, and the melody note still plays
+  softly (the song never breaks).
+- Pressing an empty tube: a tiny sparkler fountain (fun, not a miss).
+- Hints (F): (1) "Watch the shell climb the string: press when it's inside the ring." (2) Slow-mo: the next 4 shells rise at 60 %
+  tempo. (3) The ring around the next shell flashes its key glyph big for the next 4 shells.
+- Reduced motion: bursts become color blooms (sphere scale in, no particle spray). Never flash faster than 3 Hz.
+
+### 2P: "Echo Show"
+P1 (arrows) launches a free 4-shell show. Then P2 (A S W D) must echo it. The shells rise in P2's tubes in the same colors as ghost
+outlines, and P2 presses in order with no timing. Swap roles every round. The crowd claps per matched shell. 5 rounds.
+
+### BEND: "Sky Painter"
+The toy: free launch from 4 tubes. Every shell you launch goes into a **16-step show strip** along the bottom, and SPACE = **PLAY SHOW**
+(replays the strip in a loop with Auld Lang Syne). Hold CLICK 1 s = BEND.
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| TEMPO | slider | 60–120 bpm | 76 |
+| RING SIZE | option | BIG (±450) · HUGE (±600) · GIANT (±800) | BIG |
+| SHAPES | option | CLASSIC · HEARTS · STARS · SMILEYS | CLASSIC |
+| GRAVITY | option (green) | MOON (sparks hang) · EARTH · JUPITER (sparks drop fast) | EARTH |
+| FINALE WORD | option | year · HAPPY · WOW · HELLO · MY CLASS | year |
+
+### bot()
+Countdown: press SPACE 300 ms after each number appears. Show: poll every 40 ms, and when `|shell.t - hitT| < 150 ms`, press its lane.
+Finale: SPACE.
+
+### Build risk
+- Use a single beat clock (`kit.time`) and pre-compute each shell's `hitT`. Shells are positions on a curve over time: `y = lerp(0, 9,
+  1 - (hitT - t)/riseTime)` with riseTime = 2 beats.
+- Pool shells (max 12) and firework bursts.
+- Keep the chart builder pure and exported (`chartOf(notes, bpm, {minBeats})`) for a Node self-test.
+
+---
+
+## 6. ROBO-REINDEER: `robo-reindeer`
+
+| | |
+|---|---|
+| **Pitch** | Program Bolt the robot reindeer. Snap arrow blocks into a code line, press RUN, and watch it collect every gift, or bonk a tree and debug. |
+| **Category** | Coding: sequencing, debugging, loops |
+| **Age** | 6–10 |
+| **Frame** | `FRAMES.coding` |
+| **Why it's cool** | You build a real program with your feet or fingers (each pad is a code block), and the code line lights up step by step as Bolt runs it. You can watch your code run. Later, a REPEAT frame lets 2 blocks do the work of 10. |
+
+### Controls
+| Key | Action | Rail label |
+|---|---|---|
+| ↑ | Add block: step back (north, away from you) | `STEP ↑` |
+| ↓ | Add block: step front (south) | `STEP ↓` |
+| ← | Add block: step left | `STEP ←` |
+| → | Add block: step right | `STEP →` |
+| SPACE | RUN the program (while it runs: nothing; after: Bolt walks home and the program stays) | `RUN` |
+| CLICK | UNDO: remove the last block | `UNDO` |
+
+Directions are **absolute** (a compass rose N/E/S/W painted on the mat, and the camera never rotates). This suits ages 6–8.
+`meta.controls: ['up','down','left','right','space','click']`.
+
+### DIY controller
+"Make a code mat: tape 4 arrow cards made of foil on the floor in a plus shape, a big green RUN pad (SPACE), and a red 'oops'
+pad for UNDO (CLICK). Stand on the arrows to write your program, then jump on RUN!"
+
+### Scene
+- A 6×6 snowy **game board** (`mat2d` with a chunky grid, slightly raised tiles via `S.instanced` boxes) center stage. Trees
+  (`xmasTree` small, scale 0.35) are obstacles, and `gift` props (0.6 u) are the goals.
+- **Bolt**: a toy robot reindeer from primitives: a box body, a box head, cone antlers, a sphere nose with a red emissive glow, and
+  little cylinder legs. It hops one tile per step (0.5 s, a `hop` arc).
+- **Code line**: a row of chunky block tiles (3D boxes with arrow decals, or `s25-pill--big` pins) along the front edge of the
+  board, with slots (empty outlines) up to the slot limit. When RUN is pressed, the running block glows and lifts.
+- When the level has a loop: the code line sits inside a bright **REPEAT ×N** bracket (a C-shaped frame with a counter pin that
+  ticks 1, 2, 3 as it loops).
+- A `stringLights` arch over the board lights one bulb per gift collected. Camera: `{ fov: 24, tilt: 38, target: [0, 0, 0], fit: [16, 13] }`
+  (more top-down so the grid reads clearly).
+
+### Core loop
+Look at the board → press arrows to add blocks (each block pops into the next slot with a click sound and Bolt **previews** the
+direction by turning his head) → RUN → Bolt executes block by block (0.5 s per step, ×`timeScale`), collecting gifts he walks over.
+- **All gifts collected** at the end: Bolt does a spin, the gifts fly into a sleigh, and the puzzle is solved.
+- **Bonk** (a tree or the board edge): Bolt bumps, snow plops on his antlers, the block that caused it **shakes and gets a red
+  outline**, and Bolt walks back to the start. The program stays so you can fix it (UNDO back to the red block).
+- **Ends short** (gifts left): Bolt shrugs, his footprints stay on the board as a trace, the gifts still left bounce "over here!",
+  and the program stays.
+
+### Puzzles
+Grid notation: rows are written **top (back, y=5) to bottom (front, y=0)**, x = 0..5 left to right. `R` = Bolt start, `G` = gift,
+`T` = tree, `.` = snow. Goal: walk over every G. All solutions below were checked by BFS (shortest shown; any correct program counts).
+
+**Level 1 · First Steps (guided, unfailable).** No slot limit. Each puzzle: the needed arrow glows and other arrows answer with
+`S.notYet` (they don't add blocks). RUN glows when the program is ready.
+| id | Map (y5 → y0) | Shortest |
+|---|---|---|
+| 1a | `....../....../....../..RG../....../......` | → |
+| 1b | `....../....../...G../...R../....../......` | ↑ |
+| 1c | `....../....../.GR.../....../....../......` | ← |
+| 1d | `....../...G../....../...R../....../......` | ↑ ↑ |
+
+**Level 2 · Plan a Path.** Slot limit 10. ~60 s.
+| id | Map | Shortest | Note |
+|---|---|---|---|
+| 2a | `....../....../....../R...G./....../......` | → → → → | straight line |
+| 2b | `....../....G./....../....../.R..../......` | ↑ ↑ ↑ → → → | one turn (→→→↑↑↑ also fine) |
+| 2c | `G...../....../....../....../....../.....R` | ↑×5 ←×5 | long, which sets up loops |
+| 2d | `....../..G.../..T.../..R.../....../......` | ← ↑ ↑ → | go around a tree |
+| 2e | `....../.TTT../.TGT../.T.T../...R../......` | ← ↑ ↑ | the gift is in a tree pen with one opening |
+
+**Level 3 · Bugs and Gifts.** Slot limit 10. Two gifts, and one "fix the bug" puzzle.
+| id | Map | Shortest | Note |
+|---|---|---|---|
+| 3a | `....../.G..G./....../....../...R../......` | ↑ ↑ ↑ → ← ← ← | two gifts: plan the order |
+| 3b | `....../.TTTG./...T../.T.T../RT..../......` | ↑ ↑ ↑ ↑ → → → → ↓ | over the top of the fence |
+| 3c | `....../..G.../TTT.T./....../R...../......` | ↑ → → → ↑ ↑ ← | **Fix the bug:** the program starts pre-filled as `↑ → → → ↑ ↑ →`. Run it: Bolt passes the gift. UNDO once, press ←. |
+| 3d | `G....G/.TTTT./....../.TTTT./....../R.....` | ↑×5 →×5 | 10 blocks exactly, so it barely fits! Bolt says "Phew, that's a long program…" (sets up Level 4) |
+
+**Level 4 · Loop Lab.** The code line is inside **REPEAT ×N** (N is fixed by the puzzle and shown on the bracket). The slot limit
+forces a loop. The card explains: "Your blocks run N times!"
+| id | Map | Slots | Repeat | Solution body | Note |
+|---|---|---|---|---|---|
+| 4a | `....../....../....../....../....../RGGGGG` | 1 | ×5 | → | five gifts in a row |
+| 4b | `....G./...G../..G.../.G..../R...../......` | 2 | ×4 | ↑ → (or → ↑) | staircase |
+| 4c | `.....G/....GT/...GT./..GT../.GT.../RT....` | 2 | ×5 | ↑ → (only this order works: → first bonks the tree) | order matters inside loops |
+| 4d | `....../....../....../....G./T.G.../R.....` | 3 | ×2 | → → ↑ | wide stairs |
+
+If a body is too short or wrong, the bracket counter shows which lap Bolt was on when it went wrong ("Lap 2 bonk!"). Implement
+`run(map, body, repeat)` as a pure function and test every row above in `selfTest()`.
+
+### Win / stars
+Each level is solved when all its puzzles are solved. Stars per level: `kit.rate(failedRuns, 1, 4)`. A **gold gear** badge (not a
+star) goes on any puzzle solved with the shortest program, shown as "Shortest program!", which gives a reason to replay.
+
+### Feedback
+- Add block: `sfx.tick()` + `sfx.note(72 + dirIndex*2, 0.08)` and the block pops in. UNDO: the block flies off, with `sfx.sweep(600,300,0.12)`.
+- Each step on RUN: a step blip (rising pitch per step), and the running block glows. Gift collected: `sfx.good()`, a bulb lights, `S.burst`.
+- Bonk: `sfx.drum('kick',0.5)` + `sfx.miss()`, caption "[bonk] Bolt hit a tree at block 4."
+- Hints (F): (1) "Trace it with your finger first. Where is the first turn?" Bolt's head points toward the nearest gift. (2) Footprint
+  ghosts show the first half of a shortest path on the board. (3) The next correct block shows as a ghost in the code line and its
+  key glows.
+
+### BEND: "Build-a-Board" (a level maker for a friend)
+Two phases, toggled with SPACE: **EDIT** and **CODE**.
+- EDIT: arrows move a glowing cursor on the board. CLICK tap stamps the current brush on the tile. The brush cycles with a BEND row,
+  or by stamping the same tile again (snow → tree → gift → Bolt start → snow). SPACE = "TRY IT" (switches to CODE).
+- CODE: the normal game on your board. If solved, it's saved to `ctx.store` (keep the last 5 boards), and the card offers "PLAY A SAVED BOARD".
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| BOARD SIZE | option | 4×4 · 6×6 · 8×8 | 6×6 |
+| STEP SPEED | slider | SLOW 0.8 s · 0.5 s · ZIPPY 0.25 s | 0.5 s |
+| REPEAT | option | OFF · ×2 · ×3 · ×4 · ×5 | OFF |
+| WRAP EDGES | bool (pink power) | walk off one side and appear on the other | OFF |
+| ICY | bool (green movement) | Bolt slides until he hits something (a whole new puzzle type!) | OFF |
+
+### bot()
+For each puzzle: run BFS (or read the stored body), UNDO any prefilled wrong block (3c), then for each block
+`await kit.keys.press(key, 80); await kit.after(250)`, then SPACE, then wait for `state().phase === 'solved'`. Level 1: press the glowing key.
+
+### Build risk
+- The grid logic is about 60 lines (pure: `parse`, `run`, `bfs`). Do it first and test it in Node.
+- Animation is a promise chain of hops. Make RUN cancelable (if G menu or destroy happens during a run, check a `runId` token).
+- The code line in DOM pins is easier than 3D text. Keep the 3D parts to the board and Bolt.
+
+---
+
+## 7. NORTH POLE POST: `north-pole-post`
+
+| | |
+|---|---|
+| **Pitch** | Letters to the North Pole are piling up! Read each one and toss it into the right mail sack: by rhyme, by missing letter, by word kind. |
+| **Category** | English: phonics (rhyme families, vowels), spelling, parts of speech |
+| **Age** | 6–9 (Level 4 to 10) |
+| **Frame** | `FRAMES.english` |
+| **Why it's cool** | Each sack is a pad you **throw** to. Letters arc across the post office and sacks gulp them with a satisfied burp, or hiccup back the wrong ones while saying why ("Tree… light? Those don't rhyme!"). Nothing is timed; reading is the challenge. |
+
+### Controls
+| Key | Action | Rail label |
+|---|---|---|
+| ← | Toss to the LEFT sack | `LEFT` (relabeled live to the sack's name: e.g. `-OW`, `O`, `THING`) |
+| ↑ | Toss to the BACK sack | `BACK` (e.g. `-EE`, `ACTION`) |
+| → | Toss to the RIGHT sack | `RIGHT` (e.g. `-IGHT`, `DESCRIBE`) |
+| ↓ | Toss to the FRONT sack | `FRONT` (e.g. `-ELL`) |
+| SPACE | READ IT: say the word or sentence again | `READ IT` |
+| CLICK | READ IT (mouse) | `READ IT` |
+
+The sacks stand around the sorting gate **in the board's own layout** (left, back, right, front), so the pad you touch is where the
+sack is. Rail labels change per level (≤ 8 chars, from the list below). Unused sacks in a level are asleep (Zzz, `is-off`).
+`meta.controls: ['left','up','right','down','space']`.
+
+### DIY controller
+"Make 4 mail sacks: paper bags with a foil patch on the front, one on each arrow. A foil 'read it' button for SPACE. Write each sack's
+label on a sticky note and change it every level!"
+
+### Scene
+- An elf post office: a chute at the back drops envelopes onto a short **conveyor** that ends at the **sorting gate** center stage,
+  where the envelope stands up big and faces the camera (a `S.mat2d`-style plane, or a DOM `s25-pill--big` pin with the word, and a
+  small drawn picture when one exists: snow, tree, bell, star…).
+- 4 sacks (`S.cyl` + `S.sphere` tied top, burlap colors, each with a label pin and keycap) around the gate in board layout. Pip the
+  elf (sprite) stands at the gate and throws.
+- Cozy room: a `xmasTree` in the corner, `stringLights` along the ceiling (a bulb per sorted letter), and `snowfall` in the window.
+- Camera: `{ fov: 24, tilt: 30, target: [0, 2, 0], fit: [22, 13] }`.
+
+### Core loop
+A letter arrives at the gate and its word is **read aloud** (`kit.sfx.say(word)`; the caption shows it too). The player picks a sack.
+Pip throws it (a 0.5 s arc). **Right:** the sack gulps, wiggles and says the word with its family ("Glow, snow!"), and a bulb lights.
+**Wrong:** the sack hiccups it back to the gate and *says the contrast*. The right sack's label glows. The player tries again (max 1
+miss per letter, then the right sack glows hard and the other pads `notYet`). Letters wait. Nothing is timed.
+
+### Levels and content (complete lists)
+**Level 1 · Two Sacks (guided).** Sacks: ← SNOW (-ow), → TREE (-ee). The right sack glows and wrong presses `S.notYet` (no miss).
+Words: `glow, bee, show, see, bow (the ribbon), knee`. Rail labels: `-OW`, `-EE`.
+
+**Level 2 · Rhyme Time.** 4 sacks: ← **-OW** (snow), ↑ **-EE** (tree), → **-IGHT** (night), ↓ **-ELL** (bell). 12 letters per round,
+3 from each family, random order with no 3 in a row the same.
+| Sack | Pool |
+|---|---|
+| -OW (snow) | glow, show, slow, throw, grow, blow, crow, below |
+| -EE (tree) | bee, see, free, knee, three, ski, key, me |
+| -IGHT (night) | light, bright, kite, white, bite, write, tight, flight |
+| -ELL (bell) | shell, well, tell, smell, yell, spell, fell, sell |
+Teaching moments (the sack's line when right): *ski / key / me* "different spelling, same sound!"; *kite / bite / white / write* "the
+ending sounds the same even when it's spelled differently!".
+
+**Level 3 · Smudged Letters (missing letter).** The envelope shows a word with one smudge. The 4 sacks become 4 **letters** (labels
+are the letters). Each item has exactly one choice that makes a real word (checked: no alternative real words among the choices).
+| Word (picture) | Shown | Choices ← ↑ → ↓ | Answer |
+|---|---|---|---|
+| snow | sn_w | o a i e | o |
+| sled | sl_d | e a o u | e |
+| star | st_r | a o u e | a |
+| gift | g_ft | i a o u | i |
+| elf | e_f | l r s t | l |
+| cold | c_ld | o a e i | o |
+| frost | fr_st | o a i e | o |
+| drum | dr_m | u e i o | u |
+| moon | m_on | o a e i | o |
+| wish | w_sh | i e u o | i |
+| tree | t_ee | r l n m | r |
+| snow | _now | s b m p | s |
+| mitten | mi_ten | t d s n | t |
+| candy | c_ndy | a e o u | a |
+Shuffle the choice order for each item; the table order is only for checking. A round has 8 items. A right letter "stamps" into the
+word, and the sack reads the whole word. A wrong letter is stamped for a moment and read aloud ("sn-a-w… snaw? That's not a word!"),
+then it peels off.
+
+**Level 4 · Word Kinds.** 3 sacks: ← **THING** (noun: a person, place or thing), ↑ **ACTION** (verb: something you do), → **DESCRIBE**
+(adjective: tells what it's like). ↓ sleeps. Each letter carries a short **sentence** with the word highlighted, so the context
+settles any word that could be two kinds. 12 per round, 4 per kind.
+| THING (noun) | ACTION (verb) | DESCRIBE (adjective) |
+|---|---|---|
+| The **sled** is fast. | We **sing** loudly. | The wind is **cold**. |
+| My **mitten** is red. | Dad will **bake** bread. | My hat is **fuzzy**. |
+| A **reindeer** can fly. | I **shiver** in the snow. | Look at the **shiny** bell. |
+| This **cookie** is warm. | Let's **build** a fort. | Santa is **jolly**. |
+| Santa climbs the **chimney**. | **Throw** the snowball! | The cat is **sleepy**. |
+| Our **snowman** has a hat. | Puppies **wiggle**. | A **tiny** mouse peeks out. |
+| The **elf** is busy. | Elves **giggle** a lot. | The star is **bright**. |
+| I lost my **scarf**. | We **skate** on the pond. | Candy canes are **sticky**. |
+| Light the **candle**. | Owls **hoot** at night. | The cabin is **cozy**. |
+| Look at the **star**! | Snowflakes **fall** softly. | It's a **frosty** morning. |
+Wrong-sack lines: THING sack holding a verb: "Can you *sing* it? Can you hold it? You can't hold *sing*. You do it!" ACTION sack
+holding an adjective: "Can you *cozy*? No… it tells what the cabin is LIKE." DESCRIBE sack holding a noun: "*Sled* doesn't tell
+what something is like. It IS a thing!"
+
+### Stars
+`kit.rate(misses, 1, 4)` per level (L1 always 3).
+
+### Feedback
+- Right: gulp (`sfx.drum('kick',0.4)` + `sfx.good()`), the sack wiggles, a bulb lights, and every 4th correct gets `S.shout(kit.praise())`.
+- Wrong: hiccup (`sfx.sweep(300,700,0.15)`), the letter bounces back, the sack says the contrast line (captioned), and the right sack's
+  label glows. No score shaming; only a small miss tally on the HUD (`TRIES`).
+- Hints (F): (1) "Press READ IT and listen to the end of the word" (rhyme) / "Try each letter in your head" (smudge) / "Can you do it,
+  hold it, or does it describe?" (kinds). (2) Each sack says its example word next to the current word: "Snow… glow. Tree… glow."
+  (3) The right sack glows and puffs a little snow.
+
+### BEND: "Silly Sentence Machine"
+The toy: 4 sacks hold word kinds (← THING, ↑ ACTION, → DESCRIBE, ↓ PLACE). Each press pulls a random word from that sack into the
+sentence frame on the big envelope: **"The [DESCRIBE] [THING] likes to [ACTION] [PLACE]."** e.g. "The fuzzy reindeer likes to giggle on the roof."
+SPACE reads it aloud with the chosen voice. PLACE list: `on the roof, in a sock, at the North Pole, under the tree, on the moon, in the snow`.
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| WORD SET | option | RHYMES · LETTERS · WORD KINDS · SILLY SENTENCES | SILLY SENTENCES |
+| SACKS | slider | 2–4 | 4 |
+| BELT | option | WAITS · SLOW · MEDIUM (a letter waits 6 / 4 s at the gate, then goes to a "later" pile that returns at the end) | WAITS |
+| VOICE | option | ELF (pitch 1.5) · SANTA (0.6) · ROBOT (1.0, rate 0.8) · NORMAL | NORMAL |
+| AUTO READ | bool (red magic) | every letter is read when it arrives | ON |
+
+### bot()
+`state().answerKey` gives the right key for the current letter. Wait 400 ms, then press it. On a level card, press SPACE.
+
+### Build risk
+- Speech: `sfx.say` may be unavailable. The caption and the big envelope text carry everything, so never block on speech.
+- Keep all word data in one exported `CONTENT` object and self-test it: unique answers, label lengths ≤ 8, and every word ≥ 18 px when shown.
+- Pictures: draw only 8 simple icons on a canvas (snow, tree, star, bell, gift, sled, moon, mitten). Otherwise show only the word.
+
+---
+
+## 8. COCOA COUNT CAFÉ: `cocoa-count`
+
+| | |
+|---|---|
+| **Pitch** | Run a cozy cocoa café: hold the pour pad and the marshmallow machine counts by 2s, 5s or 10s. Stop at exactly what each customer ordered. |
+| **Category** | Math: skip counting, tens and ones, multiplication as groups, factors |
+| **Age** | 6–10 |
+| **Frame** | `FRAMES.math` |
+| **Why it's cool** | You **hold** a pad and *hear and see* the count go up, "5… 10… 15…", with marshmallows stacking in color-banded groups. Pour too many and the mug overflows and a reindeer slurps the spill. Same number, different scoops: you find out there are many ways to make 12. |
+
+### Controls
+| Key | Action | Rail label | |
+|---|---|---|---|
+| SPACE (hold) | POUR: one scoop drops right away, then one every 0.8 s while held | `POUR` | hold |
+| ← | Smaller scoop (cycle down the level's sizes) | `SMALLER` | |
+| → | Bigger scoop | `BIGGER` | |
+| ↓ | SPOON OUT: take the last scoop back out | `SPOON` | |
+| ↑ | SERVE the mug | `SERVE` | |
+| CLICK | SERVE (mouse) | `SERVE` | |
+
+`meta.controls: ['space','left','right','down','up','click']`, `meta.holds: ['space']`. With `kit.settings.easyInput`, each tap of
+SPACE = exactly one scoop (no hold needed). Pour interval = 0.8 s × `timeScale`. A scoop never lands while you're not holding.
+
+### DIY controller
+"Make a pour lever: a foil-wrapped spoon (or real metal spoon!) on SPACE. Hold it while you count out loud. Foil marshmallow pads
+for ← → (scoop size), a mug cut-out for ↑ SERVE and a 'spoon out' pad for ↓."
+
+### Scene
+- Cabin café counter (wood `S.box` counter, `xmasTree` and `stringLights` behind, `snowfall` in the windows).
+- Center: a big **mug** (`S.cyl`, cocoa surface plane inside) with a **tick ruler** on its side (a DOM pin column of numbers 0…target
+  with a ★ at the target line).
+- Above: the **marshmallow machine**: a chunky box with a dial showing the current scoop size (a big Bungee number pin) and a chute.
+- Marshmallows: instanced cubes (`S.instanced`, max 120). Each scoop is a cluster that drops in, and **scoops alternate between two
+  colors** (white / pink) so groups are visible. They stack in rows of 10 inside the mug (a ten-frame look).
+- Counter: the customer sprite (snowman, penguin, reindeer, elf: drawn sprites) with an **order bubble** (`s25-bubble`): "12, please!"
+  or "4 scoops of 5!" A running **number sentence** pill under the mug: `5 + 5 + 5 = 15`.
+- Camera: `{ fov: 24, tilt: 18, target: [0, 3.5, 0], fit: [20, 12] }`.
+
+### Core loop
+Read the order → choose the scoop size (← →) → hold POUR. Each scoop lands with a plop and the **skip-count is spoken and shown**
+("10!") → release → SPOON OUT if over → SERVE.
+- **Exact:** the customer sips, happy steam hearts rise, and the number sentence turns into its best form (`4 × 5 = 20`).
+- **Too many:** foam overflows the rim, the reindeer slurps the spill, and the customer says "I wanted 12. That's 15: 3 too many!"
+  The mug comes back (nothing is lost) and SPOON glows.
+- **Too few:** the customer peeks in: "12 please. I see 10. Just 2 more!" The mug comes back.
+
+### Levels and orders (complete)
+| # | Name | Length | Scoops | Orders (in order) | Win | Stars |
+|---|---|---|---|---|---|---|
+| 1 | **First Cups** (guided, unfailable) | ~35 s | 1 (fixed) | 3, 5 | **Auto-stop** at the target (the machine clicks shut), and SERVE glows | finish | 3 |
+| 2 | **Skip Along** | ~60 s | fixed per order (dial set by the customer) | by 2s: 6, 10, 14 · by 5s: 15, 25, 30 · by 10s: 40, 70 | 8 served | `kit.rate(wrongServes, 1, 4)` |
+| 3 | **Tens and Ones** | ~75 s | 1 and 10 (← →) | 23, 36, 41, 18, 52, 65 | Number sentence shows `2 tens + 3 ones = 23`. **Bonus gear** for the fewest scoops (tens first). | 6 served | `kit.rate(wrongServes, 1, 4)` |
+| 4 | **Groups Of** | ~75 s | given by the order | "3 scoops of 2", "4 scoops of 5", "2 scoops of 10", "5 scoops of 3", "3 scoops of 4", "6 scoops of 2" | The mug shows a scoop counter ("scoop 3 of 4"). After serving: `5 + 5 + 5 + 5 = 20` becomes `4 × 5 = 20`. | 6 served | `kit.rate(wrongServes, 1, 4)` |
+| 5 | **Many Ways** (factors) | ~75 s | 2, 3, 4, 5 free choice | 12, 20, 18, 15, 16, 24 | Any scoop that fits exactly works. With a scoop that can't hit it (12 with 5s: 10 then 15), the machine's dial wobbles after the overflow: "5s jump over 12! Try another scoop." Second customer with the **same number** asks for "a different scoop than last time!" | 6 served | `kit.rate(wrongServes, 1, 4)` |
+
+Level 5 valid scoops: 12 → 2, 3, 4 · 20 → 2, 4, 5 · 18 → 2, 3 · 15 → 3, 5 · 16 → 2, 4 · 24 → 2, 3, 4. Store `{n, sizes}` and check with `n % size === 0`.
+
+### Feedback
+- Each scoop: a plop (`sfx.note(60 + k*2 (capped), 0.12, 'sine')`, rising with the count), the count is spoken (`sfx.say(String(total))`,
+  interrupt on), and the ruler tick lights.
+- Serve exact: `sfx.good()` + slurp (`sfx.noise(0.3,{filter:900})`), hearts `S.burst`, a customer hop, and coins drop into a tip jar (HUD **CUPS**).
+- Over / under: see above. `sfx.miss()` is soft. The model shows the difference (an overflow height or an empty gap with a "2 more" bracket).
+- Hints (F): (1) "Count out loud with the machine: 5, 10, 15…" (2) The ruler highlights where the scoops will land (ghost
+  marshmallows at each skip-count line up to the target). (3) A big pin says how many scoops ("4 scoops!"), or for Level 3 "2 tens, then 3 ones".
+
+### BEND: "Cocoa Lab"
+The toy: free pouring into a giant mug (max set by MUG SIZE). The number sentence keeps going, and a **number line** under the counter
+lights each total. CLICK tap = drink it (empties the mug with a big slurp). Hold CLICK 1 s = BEND.
+| Row | Kind | Values | Default |
+|---|---|---|---|
+| SCOOP SIZES | option | 1·2 · 2·5·10 · 3·4 · 6·7·8·9 · ALL | 2·5·10 |
+| POUR SPEED | slider | SLOW 1.2 s · 0.8 s · FAST 0.5 s | 0.8 s |
+| MUG SIZE | option | 20 · 50 · 100 | 50 |
+| TOPPING | option (purple effect) | MARSHMALLOWS · SPRINKLES · SNOWFLAKES · TINY REINDEER | MARSHMALLOWS |
+| AUTO-STOP | bool (blue rules) | stops at the order line | OFF |
+
+### bot()
+For each order: compute the scoop (L5: smallest valid ≥ 2; L3: tens then ones). Press ←/→ until `state().scoop` matches. Then press
+SPACE `k` times with `kit.keys.press('space', 120)` and `kit.after(900)` between (a tap = one scoop because the first scoop drops on
+press), then ↑ SERVE.
+
+### Build risk
+- Holding: drive the pour with `kit.every`-like logic in `onFrame`: `if (isDown('space') && t >= nextScoopT) scoop()`. The first
+  scoop happens on `keys.on('space')`. This works with latch and with easyInput (tap = one scoop).
+- Marshmallow stacking: instanced cubes at precomputed slots (rows of 10). Keep it to 120 max and cap orders at 100 (BEND).
+- Speech overlap: `say` with interrupt so the counts don't pile up. The caption always shows the total.
+
+---
+
+## 9. Cross-game checklist for engineers
+- `meta`: `id, title, controls, holds?, modes: ['play','remix'], pathway: 'holiday'`. Expose `window.__game = { state, level, win, bot }`.
+- Stage: `createStage25d(root, kit, { frame: FRAMES[key].frame, frameDark: FRAMES[key].dark, rail, transport: [{key:'f',label:'HINT'},{key:'g',label:'MENU'}], hud, camera })`.
+- Intro: PAD CHECK strip, then intro card (DIY line, then how to play, with keys `SPACE PLAY` and, where it applies, `↓ 2 PLAYERS`).
+- Per level: level-intro card → play → `ctx.progress(i/n)` → level-done card with stars. Then `ctx.complete({ stars: min-or-avg })` once.
+- Pure logic exported, plus `selfTest()` (content validity: Robo-Reindeer BFS, Midnight Launch chart gaps ≥ 400 ms on the same tube, North Pole
+  Post unique answers, Cocoa Count factor table).
+- Every game: text ≥ 18 px, captions for sounds, `kit.reducedMotion` checked where drawing, no flashing > 3 Hz, windows × `timeScale`.
+- Each game's BEND rows use the shared `bend.js` panel (↑↓ row, ←→ value, SPACE play, hold CLICK 1 s to reopen).
