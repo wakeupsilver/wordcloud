@@ -148,13 +148,13 @@ const CSS = `
 .ml-tubepin .s25-key{min-width:32px;height:30px;font-size:15px}
 .ml-p2{display:none}
 .ml-two .ml-p2{display:inline-grid;background:#ff5fa2;color:#fff;margin-left:2px}
-.ml-strip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:7px 10px;z-index:3;
+.ml-strip{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:7px 10px;z-index:3;
   background:rgba(31,26,46,.88);border:3px solid #fff;border-radius:16px;box-shadow:4px 4px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;color:#fff;font-size:20px}
 .ml-strip__lab{padding:0 6px 0 2px;letter-spacing:.04em;white-space:nowrap}
 .ml-cell{width:38px;height:38px;border-radius:10px;border:3px solid #4a4466;display:grid;place-items:center;font-family:'Bungee','Arial Black',sans-serif;font-size:18px;color:${INK}}
 .ml-cell.is-now{outline:4px solid #fff;outline-offset:1px}
 .ml-cell.is-done{opacity:.35}
-.ml-tell{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);opacity:0;z-index:3;padding:6px 18px 8px;border-radius:999px;background:#fff;color:${INK};
+.ml-tell{position:absolute;left:50%;top:var(--tell-top,16px);transform:translate(-50%,-12px);opacity:0;z-index:3;padding:6px 18px 8px;border-radius:999px;background:#fff;color:${INK};
   border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;font-weight:700;font-size:22px;white-space:nowrap;transition:opacity .25s,transform .25s;pointer-events:none}
 .ml-tell.is-on{opacity:1;transform:translate(-50%,0)}
 .s25[data-motion=reduced] .ml-tell{transition:none}
@@ -528,6 +528,8 @@ export function mount(root, ctx) {
       for (let i = 1; i <= 5 && nt < trail.max; i++) trail.set(nt++, x + (S.reducedMotion ? 0 : Math.sin(i * 2.1 + s.hitT) * 0.08), y - i * 0.32, TUBE_Z + 0.1, i < 2 ? '#fff2c4' : c, 1 - i / 6);
     }
     cores.count(nc); cores.commit(); trail.count(nt); trail.commit();
+    const ec = G.phase === 'echoFollow' && G.echo && G.echo.seq[G.echo.step];
+    if (ec) { inWin[ec] = 1; bigLane[ec] = 1; }
     G.shells = G.shells.filter((s) => !s.gone || false);
     // rings + halos (steady glow while a shell is inside: on/off at most ~1 Hz, never a strobe)
     LANES.forEach((k, i) => {
@@ -537,7 +539,9 @@ export function mount(root, ctx) {
       r.m.opacity = 0.45 + 0.55 * Math.min(1, r.k);
       r.m.color.set(LANE_COL[k]).lerp(WHITE, Math.min(0.6, r.k * 0.45));
       halo.dim(i, 0.12 + 0.75 * Math.min(1.2, r.k));
-      const want = !!bigLane[k] && (G.phase === 'guided' || G.phase === 'show');
+      const want = !!bigLane[k] && (G.phase === 'guided' || G.phase === 'show' || G.phase === 'echoFollow');
+      const glyph = G.phase === 'echoFollow' && G.echo && G.echo.leader === 1 ? LANE_P2[k] : k;
+      if (want && ringPins[k].glyph !== glyph) { ringPins[k].glyph = glyph; ringPins[k].set(`<span class="s25-key"${glyph !== k ? ' style="background:#ff5fa2;color:#fff"' : ''}>${S.keycap(glyph)}</span>`); }
       if (ringPins[k].shown !== want) ringPins[k].show(want);
       // tube recoil
       const tb = tubes[k];
@@ -859,6 +863,7 @@ export function mount(root, ctx) {
     setHints('echo');
     G.song = makeSong([], 80, { music: false, start: G.t });
     echoEl = S.view.ownerDocument.createElement('div'); echoEl.className = 'ml-strip'; S.view.appendChild(echoEl);
+    S.view.style.setProperty('--tell-top', '76px');
     const miss = [0, 0];
     S.hud.set('count', null);
     for (let round = 0; round < 5; round++) {
@@ -878,7 +883,7 @@ export function mount(root, ctx) {
       sfx.drum('clap', 1); cheer(10, 0.6);
       await kit.after(900);
     }
-    echoEl.remove(); echoEl = null; G.echo = null;
+    echoEl.remove(); echoEl = null; G.echo = null; S.view.style.removeProperty('--tell-top');
     G.song = null;
     await finale();
     if (!alive) return;
@@ -928,9 +933,10 @@ export function mount(root, ctx) {
     };
     G.song = sg;
     S.rail.glow('space', false);
+    spacePin.set(`<span class="s25-key">SPACE</span> STOP`);
     renderStrip();
   }
-  function stopShow() { const ty = G.toy; ty.playing = false; G.song = null; G.shells.forEach((s) => { if (s.catchable) { s.gone = true; s.judged = true; } }); renderStrip(); }
+  function stopShow() { const ty = G.toy; ty.playing = false; G.song = null; spacePin.set(`<span class="s25-key">SPACE</span> PLAY SHOW`); G.shells.forEach((s) => { if (s.catchable) { s.gone = true; s.judged = true; } }); renderStrip(); }
   function toggleShow() {
     const ty = G.toy;
     if (ty.playing) { stopShow(); return; }
@@ -952,6 +958,7 @@ export function mount(root, ctx) {
     if (Array.isArray(saved) && saved.length === 16) { G.toy.strip = saved.map((k) => (LANES.includes(k) ? k : null)); G.toy.cursor = G.toy.strip.findIndex((k) => !k); if (G.toy.cursor < 0) G.toy.cursor = 0; }
     G.song = null;
     stripEl = S.view.ownerDocument.createElement('div'); stripEl.className = 'ml-strip'; S.view.appendChild(stripEl);
+    S.view.style.setProperty('--tell-top', '76px');
     renderStrip();
     S.hud.set('count', null); S.hud.set('show', 'SKY PAINTER');
     spacePin.set(`<span class="s25-key">SPACE</span> PLAY SHOW`); spacePin.show(true);

@@ -23,7 +23,7 @@ export const meta = {
 const INK = F.INK;
 const CUBE = 0.5, PITCH = 0.56, GAP = 0.24;           // marshmallow size, slot pitch, the 5|5 gap of the ten-frame
 const COUNTER_TOP = 1.72, MUG_BASE = 0.3, MM_Z = 0.85;
-const CUST_X = -9.3, CUST_Z = -2.4, MUG_HOME = [0, COUNTER_TOP, 0.25];
+const CUST_X = -10.6, CUST_Z = -2.4, MUG_HOME = [0, COUNTER_TOP, 0.25];
 const SPOON_AT = [6.9, COUNTER_TOP, 0.95], JAR_AT = [9.8, COUNTER_TOP, 0.5];
 const SCOOP_COL = ['#fffaf2', '#ff9cc6'];
 const TOPPINGS = {
@@ -274,7 +274,7 @@ export function mount(root, ctx) {
   const glassMat = S.mat('#d8f3ff', { transparent: true, opacity: 0.2 });
   const glass = new T.Mesh(S.geo.box(6.5, 1, 2.5, 0.3), glassMat); glass.renderOrder = 4; mugG.add(glass);
   const cocoa = S.box(6.15, 1, 1.05, { r: 0.12, color: '#7a3f22', parent: mugG, at: [0, 0, 0] });
-  const base = S.box(6.6, MUG_BASE, 2.6, { r: 0.12, color: '#e8f7ff', parent: mugG, at: [0, MUG_BASE / 2, 0] });
+  const base = S.box(6.6, MUG_BASE, 2.2, { r: 0.12, color: '#e8f7ff', parent: mugG, at: [0, MUG_BASE / 2, 0] });
   const rim = S.group({ parent: mugG });
   for (const [w, d, x, z] of [[6.8, 0.22, 0, 1.24], [6.8, 0.22, 0, -1.24], [0.22, 2.7, -3.3, 0], [0.22, 2.7, 3.3, 0]]) S.box(w, 0.2, d, { r: 0.06, color: '#ffffff', parent: rim, at: [x, 0, z] });
   const handle = new T.Mesh(new T.TorusGeometry(0.9, 0.26, 10, 22, Math.PI), S.mat('#e8f7ff')); ownGeo.push(handle.geometry);
@@ -299,7 +299,7 @@ export function mount(root, ctx) {
   const flyIns = S.instanced(mmGeo.MARSHMALLOWS, S.mat('#ffffff'), 12, { colors: true });
   const steam = F.glowPoints(S, 8, { size: 1.3 });
   const slotX = (c) => (c - 4.5) * PITCH + (c >= 5 ? GAP / 2 : -GAP / 2);
-  const slotY = (r) => MUG_BASE + 0.05 + CUBE / 2 + r * PITCH;
+  const slotY = (r) => MUG_BASE + 0.28 + CUBE / 2 + r * PITCH;
   const slot = (i) => [slotX(i % 10), slotY(Math.floor(i / 10)), MM_Z];
   const M = { rows: 2, H: 2, cap: 20, s: 1 };
   function setMugRows(rows) {
@@ -389,7 +389,7 @@ export function mount(root, ctx) {
       });
     }
   }
-  const pinServe = F.keyPin(S, 'up', remix ? 'DRINK' : 'SERVE', () => V3(-8.6, COUNTER_TOP - 0.1, 1.75), { anchor: 'top' });
+  const pinServe = F.keyPin(S, 'up', remix ? 'DRINK' : 'SERVE', () => V3(-9.4, COUNTER_TOP - 0.1, 1.75), { anchor: 'top' });
   // the café reindeer pup who slurps spills
   const pup = S.sprite({ draw: DRAW.reindeer, w: 256, h2: 320, height: 3.4, at: [15, -2.2, -1.2], mood: 'happy' });
   const puddle = S.sphere(1, { seg: 16, color: '#fff1dc', at: [4.7, COUNTER_TOP + 0.02, 1.25], sy: 0.12 });
@@ -402,7 +402,7 @@ export function mount(root, ctx) {
   const bubble = document.createElement('div'); bubble.className = 's25-bubble cc-order';
   bubble.innerHTML = '<span class="s25-bubble__who"></span><span class="cc-say"></span>';
   const bubWho = bubble.querySelector('.s25-bubble__who'), bubSay = bubble.querySelector('.cc-say');
-  const bubPin = S.pin(bubble, () => V3(cur ? cur.spr.obj.position.x + 1.4 : -8, 6.3, CUST_Z), { anchor: 'bottom' });
+  const bubPin = S.pin(bubble, () => V3(cur ? cur.spr.obj.position.x + 2.2 : -8, 6.3, CUST_Z), { anchor: 'bottom' });
   bubPin.show(false);
   function say(html, mood) {
     bubSay.innerHTML = html;
