@@ -15,13 +15,14 @@ The walker (Kip) is 1.5 u tall. Times are game seconds. Notes are MIDI numbers (
 | symptom in `current-world-*.png` | cause | fix in this sheet |
 |---|---|---|
 | everything looks the same size | the tree, the houses and the walker are all 2–4 u, so nothing reads as big | scale contrast: Kip 1.5 u, landmarks 8–14 u, Banana Mountains 36–46 u (§1, §4) |
-| flat, even, lilac light | one hemisphere light plus a sun, no dark areas, no rim light | blue-hour sky, warm pools of light, a cool rim from behind, fog for depth (§7) |
+| flat, even, lilac light | one hemisphere light plus a sun, no dark areas, no rim light, no shadows | blue-hour sky, real soft shadows, warm pools of light, a cool rim, bloom, tilt-shift, fog for depth (§7.1b) |
 | props in a field | no ground design: discs on a white plane | the ground IS a giant Makey Makey board: traces, pads, clip holes, red PCB cliffs (§2) |
 | flat-disc "mats" | a mat is just a coloured circle | a mat is a copper **clip hole**: Kip clips his tail in and the circuit closes (§2.3) |
 | generic boxes for games | landmarks are small houses with a label | seven set pieces with clear silhouettes, each with an idle show and a reaction (§4) |
 | a static camera | far, fixed tilt, no lead, no zoom | a camera rig with lead, landmark framing and an intro fly-over (§5.5) |
 | silence | no music bed | a generative carol at 96 BPM that changes by zone; each landmark hums its motif (§8) |
-| the info bubble covers the scene | a centred bubble over the landmarks | a docked card on the left, ribbon signs on the landmarks (§9) |
+| the info bubble covers the scene | a centred bubble over the landmarks | one small GO prompt at the bottom, ribbon signs on the landmarks (§1A.6) |
+| "a mix of pixelated fonts" | five families incl. a pixel font, text glyphs as key icons, words everywhere | one rounded display family + one reading family, vector keycaps, one-word labels (§1A) |
 
 ---
 
@@ -265,7 +266,7 @@ beat. Everything else is decoration for these six ideas.
 | element | spec |
 |---|---|
 | board slab | 68 × 44 u, x −34…34, z −24…20, corner radius 6, top `y = 0`, thickness 3 (bottom `y = −3`). Side faces `#e8112d` with a 0.25 u `#ff3b4f` lip on top and `#7d0718` on the bottom 0.6 u. Silkscreen symbols on the front cliff (canvas texture, white `#ffffff` at 85 %): `←  ↑  ↓  →  ○  ○  ⏚` every 6 u, plus via dots. |
-| snow top | the slab top covered with snow `#eef3ff`, shade `#c9d6f5` (toon ramp). A 0.6 u snow overhang rolls over the cliff edge as a pillowy lip (merged half-cylinders). |
+| snow top | the slab top covered with snow `#eef3ff`, shade `#c9d6f5` (Standard snow material, §7.5). A 0.6 u snow overhang rolls over the cliff edge as a pillowy lip (merged half-cylinders). |
 | below the board | the board floats. Beneath it a soft void with a few lilac cloud puffs at `y −12` (instanced, 6). Far under-glow `#5a3aa8`. |
 | walkable bounds | x −31…31, z −20.5…17.5 (hard but springy: Kip bounces off a soft snow bank with a "pomf"). At 10 u/s, 62 u ≈ 6.2 s. Running (12.5 u/s) ≈ 5 s. |
 
@@ -307,8 +308,8 @@ beat. Everything else is decoration for these six ideas.
 - **River**: ice surface y −0.3. Banks slope 0.3 → −0.3 over 1 u, so Kip can step onto the ice anywhere and slide.
   Bridges keep the path dry. The river starts at the **Icefall** (a frozen waterfall 6 tall, 4 wide, at x 5, z −22,
   where the orange clip's cable plugs in) and ends at the front cliff as a small frozen icicle curtain over the edge.
-- **Back header**: six squat pin posts (r 0.45, h 1.1, `#c9ced8` metal with gold tips) at x −8, −5, −2, 1… wait, the
-  river is at x 5: put the pins at x −13, −10.5, −8, −5.5, −3, −0.5, z −21.5, coloured by key: W A S D (white) F G
+- **Back header**: six squat pin posts (r 0.45, h 1.1, `#c9ced8` metal with gold tips) at x −13, −10.5, −8, −5.5, −3, −0.5,
+  z −21.5 (left of the river), coloured by key: W A S D (white) F G
   (yellow). The back-pin row is where Player 2's twin appears (§5.6).
 - **Cable plugs**: the three Banana Mountain cables plug into the back edge at (−20, 0, −23), (5, 0, −23) (into the
   icefall) and (24, 0, −23). Each plug is a giant red/orange/green alligator clip (6 u long) biting the board edge.
@@ -344,7 +345,9 @@ Shared rules for all seven:
   navigates to the game. Total 1.2 s. Under reduced motion: no push-in, a 0.3 s cross-fade to the bezel colour.
 - **Stars**: each landmark has a **marquee of 3 star bulbs** (r 0.35, gold `#ffcf33` when earned, `#5a4a7a` unlit)
   on its front. Best stars from `ctx.store`.
-- **Sign**: a DOM ribbon banner pinned 1.2 u above the landmark's top point (§9.3). Banner colour alternates: 1, 3, 5, 7
+- **Sign**: a DOM ribbon banner pinned 1.2 u above the landmark's top point (§7.6).
+- **Card lines** below: the kicker is used only in the G menu list; the GO prompt (§1A.6) shows the title, the key
+  icons with their one word, and the DIY line (without the "Make it from:" heading). Banner colour alternates: 1, 3, 5, 7
   orange `#ff7420`; 2, 4, 6 green `#2fb457`.
 
 Sizes below are in u, colours in hex. "Merge" = one `F.toy` merged mesh.
@@ -780,15 +783,35 @@ pitch night (cozy rule: the ground stays light).
 |---|---|
 | sky gradient (dome, top → horizon) | zenith `#0b1240` → 55 % `#2b2f86` → 80 % `#7b6fe0` → horizon `#ffb3c9` (a pink band 6° high behind the Banana Mountains) |
 | fog | `THREE.Fog('#8a7fe0', 55, 170)`: the mountains and far ridge go lilac; the board stays clear |
-| hemisphere light | sky `#c9d4ff`, ground `#ffd6e4`, intensity 1.1 |
-| key light (moon) | directional `#e6ecff` 1.3 from (−0.4, 1, 0.5) (upper left, front), no shadows (blob shadows instead) |
-| rim light | directional `#9fe0ff` 0.9 from (0.2, 0.6, −1) (behind): gives landmarks and Kip a cool edge |
-| warm fill | 3 point lights max (HIGH): tree base `#ffb347` 1.6 r 14; café door `#ffb347` 1.0 r 9; the clip hole Kip is in (game colour, 1.2, r 6). LOW: emissive + glow sprites only |
-| toon ramp | 3 steps: 0.55 / 0.8 / 1.0 (the kit's gradient map) |
-| emissive | windows `#ffd66b` 0.8, clock face 0.6, portholes 0.7, bulbs 1.0; nothing else emits |
-| glow | additive sprites from one shared texture (`F.glowPoints`): under bulbs, flames, windows, clip holes, current pulses. No post-processing bloom |
-| contact shadows | the kit's blob shadows under Kip, actors and landmarks (soft, 30 %) |
-| outlines | HIGH: an inverted-hull ink outline (`#1f1a2e`, 0.04 u) on Kip and the 7 landmarks' main mesh only |
+| hemisphere fill | sky `#c9d4ff`, ground `#ffd6e4`, intensity 0.9 |
+| key light (moon) | directional `#e6ecff` 1.6 from (−0.45, 1, 0.55) (upper left, front), **casts the shadow** (§7.1b) |
+| rim light | directional `#9fe0ff` 1.1 from (0.2, 0.6, −1) (behind), no shadow: gives landmarks and Kip a crisp cool edge against the sky |
+| environment | a PMREM env map from three's procedural `RoomEnvironment` (examples/jsm/environments, built once at start, 256 px), tinted by `scene.environmentIntensity = 0.35`: the soft glossy reflections on keycap plastic, ornaments, bells, ice |
+| warm fill | point lights (no shadows): HIGH 3, MID 1: tree base `#ffb347` 1.6 r 14; café door `#ffb347` 1.0 r 9; the clip hole Kip is in (game colour, 1.2, r 6). LOW: emissive + glow sprites only |
+| emissive | windows `#ffd66b` 0.8, clock face 0.6, portholes 0.7, bulbs 1.0, current pulses 1.5, flames 1.2: these are what blooms; nothing else emits |
+| baked AO | every merged prop darkens its vertex colours by up to 18 % near the ground (y < 0.6 u, smoothstep) and in concave joins (parts tagged `ao: 0.1–0.25` in `F.toy`); the board gets an AO ring texture under each landmark (a radial dark blur, 30 %, multiplied in the snow texture) |
+| contact shadows | soft blob shadows under Kip, actors and small props on every tier (they anchor things even where the shadow map is soft) |
+| tone mapping | ACES Filmic, exposure 1.05, sRGB output |
+
+### 7.1b Render pipeline: the premium target within budget
+
+Target: the polish of a premium console 3D platformer: soft rounded shapes, rich soft light, real shadows, an
+ambient-occlusion feel, bloom on lights, a gentle tilt-shift (toy-diorama) depth of field, glossy and plush materials,
+crisp silhouettes. All in three.js r170 from the same CDN as the kit (`three@0.170.0/examples/jsm/...`).
+
+| technique | spec | HIGH | MID | LOW |
+|---|---|---|---|---|
+| **shadow map** | key light only, `PCFSoftShadowMap`; an orthographic shadow camera 44 × 44 u that follows Kip, snapped to shadow texels (no shimmer); bias −0.0004, normalBias 0.03; `radius` 3. Casters: landmarks, tree, train, Kip/Pip, actors, signpost, lamps. Receivers: board snow, plaza, pads, boardwalk, ice. Static casters skip re-render: `shadow.autoUpdate = false`, update when the camera target moved > 0.5 texel or every 2nd frame | 2048² | 1024², every 2nd frame | **off** (blob shadows only) |
+| **materials** | `MeshStandardMaterial` with vertex colours for merged props (roughness 0.62 plush/painted, 0.35 plastic, 0.25 ornaments/bells, metalness 0 except bells, clips, rails, menorah 0.6 / roughness 0.3); `MeshPhysicalMaterial` for Kip's keycap (clearcoat 0.6), ice (clearcoat 1, roughness 0.08) and glass bulbs; a 2-tone "soft toon" boost via `onBeforeCompile` (terminator softened with smoothstep 0.35–0.6, so shapes read graphic but lit softly) | full | full, no clearcoat | `MeshLambertMaterial` + baked AO, no env map |
+| **rounded geometry** | nothing has a hard box edge: `RoundedBoxGeometry` (examples/jsm/geometries) or the kit's `S.box(..., { r })` everywhere (r ≥ 8 % of the smallest side), lathe profiles with rounded rims, capsules for limbs, tori for rims; ≥ 24 radial segments on big round things | full | full | segments halved |
+| **post chain** | `EffectComposer` (examples/jsm/postprocessing): `RenderPass` → `UnrealBloomPass` (strength 0.55, radius 0.45, threshold 0.85, at half resolution) → one custom `ShaderPass` **"finish"** (tilt-shift: a vertical 9-tap blur whose strength grows outside a 0.42-high focus band centred on Kip's screen y, max 2.5 px; vignette: offset 0.95, darkness 0.35, tinted `#1a1450`; grade: lift shadows toward `#1a1450` 6 %, saturation 1.08) → `SMAAPass` → `OutputPass` (ACES + sRGB) | all | bloom at quarter res, FXAA instead of SMAA, no tilt-shift | **no composer**: direct render, `antialias: false`, glow sprites stand in for bloom, a CSS radial-gradient vignette over the canvas |
+| **procedural textures** | canvas, built once: snow sparkle (512², soft blue dots + tiny bright glints that catch bloom), PCB trace grooves + vias (2048 × 1024 board map, also the trace emissive mask for current), ice cracks (256²), cliff silkscreen (1024 × 64), banana ridges (256²), AO rings (128²) | all | snow 256² | no sparkle, board map 1024 × 512 |
+| **glow sprites** | `F.glowPoints` (additive) for flames, bulbs, pulses: small on HIGH/MID (bloom does the halo), bigger on LOW | 0.6× size | 0.8× | 1.0× |
+| **pixel ratio** | | ≤ 1.5 | ≤ 1.25 | 1.0 |
+
+The kit's stage today makes toon materials and no composer. The world sets its own materials and renders through the
+composer by taking over the render call (ENGINE §12). Silhouettes stay crisp without ink outlines: rim light +
+bloom + fog separation do that job.
 
 ### 7.2 Brand palette in the world
 
@@ -803,7 +826,7 @@ pitch night (cozy rule: the ground stays light).
 | ribbon orange | `#ff7420` | banners, aurora, orange clip |
 | ribbon green | `#2fb457` | banners, aurora, green clip, Pip |
 | clip silver | `#c9ced8` | clip jaws, rails, pins |
-| ink | `#1f1a2e` | DOM outlines, eyes |
+| ink | `#1f1a2e` | text on white panels, icon strokes, eyes |
 | bend pink | `#f84bf7` | Glitch Cave, Bend Stone only |
 | game colours | jingle `#e8112d`, chimney `#1f9e5a`, tree-trim `#2fa8e8`, midnight `#f5b400`, robo `#ff8a1e`, post `#7a2ee8`, cocoa `#0090b8` | clip-hole glow, card kicker, sign check tab (the `F.FRAMES` bezel colours) |
 
@@ -829,26 +852,26 @@ The world's bezel is the **box red** (`F.FRAMES.xmas1`: frame `#e8112d`, frameDa
 
 ### 7.5 Materials
 
-- Everything: `S.mat` / `F.toy` toon (vertex colours where merged).
-- Ice: toon `#bfe9ff`, emissive `#3a8fd0` 0.25, a canvas texture with white trace-pattern cracks (256²), plus a moving
-  sheen: one wide additive plane strip that slides along the river (0.3 u/s).
-- Snow: toon with a 512² canvas detail texture of soft blue sparkle dots (tiled ×8) on HIGH.
-- Board cliffs: canvas texture (1024 × 64, repeat) with white silkscreen symbols and gold via dots on red.
-- Banana Mountains: toon with a canvas stripe texture (ridges along the banana) and a darker tip.
+- Everything merged: `F.toy` parts with vertex colours on the shared Standard material (§7.1b), per-part roughness via
+  a second vertex attribute (or 3 material buckets: plush 0.62, plastic 0.35, glossy 0.25).
+- **Snow**: Standard, roughness 0.9, colour `#eef3ff`, the sparkle texture as both map detail and a faint emissive
+  mask (glints bloom), normal-free (the pillowy shapes carry it).
+- **Ice**: Physical, `#bfe9ff`, clearcoat 1, roughness 0.08, emissive `#3a8fd0` 0.2, crack texture; a moving sheen
+  strip (additive plane, 0.3 u/s); reflections come from the env map.
+- **Keycap plastic** (Kip, the tree topper, the badges' 3D twins): Physical, clearcoat 0.6, roughness 0.35, white.
+- **Plush** (scarves, elves' tunics, mail sacks, marshmallows): Standard roughness 0.8 + a sheen-like rim boost
+  (`MeshPhysicalMaterial.sheen 0.5` on HIGH).
+- **Metal** (bells, clips, rails, menorah, coins): Standard metalness 0.6, roughness 0.3.
+- **Board cliffs**: Standard roughness 0.5 with the silkscreen texture; a glossy solder-mask look.
+- **Banana Mountains**: Standard roughness 0.7, ridge texture, darker tip; fog does the rest.
 
 ### 7.6 The UI layer (DOM, in the brand)
 
-- **Ribbon sign** (landmark names): Bungee 26 px, white, `-webkit-text-stroke 1.5px #7d0718` + text-shadow
-  `3px 3px 0 #7d0718`; on a ribbon (orange or green) with notched ends (clip-path), 4 px ink border, rotated −4°,
-  hard shadow `4px 4px 0 #1f1a2e`. Under it the star row: 3 star glyphs (gold / dim). Pops in with a 0.25 s overshoot
-  scale when within 9 u, out at 12 u. At most 3 signs visible at once (the nearest 3).
-- **Info card** (clipped in): docked bottom-left inside the stage, 380 px wide (never over the landmark or Kip; the
-  camera framing leaves the left third for it). §9.4.
-- **HUD** (Silkscreen counters): `PLAYED 0/7`, `STARS 0/21`, `BELLS 0/24`. Gelt shows as a counter only on the terrace
-  (`GELT 0/8` replaces `STARS` while within 10 u of the menorah).
-- **Shouts**: Bungee white with red outline, as the title.
-- **Rail** (right): `← ↑ ↓ → WALK` (pink, hold), `SPACE` = `HOP` when free / `GO IN` when clipped (lime glow when
-  clipped), `CLICK` = `HOP` / `GO IN` (same), W A S D appear only after Pip joins (`P2`). Transport: `F HINT`, `G MENU`.
+All UI follows §1A. In the world:
+- **Ribbon sign** (landmark names): `t-sign` in the logo text style on the box ribbon (§1A.3), with the game's 3 star
+  dots under it. Pops in with a 0.25 s overshoot within 9 u, out at 12 u; at most 3 signs (the nearest 3).
+- **World row**, **GO prompt** and **rail**: §1A.6.
+- **Shouts**: `t-shout`, logo text style, ≤ 2 words, float up and fade in 0.9 s.
 
 ---
 
@@ -1012,19 +1035,11 @@ If a kid has not moved for 6 s, one spoken + captioned line helps (*"Touch an ar
 - When clipped in: F reads the card aloud (`sfx.say`, captioned) and highlights the DIY line.
 - In a secret spot: a gentle riddle line (*"The snowmen like to sing in order…"*).
 
-### 9.4 The info card (clipped in)
+### 9.4 The GO prompt (clipped in)
 
-Docked bottom-left, 380 px wide, white, 5 px ink border, 22 px radius, hard shadow `7px 7px 0 #1f1a2e`. Top to bottom:
-1. A tilted ribbon kicker in the game's colour: `CHRISTMAS · MUSIC` (Fjalla 18 px, white).
-2. Title: Bungee 34 px (`JINGLE JAM`), with the 3 stars at the right (gold / grey).
-3. Key row: keycaps (`.s25-key`) + one word each, wrapping to 2 lines max (Fjalla 20 px).
-4. **Make it from:** with a small inline-SVG doodle (a banana with a clip, white line art in a red circle) and the DIY
-   line (Lexend 20 px).
-5. 2P line where it applies (`[W][A][S][D] Player 2 on the back pins!`).
-6. The primary button: `[SPACE] GO IN` on lime `#8ec640`, breathing (scale 1 → 1.04, 0.8 Hz).
-
-It slides in from the left (0.22 s) on clip-in and out on unclip. It never takes keys (it is not a modal `S.card`):
-arrows still walk, SPACE/CLICK enter.
+Specified in §1A.6 (2): badge icon, name, stars, key icons with ≤ 1 word each, the DIY line with a craft icon, and the
+one big `[SPACE] GO`. For Tree Trim Showdown a small green W A S D keycap group with a "2" person icon is added (no
+sentence). It never takes keys (it is not a modal `S.card`): arrows still walk away, SPACE goes, CLICK zips on.
 
 ### 9.5 Entering and exiting
 
@@ -1090,8 +1105,9 @@ Target: ≥ 30 fps on a school Chromebook (LOW), 60 on a laptop (HIGH); ≤ 150 
 | snowfall | 1 | |
 | fireworks + bursts | 2 | |
 | string lights (bandstand, runway, tree) | 3 | merged bulb sets |
-| outlines (HIGH) | 8 | Kip + 7 landmark main meshes |
-| **total** | **~123** (+5 with Pip, + transient) | |
+| post chain (HIGH) | 6 | render pass, bloom (≈4 internal passes), finish, SMAA, output: full-screen quads, fill-rate bound |
+| **total (main pass)** | **~115** (+5 with Pip, + transient) | |
+| shadow pass | ≤ 60 | casters only (landmarks' merged meshes, tree, train, Kip, instanced actors); not counted against the 150 but measured |
 
 ### 10.2 Strategy
 
@@ -1101,7 +1117,9 @@ Target: ≥ 30 fps on a school Chromebook (LOW), 60 on a laptop (HIGH); ≤ 150 
 - **Distance LOD**: landmark idle shows run at full rate within 14 u, at quarter rate (bar-only events) beyond, and
   stop entirely if off-screen (frustum check on the landmark's bounding sphere).
 - **Textures**: canvas-drawn, ≤ 1024², total ≤ 12 MB GPU; built once, cached.
-- **No real-time shadows, no post-processing.** Blob shadows + glows + fog carry the look.
+- **One shadow-casting light**, a tight follow frustum, static-caster updates throttled (§7.1b). **One composer** with
+  bloom at half res and every cheap effect fused into one `finish` pass. Both drop on LOW, where blob shadows + glow
+  sprites + fog carry the look.
 - **Audio**: schedule a bar ahead (lookahead 0.1 s, a timer per beat via the game clock); ≤ 24 simultaneous voices;
   drop the pad (the most expensive voice) on LOW.
 - **Pixel ratio**: ≤ 1 LOW, ≤ 1.5 HIGH (kit rule).
@@ -1110,7 +1128,7 @@ Target: ≥ 30 fps on a school Chromebook (LOW), 60 on a laptop (HIGH); ≤ 150 
 
 | cut | saving |
 |---|---|
-| no ink outlines | −8 draws |
+| no shadow map (blob shadows), no composer / bloom / tilt-shift / SMAA (CSS vignette), Lambert materials, no env map | the big GPU win: ~2× fps on a Chromebook |
 | no aurora (a static gradient band on the sky dome instead) | −1 draw, vertex cost |
 | far ridge pines removed, near forest at half count | −1 draw, triangles |
 | no snow detail texture, no ice sheen | −1 draw |
@@ -1132,7 +1150,7 @@ Build: the board slab, cliffs, snow, traces/vias/clip holes (all 7 + plaza hole)
 steps, terrace ramp, Earth strip, sky dome + fog + lights, Banana Mountains + cables, forests. Kip (static model, walk,
 run, ice, hop, bump, footprints), the camera rig (follow, lead, landmark framing), bounds. Placeholder landmark blocks
 at the right sizes.
-**Accept**: walk the full width in ≤ 6.5 s; no stutter at the bounds; ice feels slippery but controllable (a kid can
+**Accept**: real soft shadows + bloom + tilt-shift on HIGH, clean fallback on LOW; walk the full width in ≤ 6.5 s; no stutter at the bounds; ice feels slippery but controllable (a kid can
 stop on the rink within 1 s of letting go and pressing back); `S.stats().calls` ≤ 70; ≥ 45 fps HIGH on a laptop and
 ≥ 30 on LOW; screenshot from the plaza shows the Banana Mountains, the tree and 3 landmarks in frame.
 
@@ -1160,8 +1178,8 @@ music toggle, captions.
 meaningful sound has a caption; mute silences everything within one frame.
 
 ### M5: Polish
-Build: the intro fly-over + title ribbon, onboarding banners, F hint, CLICK zip, G menu, off-screen pointers, Kip's
-idles, LOW tier cuts, outlines, tuning pass on colours and timings, the Grand Circuit finale.
+Build: the intro fly-over + title, icon onboarding, F hint, CLICK zip, G menu, edge pointers, Kip's idles, the
+HIGH / MID / LOW tiers (§7.1b), tuning pass on colours, bloom and timings, the Grand Circuit finale.
 **Accept**: a first-time 6-year-old (or the bot standing in) reaches and enters a game in ≤ 30 s with no help; every
 screenshot passes the "would this be on a box?" test; LOW tier on a Chromebook ≥ 30 fps with calls ≤ 100; no text
 < 18 px; `node tools/test-game.cjs holiday-world` passes with the world shots.
@@ -1194,9 +1212,12 @@ screenshot passes the "would this be on a box?" test; LOW tier on a Chromebook �
    `sfx.voice({ type, freq, detune, attack, decay, sustain, release, filter: { type, freq, q }, gain, at, dur })` for the
    pad and filtered voices; `sfx.now()` (audio time) for lookahead scheduling; `sfx.muted`. Everything stays behind the
    existing master gain so mute works.
-4. **Toon outline** helper (inverted hull) for HIGH.
-5. **Non-modal docked card** (`S.panel({ side: 'left', html })` with show/hide/update) that does not take keys, for the
-   info card.
+4. **Render takeover**: `S.setRenderer(fn)` (or `S.composer`) so the world renders through its `EffectComposer`; a
+   `S.tier` of `'low' | 'mid' | 'high'` (today two tiers) with the auto-downgrade stepping HIGH → MID → LOW;
+   `renderer.shadowMap` enabled only when asked; Standard/Physical material helpers next to `S.mat`.
+5. **UI system** (§1A): the Fredoka woff2 + OFL file in `fonts/`, the SVG keycap sprite, a configurable rail (D-pad
+   cluster button, buttons that appear/disappear by situation, a GO state), the world row of badges, and a non-modal
+   GO prompt panel (`S.panel`) that does not take keys.
 6. **Ground height function** for the world (`heightAt(x, z)`) used by Kip, actors and collectibles (steps, terrace,
    river).
 
