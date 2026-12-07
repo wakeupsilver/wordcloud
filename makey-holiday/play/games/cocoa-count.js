@@ -179,10 +179,14 @@ const CSS = `
 .cc-big3{font-family:'Bungee','Arial Black',sans-serif;font-size:34px;line-height:1.1;padding:8px 18px 9px;border-radius:16px;background:#fff;color:${INK};border:4px solid ${INK};box-shadow:5px 5px 0 ${INK};animation:s25-pop .4s ease-out}
 .cc-mark{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;padding:2px 6px 3px;border-radius:8px;background:#fff;color:${INK};border:2px solid ${INK}}
 .cc-scoopn{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:24px;letter-spacing:.04em}
-.cc-nline{position:absolute;left:5%;right:5%;bottom:10px;height:86px;z-index:3;border-radius:18px;background:rgba(255,255,255,.94);border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};pointer-events:none}
+.cc-nline{position:absolute;left:5%;right:5%;bottom:10px;height:90px;z-index:3;border-radius:18px;background:rgba(255,255,255,.94);border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};pointer-events:none}
 .cc-nline__in{position:absolute;left:24px;right:24px;top:0;bottom:0}
 .cc-nline svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.cc-nline__lab{position:absolute;top:50px;transform:translateX(-50%);font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;color:#6b6280}
+.cc-nline__dot{position:absolute;top:43px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffcf33;border:2px solid ${INK}}
+.cc-nline__goal{position:absolute;top:2px;transform:translateX(-50%);font-size:24px;line-height:1;color:#e0a800;-webkit-text-stroke:1.5px ${INK}}
+.cc-sent--tab{position:absolute;left:50%;top:-34px;transform:translateX(-50%);white-space:nowrap}
+.cc-sent--tab.is-best{animation:none}
+.cc-nline__lab{position:absolute;top:60px;transform:translateX(-50%);font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;color:#6b6280}
 .cc-nline__lab.is-lit{color:${INK}}
 `;
 
@@ -411,7 +415,7 @@ export function mount(root, ctx) {
   const countNum = countEl.querySelector('b'), countSc = countEl.querySelector('.cc-sc');
   const countPin = S.pin(countEl, () => mugWorld(-3.55, Math.max(1.5, M.H * 0.6), 1.2), { anchor: 'right' });
   const sentEl = document.createElement('div'); sentEl.className = 'cc-sent';
-  const sentPin = S.pin(sentEl, () => V3(mugG.position.x, remix ? COUNTER_TOP + 0.05 : 0.78, 1.8), { anchor: remix ? 'bottom' : 'center' });
+  if (!remix) S.pin(sentEl, () => V3(mugG.position.x, 0.78, 1.8), { anchor: 'center' });
   let ruler = [];
   const starEl = document.createElement('div'); starEl.className = 'cc-star';
   const starPin = S.pin(starEl, () => mugWorld(3.45, slotY(Math.floor(Math.max(0, (G.order ? G.order.n : 1) - 1) / 10)), MM_Z), { anchor: 'left' });
@@ -432,7 +436,7 @@ export function mount(root, ctx) {
     if (n > 0) { starEl.textContent = `★ ${n}`; starPin.show(true); } else starPin.show(false);
   }
   const gapEl = document.createElement('div'); gapEl.className = 'cc-gap';
-  const gapPin = S.pin(gapEl, () => mugWorld(-3.55, Math.max(1.5, M.H * 0.6) - 1.7, 1.2), { anchor: 'right' });
+  const gapPin = S.pin(gapEl, () => mugWorld(3.3, M.H + 0.35, 1.2), { anchor: 'left' });
   gapPin.show(false);
   const bigEl = document.createElement('div'); bigEl.className = 'cc-big3';
   const bigPin = S.pin(bigEl, () => mugWorld(0, M.H + 0.3, 1.3), { anchor: 'bottom' });
@@ -473,7 +477,7 @@ export function mount(root, ctx) {
       { id: 'sizes', label: 'SCOOP SIZES', values: Object.keys(SIZE_SETS), value: '2·5·10', onChange: () => applySizes(true) },
       { id: 'speed', label: 'POUR SPEED', values: { min: 1, max: 3, step: 1 }, value: 2, format: (v) => ({ 1: 'SLOW 1.2 S', 2: '0.8 S', 3: 'FAST 0.5 S' })[v] },
       { id: 'mug', label: 'MUG SIZE', values: [20, 50, 100], value: 50, onChange: () => applyMug() },
-      { id: 'topping', label: 'TOPPING', values: Object.keys(TOPPINGS), value: 'MARSHMALLOWS', onChange: (v) => applyTopping(v) },
+      { id: 'topping', label: 'TOPPING', values: Object.keys(TOPPINGS), value: 'MARSHMALLOWS', format: (v) => ({ MARSHMALLOWS: 'MALLOWS', 'TINY REINDEER': 'REINDEER' })[v] || v, onChange: (v) => applyTopping(v) },
       { id: 'auto', label: 'AUTO-STOP', values: [false, true], value: false, onChange: () => { G.stopped = false; } },
       { id: 'reset', label: 'RESET', values: ['—', 'RESET!'], value: '—', onChange: (v) => { if (v === 'RESET!') { bend.reset(); bend.set('reset', '—'); } } },
     ], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'right' });
@@ -485,22 +489,25 @@ export function mount(root, ctx) {
   if (remix) {
     nline = document.createElement('div'); nline.className = 'cc-nline';
     nline.innerHTML = '<div class="cc-nline__in"></div>';
+    sentEl.classList.add('cc-sent--tab');
+    nline.appendChild(sentEl);
     S.view.appendChild(nline);
   }
   function nlinePaint() {
     if (!nline) return;
-    const inner = nline.firstChild, max = M.cap;
+    const inner = nline.querySelector('.cc-nline__in'), max = M.cap;
     const step = max <= 20 ? 2 : max <= 50 ? 5 : 10;
     const xs = (v) => (v / max) * 100;
     const lit = new Set([0]); let t = 0; const hops = [];
     for (const s of G.scoops) { hops.push([t, t + s]); t += s; lit.add(t); }
-    let svg = `<svg viewBox="0 0 100 86" preserveAspectRatio="none"><line x1="0" y1="44" x2="100" y2="44" stroke="${INK}" stroke-width="0.5" vector-effect="non-scaling-stroke" style="stroke-width:4px"/>`;
-    for (let v = 0; v <= max; v++) svg += `<line x1="${xs(v)}" x2="${xs(v)}" y1="${v % step ? 40 : 36}" y2="48" stroke="${INK}" style="stroke-width:${v % step ? 2 : 3}px"/>`;
-    hops.forEach(([a, b], i) => { const m = (xs(a) + xs(b)) / 2; svg += `<path d="M${xs(a)} 40 Q${m} ${Math.max(4, 40 - Math.min(34, (b - a) / max * 160))} ${xs(b)} 40" fill="none" stroke="${i % 2 ? '#ff5fa2' : '#0090b8'}" style="stroke-width:4px"/>`; });
-    for (const v of lit) svg += `<circle cx="${xs(v)}" cy="44" r="1.2" fill="#ffcf33" stroke="${INK}" style="stroke-width:2px"/>`;
-    if (G.goal) svg += `<text x="${xs(G.goal)}" y="30" text-anchor="middle" style="font:18px Bungee,'Arial Black';fill:#e0a800">★</text>`;
+    const NS = 'vector-effect="non-scaling-stroke"';
+    let svg = `<svg viewBox="0 0 100 86" preserveAspectRatio="none"><line x1="0" y1="50" x2="100" y2="50" stroke="${INK}" ${NS} style="stroke-width:4px"/>`;
+    for (let v = 0; v <= max; v++) svg += `<line x1="${xs(v)}" x2="${xs(v)}" y1="${v % step ? 46 : 42}" y2="54" stroke="${INK}" ${NS} style="stroke-width:${v % step ? 1.5 : 3}px"/>`;
+    hops.forEach(([a, b], i) => { const m = (xs(a) + xs(b)) / 2; svg += `<path d="M${xs(a)} 48 Q${m} ${Math.max(14, 46 - Math.min(30, ((b - a) / max) * 150))} ${xs(b)} 48" fill="none" stroke="${i % 2 ? '#ff5fa2' : '#0090b8'}" ${NS} style="stroke-width:4px"/>`; });
     svg += '</svg>';
     let labs = '';
+    for (const v of lit) labs += `<span class="cc-nline__dot" style="left:${xs(v)}%"></span>`;
+    if (G.goal) labs += `<span class="cc-nline__goal" style="left:${xs(G.goal)}%">★</span>`;
     for (let v = 0; v <= max; v += step) labs += `<span class="cc-nline__lab${lit.has(v) ? ' is-lit' : ''}" style="left:${xs(v)}%">${v}</span>`;
     inner.innerHTML = svg + labs;
   }
@@ -830,13 +837,13 @@ export function mount(root, ctx) {
     if (G.phase !== 'play' || !G.order || !hints) return;
     hints.next(); hintStep = Math.min(3, hintStep + 1);
     const lv = L(), o = G.order, p = plan(lv, o, G.notSize);
-    if (hintStep === 1) { S.rail.glow('space', true); sfx.say(hintLadder(o, lv)[0]); return; }
+    if (hintStep === 1) { S.rail.glow('space', true); return; }
     // step 2+: ghost marshmallows + skip-count marks where each scoop lands
     showGhosts(G.total, o.n);
     clearMarks();
     const ms = marks(p);
     const show = [];
-    for (let i = ms.length - 1; i >= 0; i--) if (!show.length || show[show.length - 1] - ms[i] >= 3) show.push(ms[i]);
+    for (let i = ms.length - 1; i >= 0; i--) if (!show.length || show[show.length - 1] - ms[i] >= 2) show.push(ms[i]);
     for (const v of show.slice(0, 12)) {
       const el = document.createElement('div'); el.className = 'cc-mark'; el.textContent = String(v);
       const [x, y] = slot(v - 1);
@@ -1009,7 +1016,7 @@ export function mount(root, ctx) {
     applySizes(false);
     applyTopping(bend.get('topping'));
     setMugRows(bend.get('mug') / 10);
-    pinL.show(true); pinR.show(true); pinPour.show(true); pinSpoon.show(true); pinServe.show(true);
+    pinL.show(true); pinR.show(true); pinPour.show(true); pinSpoon.show(false); pinServe.show(false);
     await S.card({ kicker: 'BEND MODE', title: 'Cocoa Lab', lines: ['Pour anything into the giant mug!', '↑ DRINKS it. CLICK bends the café.'], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     await customerIn(3);

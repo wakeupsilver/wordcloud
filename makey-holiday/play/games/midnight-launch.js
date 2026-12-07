@@ -342,7 +342,7 @@ export function mount(root, ctx) {
     return { mesh, m, t: 9, dur: 1.4, r: 2 };
   });
   // finale spark word
-  const sparkPts = F.glowPoints(S, 320, { size: 0.8, renderOrder: 6 });
+  const sparkPts = F.glowPoints(S, 320, { size: 1.05, renderOrder: 6 });
 
   /* ── labels on the stage ── */
   const tubePins = {};
@@ -572,16 +572,16 @@ export function mount(root, ctx) {
 
   function sparkWord(word, pin = true) {
     const chars = String(word).toUpperCase().split('');
-    const pitch = chars.length > 6 ? 0.42 : 0.6, cw = 6 * pitch;
-    const w = chars.length * cw - pitch, x0 = -w / 2, y0 = 14.6, z = 0;
+    const pitch = chars.length > 6 ? 0.42 : 0.56, cw = 6 * pitch;
+    const w = chars.length * cw - pitch, x0 = -w / 2, y0 = 14.4, z = 1;
     const pts = [];
-    const pal = ['#ffcf33', '#ffffff', '#ff5fa2', '#2ee6e6', '#8ec640'];
+    const pal = ['#ffcf33', '#ffe680', '#ffcf33', '#fff2c4'];
     chars.forEach((ch, ci) => {
       const f = FONT[ch] || FONT[' '];
       for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
         if (f[r * 5 + c] !== '1') continue;
         if (pts.length >= sparkPts.max) continue;
-        pts.push({ x: x0 + ci * cw + c * pitch, y: y0 - r * pitch, z, c: pal[(ci + (r > 3 ? 1 : 0)) % pal.length], d: (ci * 0.08) + Math.random() * 0.25 });
+        pts.push({ x: x0 + ci * cw + c * pitch, y: y0 - r * pitch, z, c: pal[(ci + r) % pal.length], d: (ci * 0.08) + Math.random() * 0.25 });
       }
     });
     G.sparks = { t: 0, pts, cx: 0, cy: y0 - 1.5 };
@@ -753,7 +753,7 @@ export function mount(root, ctx) {
     kit.hud.caption('[BOOM] Happy New Year!', 2000);
     cheer(10, 0.8);
     S.bump(3);
-    const spots = [[-9, 11.5], [9, 12], [-4, 14], [4, 13.5], [-12, 13], [12, 13.5], [-11, 9.5], [11, 10], [-12.5, 14], [12.5, 14.5], [-9.5, 12], [9.5, 12.5]];
+    const spots = [[-9, 11.5], [9, 12], [-4, 14], [4, 13.5], [-12, 13], [12, 13.5], [-11.5, 9.5], [11.5, 10], [-12.5, 14], [12.5, 14.5], [-11, 12], [11, 12.5]];
     for (let w = 0; w < 6; w++) {
       if (!alive) return;
       for (let j = 0; j < 2; j++) {

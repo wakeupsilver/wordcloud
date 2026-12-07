@@ -400,11 +400,9 @@ export function mount(root, ctx) {
     if (it.kind === 'kinds') envWord.innerHTML = escH(it.sentence).replace(/\*\*(.+?)\*\*/, '<b>$1</b>');
     else if (it.kind === 'smudge') envWord.innerHTML = escH(it.shown).replace('_', '<span class="npp-smudge" aria-label="missing letter"></span>');
     else envWord.textContent = it.word;
-    setPic(it.kind === 'rhyme' ? null : it.kind === 'smudge' ? it.pic : null);
-    if (it.kind === 'rhyme') setPic(PIC_OF[it.word] || null);
+    setPic(it.kind === 'smudge' ? it.pic : null);     // a picture only when it IS the word (8 stamps)
     envEl.classList.remove('is-new'); void envEl.offsetWidth; envEl.classList.add('is-new');
   }
-  const PIC_OF = { glow: 'star', bright: 'star', light: 'star', see: null, bee: null, three: 'tree', ski: 'sled', shell: null, tell: 'bell', night: 'moon', white: 'snow', flight: 'moon', kite: null };
 
   /* ── flights (game time) ── */
   const flights = [];

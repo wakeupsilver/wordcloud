@@ -37,9 +37,9 @@ export const STACK_H = 2.3;                    // our instanced chimney stack (b
 
 /** Five house looks per street; a pooled house keeps its look, slot k uses look k mod 5. */
 export const STYLES = [
-  [{ w: 4.4, h: 2.7, wall: '#c9b8f0', roof: '#3d5fbf' }, { w: 4.8, h: 3.2, wall: '#fff4dc', roof: '#e8112d' }, { w: 4.2, h: 2.4, wall: '#a9d4f5', roof: '#7a3db8' }, { w: 4.6, h: 3.0, wall: '#c97a3d', roof: '#17784a' }, { w: 4.5, h: 2.8, wall: '#f7b6c8', roof: '#2a6a8f' }],
-  [{ w: 4.6, h: 2.8, wall: '#c97a3d', roof: '#e8112d' }, { w: 4.3, h: 3.3, wall: '#b8e6d4', roof: '#7a3db8' }, { w: 4.8, h: 2.5, wall: '#fff4dc', roof: '#17784a' }, { w: 4.4, h: 3.0, wall: '#f7b6c8', roof: '#3d5fbf' }, { w: 4.6, h: 2.6, wall: '#e8d2b0', roof: '#a50c22' }],
-  [{ w: 4.5, h: 2.6, wall: '#fff4dc', roof: '#3d5fbf' }, { w: 4.4, h: 3.1, wall: '#c97a3d', roof: '#17784a' }, { w: 4.7, h: 2.8, wall: '#c9b8f0', roof: '#e8112d' }, { w: 4.3, h: 2.4, wall: '#b8e6d4', roof: '#a50c22' }, { w: 4.6, h: 3.2, wall: '#a9d4f5', roof: '#7a3db8' }],
+  [{ w: 4.4, h: 2.6, wall: '#c9b8f0', roof: '#3d5fbf' }, { w: 4.8, h: 2.95, wall: '#fff4dc', roof: '#e8112d' }, { w: 4.2, h: 2.3, wall: '#a9d4f5', roof: '#7a3db8' }, { w: 4.6, h: 2.8, wall: '#c97a3d', roof: '#17784a' }, { w: 4.5, h: 2.65, wall: '#f7b6c8', roof: '#2a6a8f' }],
+  [{ w: 4.6, h: 2.65, wall: '#c97a3d', roof: '#e8112d' }, { w: 4.3, h: 3.0, wall: '#b8e6d4', roof: '#7a3db8' }, { w: 4.8, h: 2.4, wall: '#fff4dc', roof: '#17784a' }, { w: 4.4, h: 2.8, wall: '#f7b6c8', roof: '#3d5fbf' }, { w: 4.6, h: 2.5, wall: '#e8d2b0', roof: '#a50c22' }],
+  [{ w: 4.5, h: 2.5, wall: '#fff4dc', roof: '#3d5fbf' }, { w: 4.4, h: 2.9, wall: '#c97a3d', roof: '#17784a' }, { w: 4.7, h: 2.65, wall: '#c9b8f0', roof: '#e8112d' }, { w: 4.3, h: 2.3, wall: '#b8e6d4', roof: '#a50c22' }, { w: 4.6, h: 2.95, wall: '#a9d4f5', roof: '#7a3db8' }],
 ];
 const mod = (a, n) => ((a % n) + n) % n;
 /** Top of our chimney stack for a house of wall height h: snow ridge (1.62 h + 0.17) + 0.7, + the cap. */
@@ -188,7 +188,7 @@ export function mount(root, ctx) {
     scanKeys: () => railDef.filter((r) => railShown(r.key)).map((r) => r.key),
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
     hud: [{ id: 'gifts', label: 'GIFTS', value: '0' }, { id: 'speed', label: 'SLEIGH', value: 'CRUISE' }, { id: 'town', label: 'TOWN', value: null }],
-    camera: { fov: 26, tilt: 15, target: [0, 4.4, 0], fit: [30, 15.5], sway: 0.2 },
+    camera: { fov: 26, tilt: 17, target: [0, 4.6, 0], fit: [30, 16], sway: 0.2 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
   F.dressBezel(S, { kicker: F.HOLIDAY.berry });
@@ -210,15 +210,6 @@ export function mount(root, ctx) {
   // picket fences + lamp posts in the front yards (1 draw each)
   const PICK = 34, PK_W = 51;
   const pickets = S.instanced(S.geo.box(0.16, 0.9, 0.12, 0.04), S.mat('#f5f9ff'), PICK * 3);
-  const LAMPS = 3, LP_W = 54;
-  const lampMesh = F.toy(S, [
-    { g: new T.CylinderGeometry(0.09, 0.12, 3.4, 8), at: [0, 1.7, 0], color: '#2a2a4a' },
-    { g: new T.SphereGeometry(0.3, 12, 8), at: [0, 3.55, 0], color: '#fff2c4' },
-    { g: new T.CylinderGeometry(0.36, 0.22, 0.14, 10), at: [0, 3.85, 0], color: '#2a2a4a' },
-    { g: new T.CylinderGeometry(0.4, 0.4, 0.1, 10), at: [0, 3.95, 0], color: '#ffffff' },
-  ]);
-  const lampGeo = lampMesh.geometry; lampMesh.visible = false;
-  const lamps = S.instanced(lampGeo, lampMesh.material, LAMPS * 3);
 
   // houses: 3 streets × 5 (smoke off; our own shared smoke is 1 draw)
   const pools = STYLES.map((row, s) => row.map((st, i) => {
@@ -230,11 +221,21 @@ export function mount(root, ctx) {
     return ph;
   }));
   const allPools = pools.flat();
+  // our chimney stacks (festive's chimney hides behind the snow ridge when seen side-on): 1 instanced draw for all 15
+  const stackGeo = F.mergeParts(S, [
+    { g: S.geo.box(0.78, STACK_H, 0.78, 0.07).clone(), at: [0, STACK_H / 2, 0], color: '#b5443a' },
+    { g: new T.BoxGeometry(0.82, 0.1, 0.82), at: [0, STACK_H * 0.42, 0], color: '#8f2f28' },
+    { g: new T.BoxGeometry(0.82, 0.1, 0.82), at: [0, STACK_H * 0.7, 0], color: '#8f2f28' },
+    { g: S.geo.box(1.02, 0.24, 1.02, 0.08).clone(), at: [0, STACK_H + 0.06, 0], color: '#ffffff' },
+    { g: new T.BoxGeometry(0.5, 0.06, 0.5), at: [0, STACK_H + 0.17, 0], color: '#2a1a24' },
+  ]);
+  const vcMat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: S.mat('#ffffff').gradientMap });
+  const stacks = S.instanced(stackGeo, vcMat, allPools.length);
   // shared chimney smoke (4 puffs per lit chimney)
   const smoke = S.instanced(S.geo.sphere(1, 9), S.mat('#e9ecf8'), allPools.length * 4);
   // soft glows: ring, beacons, porches, window flashes, Rudolph's nose (1 draw) + small sparks (1 draw)
-  const glows = F.glowPoints(S, 48, { size: 2.6 });
-  const GL = { ring: 0, beacon: 2, porch: 2 + 15, flash: 2 + 30, nose: 38, lamp: 39 };   // lamp: 39..47 (9 lamps)
+  const glows = F.glowPoints(S, 40, { size: 2.6 });
+  const GL = { ring: 0, beacon: 2, porch: 2 + 15, flash: 2 + 30, nose: 38 };
   const sparks = F.glowPoints(S, 140, { size: 0.55 });
   const TRAIL = 110, DOTS = 14;          // 0..109 trail, 110..123 drop-arc dots (7 per player)
   const trail = [];
@@ -275,11 +276,11 @@ export function mount(root, ctx) {
   }
   const players = [makeSleigh(0), makeSleigh(1)];
   players[1].g.visible = false;
-  const ringMatGold = new T.MeshBasicMaterial({ color: '#ffcf33', transparent: true, opacity: 0.95, depthWrite: false });
-  const ringMatIdle = [new T.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.55, depthWrite: false }), new T.MeshBasicMaterial({ color: '#ffd6e8', transparent: true, opacity: 0.6, depthWrite: false })];
+  const ringMatGold = new T.MeshBasicMaterial({ color: '#ffcf33', transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
+  const ringMatIdle = [new T.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }), new T.MeshBasicMaterial({ color: '#ffd6e8', transparent: true, opacity: 0.65, depthWrite: false, depthTest: false })];
   const ringGeo = new T.TorusGeometry(1, 0.11, 8, 40).rotateX(Math.PI / 2);
   for (const p of players) {
-    p.ringMesh = new T.Mesh(ringGeo, ringMatIdle[p.id]); p.ringMesh.renderOrder = 2; S.scene.add(p.ringMesh);
+    p.ringMesh = new T.Mesh(ringGeo, ringMatIdle[p.id]); p.ringMesh.renderOrder = 6; S.scene.add(p.ringMesh);
     p.ring = { x: 0, y: 4.6, gold: false, house: null, offset: 9, near: null };
   }
   players[1].ringMesh.visible = false;
@@ -702,6 +703,7 @@ export function mount(root, ctx) {
 
     // 3. houses: pool assignment
     visible.length = 0;
+    let nStack = 0;
     for (const ph of allPools) ph.used = false;
     for (let s = 0; s < 3; s++) {
       const k0 = Math.ceil((G.W - VIEW - STREET_OFF[s]) / SLOT), k1 = Math.floor((G.W + VIEW - STREET_OFF[s] - 1e-6) / SLOT);
@@ -717,8 +719,10 @@ export function mount(root, ctx) {
         const html = pinFor(d);
         if (html !== ph.pinKey) { ph.pinKey = html; ph.pin.set(html); ph.pin.show(!!html); }
         ph.tmp.set(d.cx - G.W, d.cy + 0.55, d.cz);
+        stacks.set(nStack++, d.cx - G.W, d.cy - 0.12 - STACK_H - 0.06, d.cz, 1, 1, 1);
       }
     }
+    stacks.count(nStack); stacks.commit();
     for (const ph of allPools) if (!ph.used && ph.h.obj.visible) { ph.h.obj.visible = false; ph.data = null; ph.pin.show(false); ph.pinKey = ''; }
     // beacons, porches, flashes, smoke
     let sm = 0;
@@ -776,16 +780,7 @@ export function mount(root, ctx) {
       S.rail.glow(p.id ? 'd' : 'space', r.gold && (R && (R.guided || G.slowmo || G.loopPass >= 2)) ? true : false);
     });
     glows.set(GL.nose, players[1].x + 0.6 + 5.35 * 0.8 + 1.6 * 0.78 * 0.8, players[1].g.position.y + 1.94 * 0.78 * 0.8 + 0.5, players[1].z, '#ff3040', players[1].g.visible ? 0.7 : 0);
-    // lamps along the yards
-    let li = 0;
-    for (let s = 0; s < 3; s++) for (let j = 0; j < LAMPS; j++) {
-      let x = mod(j * (LP_W / LAMPS) + s * 5 - G.W + LP_W / 2, LP_W) - LP_W / 2;
-      lamps.set(li, x, 0, STREET_Z[s] + 2.5, 1, 1, 1);
-      if (li < 9) glows.set(GL.lamp + li, x, 3.55, STREET_Z[s] + 2.5, '#ffd98a', s === 0 ? 0.5 : 0.65);
-      li++;
-    }
-    lamps.count(li); lamps.commit();
-    glows.count(48); glows.commit();
+    glows.count(40); glows.commit();
 
     // 5. gifts
     let gi = 0, ui = 0;
