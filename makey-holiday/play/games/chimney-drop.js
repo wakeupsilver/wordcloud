@@ -29,8 +29,8 @@ export const POOL = 5;                         // houses per street (object pool
 export const VIEW = 22.5;                      // a slot is "on stage" while |X − W| < VIEW (5 slots × 9 = 45)
 export const FLY_Y = 8.0;
 export const FALL = 0.55;                      // seconds a gift falls (spec)
-export const BASE_V = 2.4;                     // u/s → catch window 2 × 1.0 / 2.4 ≈ 830 ms
-export const CATCH = 1.0;                      // chimney x ± 1.0
+export const BASE_V = 3.0;                     // u/s → catch window 2 × 1.25 / 3.0 ≈ 830 ms (a house every 3 s)
+export const CATCH = 1.25;                     // chimney x ± 1.25
 export const DROP_GAP = 0.45;                  // seconds between two drops (L4 stockings)
 const CHIM_Z = 0.25;                           // our chimney stack sits on the front slope (festive's own is hidden behind the snow ridge)
 export const STACK_H = 2.3;                    // our instanced chimney stack (body height)
@@ -59,16 +59,16 @@ export function isGap(s, k) { const x = Math.sin(k * 12.9898 + s * 78.233) * 437
  */
 export const LEVELS = [
   { name: 'Practice Night', guided: true, streets: [1], end: 7, locks: ['up', 'down', 'left', 'right'], rate: null,
-    wishes: [[1, 1, 1], [2, 1, 1], [4, 1, 1], [5, 1, 1]],
-    lines: ['The sleigh stops over each wish chimney.', 'When the ring is GOLD, touch SPACE to drop!'] },
-  { name: 'Main Street', streets: [1], end: 13, locks: ['up', 'down'], rate: [1, 4],
-    wishes: [[1, 1, 1], [2, 1, 1], [4, 1, 1], [5, 1, 1], [7, 1, 1], [9, 1, 1], [10, 1, 1], [12, 1, 1]],
+    wishes: [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1], [5, 1, 1]],
+    lines: ['The sleigh stops over the first two chimneys.', 'When the ring is GOLD, touch SPACE to drop!'] },
+  { name: 'Main Street', streets: [1], end: 16, locks: ['up', 'down'], rate: [1, 4],
+    wishes: [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1], [5, 1, 1], [6, 1, 1], [7, 1, 1], [8, 1, 1], [9, 1, 1], [10, 1, 1], [11, 1, 1], [12, 1, 1], [13, 1, 1], [14, 1, 1], [15, 1, 1]],
     lines: ['Now the sleigh keeps flying!', 'Drop when the ring is GOLD.', 'Hold ← WHOA to slow down, → ZOOM to speed up.'] },
-  { name: 'Three Streets', streets: [0, 1, 2], end: 15, locks: [], rate: [2, 5], arrow: true,
-    wishes: [[1, 1, 1], [2, 0, 1], [3, 0, 1], [5, 2, 1], [6, 2, 1], [8, 1, 1], [9, 0, 1], [11, 2, 1], [13, 1, 1], [14, 0, 1]],
+  { name: 'Three Streets', streets: [0, 1, 2], end: 19, locks: [], rate: [2, 5], arrow: true,
+    wishes: [[1, 1, 1], [2, 1, 1], [3, 0, 1], [4, 0, 1], [6, 1, 1], [7, 2, 1], [8, 2, 1], [9, 0, 1], [10, 0, 1], [12, 1, 1], [13, 1, 1], [14, 2, 1], [15, 0, 1], [16, 0, 1], [18, 1, 1]],
     lines: ['Wishes on three streets!', '↑ flies to the back street, ↓ to the front.', 'The arrow sign shows the next wish.'] },
-  { name: 'Stocking Count', streets: [0, 1, 2], end: 15, locks: [], rate: [2, 6], arrow: true, ease: true,
-    wishes: [[1, 1, 1], [2, 1, 2], [4, 0, 3], [6, 2, 2], [7, 2, 1], [9, 1, 3], [11, 0, 2], [14, 2, 3]],
+  { name: 'Stocking Count', streets: [0, 1, 2], end: 16, locks: [], rate: [2, 6], arrow: true, ease: true,
+    wishes: [[1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 0, 3], [5, 0, 1], [7, 2, 2], [8, 2, 1], [9, 0, 2], [10, 0, 1], [12, 1, 3], [13, 1, 1], [14, 2, 3], [15, 2, 2]],
     lines: ['Count the stockings on each chimney.', 'Drop one gift for each stocking!', 'The sleigh slows down over wishes.'] },
 ];
 
@@ -81,9 +81,9 @@ export function wishPlan(li) {
 export function selfTest() {
   const errors = [];
   const L = LEVELS;
-  if (L[0].wishes.length !== 4) errors.push('L1 needs 4 wish houses');
-  if (L[1].wishes.length !== 8 || L[1].end - 1 < 12) errors.push('L2: 8 wishes among 12 houses');
-  if (L[2].wishes.length !== 10 || new Set(L[2].wishes.map((w) => w[1])).size !== 3) errors.push('L3: 10 wishes over 3 streets');
+  if (L[0].wishes.length !== 5) errors.push('L1 needs 5 wish houses');
+  if (L[1].wishes.length < 14) errors.push('L2: a wish on (nearly) every house');
+  if (L[2].wishes.length < 14 || new Set(L[2].wishes.map((w) => w[1])).size !== 3) errors.push('L3: 14+ wishes over 3 streets');
   if (!L[3].wishes.every((w) => w[2] >= 1 && w[2] <= 3) || !L[3].wishes.some((w) => w[2] === 3)) errors.push('L4: 1–3 stockings each');
   L.forEach((lv, li) => {
     const keys = new Set();
@@ -446,8 +446,7 @@ export function mount(root, ctx) {
     const route = { streets: L.streets.slice(), locks: L.locks.slice(), wishes: [], guided: !!L.guided, ease: !!L.ease, arrow: !!L.arrow, lessonOpen: false, endK: baseK + L.end };
     L.wishes.forEach(([k, s, n], i) => {
       const owner = G.twoP && !(L.guided && i === 3) ? i % 2 : 0;
-      const d = makeData(s, baseK + k, { n, owner, guided: L.guided && i < 3 });
-      if (L.guided && i === 3) d.lesson = true;
+      const d = makeData(s, baseK + k, { n, owner, guided: L.guided && i < 2 });   // L1: the first two houses stop for you, then just fly
       cache.set(keyOf(s, baseK + k), d);
       route.wishes.push(d);
     });
@@ -520,12 +519,7 @@ export function mount(root, ctx) {
     if (now - p.lastDrop < DROP_GAP) { p.queued = true; return; }      // a quick second press waits for the sack
     const r = p.ring;
     const guidedLevel = G.route && G.route.guided && !remix;
-    if (guidedLevel && !r.gold) {
-      S.notYet(key, { right: key, shout: 'WAIT FOR GOLD!' });
-      kit.hud.message('Wait until the ring is gold!', 1600);
-      p.hop = 0.4;
-      return;
-    }
+    void guidedLevel;   // every press drops: an early gift just misses (the snowman catches it) and the house comes round again
     p.lastDrop = now; p.hop = 1;
     sfx.sweep(900, 300, 0.4, 'triangle', 0.1);
     kit.hud.caption('[whoosh]', 900);
@@ -950,7 +944,7 @@ export function mount(root, ctx) {
 
   function helpText() {
     if (remix) return `${keyHtml('up')}${keyHtml('down')} STREET · ${keyHtml('left')}${keyHtml('right')} SPEED`;
-    if (G.li === 0) return 'Wait for the GOLD ring';
+    if (G.li === 0) return 'SPACE when the ring is GOLD';
     if (G.li === 1) return `hold ${keyHtml('left')} WHOA · ${keyHtml('right')} ZOOM`;
     if (G.li === 2) return `${keyHtml('up')}${keyHtml('down')} CHANGE STREET`;
     return 'one gift per stocking';

@@ -635,6 +635,7 @@ export function mount(root, ctx) {
     } else if (!R.free) { msg('Press the key that glows!'); }
     R.active = true; R.startT = nowT();
     G.phase = 'race';
+    if (!remix) S.rail.off('space', true);     // SPACE has no job mid-race: grey it so it doesn't look broken
     guideGlow();
     if (R.kind === 'memory') kit.after(cfg.showMs || 4000).then(() => { if (alive && R.id === my && R.active) cover(true); });
     return new Promise((res) => { roundDone = res; });
@@ -644,6 +645,7 @@ export function mount(root, ctx) {
     R.active = false;
     R.covered = false;
     G.phase = 'roundEnd';
+    S.rail.off('space', false);
     guideGlow();
     G.chase = true;
     if (P[1].kind === 'pip') pip.setMood(R.finishers[0] === 1 ? 'proud' : 'cheer');
@@ -656,6 +658,7 @@ export function mount(root, ctx) {
   }
   function highFive(line) {
     G.phase = 'ready';
+    S.rail.off('space', false);
     S.rail.glow('space', true);
     hiPin.inner.classList.add('is-want');
     msg(line || 'High-five! Both slap the SPACE star to start.');
@@ -818,6 +821,7 @@ export function mount(root, ctx) {
   }
 
   /* ── input ── */
+  let spaceNagT = -99;
   const ok = () => alive && !S.cardOpen && !(bend && bend.busy);
   const offs = [
     keys.on(['left', 'up', 'right', 'down', 'w', 'a', 's', 'd'], (k) => {
@@ -832,7 +836,15 @@ export function mount(root, ctx) {
       if (!ok()) return;
       if (remix) { if (G.phase === 'race' || G.phase === 'toyDone' || G.phase === 'reveal') cycleLights(); return; }
       if (G.phase === 'ready') { hiPin.inner.classList.remove('is-want'); doHighFive(); return; }
-      if (G.phase === 'race') { popStar(); sfx.note(79, 0.08, 'triangle', 0.08); }     // a harmless twinkle, never a miss
+      if (G.phase === 'race') {     // a harmless twinkle, never a miss, plus a clear pointer to the arrows
+        popStar(); sfx.note(79, 0.08, 'triangle', 0.08);
+        const t = nowT();
+        if (!(t - spaceNagT < 2.5)) {
+          spaceNagT = t;
+          msg('Trim with the ARROW keys! SPACE is for high-fives.', 2200);
+          for (const a of ['left', 'up', 'right', 'down']) S.rail.flash(a);
+        }
+      }
     }),
     keys.on('f', () => { if (alive && !S.cardOpen && (G.phase === 'race')) onHint(); }),
   ];
