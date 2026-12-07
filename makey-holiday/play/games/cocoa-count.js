@@ -140,10 +140,10 @@ const CAST = [
 ];
 
 const CSS = `
-.cc-count{display:flex;flex-direction:column;align-items:center;min-width:104px;padding:4px 14px 6px;border-radius:20px;background:${INK};color:#fff;
+.cc-count{display:flex;flex-direction:row;align-items:center;gap:10px;padding:3px 16px 5px;border-radius:20px;background:${INK};color:#fff;
   border:4px solid #fff;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
-.cc-count small{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;letter-spacing:.05em;color:#ffcf33}
-.cc-count b{font-family:'Bungee','Arial Black',sans-serif;font-size:56px;line-height:1;font-weight:400}
+.cc-count small{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:19px;letter-spacing:.05em;color:#ffcf33;line-height:1.05;white-space:nowrap}
+.cc-count b{font-family:'Bungee','Arial Black',sans-serif;font-size:50px;line-height:1;font-weight:400}
 .cc-count.is-pop{animation:s25-pop .3s ease-out}
 .cc-count.is-over b{color:#ffab5e}
 .cc-count.is-exact b{color:#9df06b}
@@ -172,8 +172,8 @@ const CSS = `
 .cc-star.is-pop{animation:s25-pop .35s ease-out}
 .cc-gap{font-family:'Bungee','Arial Black',sans-serif;font-size:21px;line-height:1;padding:5px 12px 6px;border-radius:12px;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};animation:s25-pop .35s ease-out}
 .cc-gap.over{background:#ffab5e}.cc-gap.under{background:#8ef0d0}
-.cc-order{max-width:400px}
-.cc-order .big{display:block;font-family:'Bungee','Arial Black',sans-serif;font-size:44px;line-height:1.05;color:#c40e26;white-space:nowrap;letter-spacing:.01em}
+.cc-order{max-width:330px}
+.cc-order .big{display:block;font-family:'Bungee','Arial Black',sans-serif;font-size:40px;line-height:1.05;color:#c40e26;white-space:nowrap;letter-spacing:.01em}
 .cc-order .sm{display:block;font-size:21px;margin-top:2px}
 .cc-order .s25-bubble__who{background:#ffcf33}
 .cc-heart{font-size:44px;line-height:1;color:#ff5fa2;-webkit-text-stroke:2px ${INK};animation:cc-heart 1.3s ease-out forwards}
@@ -440,7 +440,8 @@ export function mount(root, ctx) {
   const bubble = document.createElement('div'); bubble.className = 's25-bubble cc-order';
   bubble.innerHTML = '<span class="s25-bubble__who"></span><span class="cc-say"></span>';
   const bubWho = bubble.querySelector('.s25-bubble__who'), bubSay = bubble.querySelector('.cc-say');
-  const bubPin = S.pin(bubble, () => V3(cur ? cur.spr.obj.position.x + 2.2 : -8, 6.3, CUST_Z), { anchor: 'bottom' });
+  const bubOff = [0, 0];
+  const bubPin = S.pin(bubble, () => V3(cur ? cur.spr.obj.position.x + 1.6 : -8, 6.3, CUST_Z), { anchor: 'bottom', offset: bubOff });
   bubPin.show(false);
   function say(html, mood) {
     bubSay.innerHTML = html;
@@ -449,7 +450,7 @@ export function mount(root, ctx) {
   }
 
   /* ───────────── DOM models on the mug: count, sentence, ruler, order line, gap ───────────── */
-  const countEl = document.createElement('div'); countEl.className = 'cc-count'; countEl.innerHTML = '<small>IN THE MUG</small><b>0</b><small class="cc-sc"></small>';
+  const countEl = document.createElement('div'); countEl.className = 'cc-count'; countEl.innerHTML = '<small>IN THE<br>MUG</small><b>0</b><small class="cc-sc"></small>';
   const countNum = countEl.querySelector('b'), countSc = countEl.querySelector('.cc-sc');
   const countPin = S.pin(countEl, () => V3(mugG.position.x, 0.86, 1.9), { anchor: 'center' });
   const sentEl = document.createElement('div'); sentEl.className = 'cc-sent';
@@ -721,6 +722,12 @@ export function mount(root, ctx) {
     if (remix) return drink();
     const o = G.order, lv = L(), my = G.orderId;
     if (lv.mode === 'groups' && curSize() !== o.size && !G.scoops.length) { dialWobble(); S.notYet('up', { right: curSize() < o.size ? 'right' : 'left' }); say(`Set the dial to <b>${o.size}</b> first!`, 'wait'); return; }
+    if (lv.autoStop && G.total < o.n) {
+      S.notYet('up', { right: 'space' });
+      say(`<span class="big">${o.n}, please!</span><span class="sm">I see ${G.total}. Hold SPACE for ${o.n - G.total} more.</span>`, 'wait');
+      cur.spr.hop(0.25, 300);
+      return;
+    }
     const res = judge(lv, o, G.scoops, o.again ? G.notSize : null);
     G.busy = true; G.holding = false; G.serves++;
     S.rail.glow('up', false); S.rail.glow('click', false);
@@ -887,7 +894,7 @@ export function mount(root, ctx) {
     for (const v of show.slice(0, 12)) {
       const el = document.createElement('div'); el.className = 'cc-mark'; el.textContent = String(v);
       const [x, y] = slot(v - 1);
-      markPins.push(S.pin(el, () => mugWorld(x, y, MM_Z + 0.4), { anchor: 'center' }));
+      markPins.push(S.pin(el, () => trayWorld(x, y, MM_Z + 0.45), { anchor: 'center' }));
     }
     if (hintStep >= 3) {
       bigEl.innerHTML = hintLadder(o, lv)[2].toUpperCase();
@@ -928,6 +935,7 @@ export function mount(root, ctx) {
     G.scoops = []; G.total = 0; MM.length = 0; G.stopped = false; G.pours = 0; G.overShown = false; G.underShown = false; hintStep = 0;
     G.notSize = o.again ? G.lastSize[o.n] : null;
     G.hideTarget = lv.mode === 'groups';
+    setFrame(frameFor(o.n));
     if (lv.mode === 'fixed') { G.sizeIdx = Math.max(0, lv.sizes.indexOf(o.size)); dialPaint(true); }
     orderLine(G.hideTarget ? 0 : o.n);
     showGhosts(0, lv.autoStop ? o.n : 0);
@@ -1088,6 +1096,15 @@ export function mount(root, ctx) {
   /* ───────────── frame ───────────── */
   const spoonState = { dip: 0 };
   S.onFrame((dt, t) => {
+    // keep the order bubble inside the play view (narrow windows)
+    if (bubPin.shown) {
+      const vr = S.view.getBoundingClientRect(), br = bubble.getBoundingClientRect();
+      if (br.width) {
+        const nat = br.left - bubOff[0], natTop = br.top - bubOff[1];
+        bubOff[0] = Math.max(0, vr.left + 12 - nat) - Math.max(0, nat + br.width - (vr.right - 12));
+        bubOff[1] = Math.max(0, vr.top + 22 - natTop);
+      }
+    }
     // held pour: one scoop every interval while SPACE is down (easy input: one per tap)
     if (G.holding) {
       if (!keys.isDown('space') || !canPlay() || G.busy) G.holding = false;

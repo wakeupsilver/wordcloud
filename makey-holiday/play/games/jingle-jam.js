@@ -307,6 +307,7 @@ export function mount(root, ctx) {
     el.innerHTML = `<span class="s25-key">${S.keycap(b.key)}</span>` + (remix ? '' : `<span class="jj-n">${noteName(b.m)}</span>`);
     if (remix) el.classList.add('jj-bellpin--key');
     const pin = S.pin(el, () => bellLip(b), { anchor: 'top', offset: [0, 2] });
+    if (remix) pin.show(false);              // Bell Lab: the rail maps all 9 pads; only the glowing bell shows its keycap
     bellPins[b.key] = { pin, el };
   }
   const setPinNote = (k, m) => { const n = bellPins[k] && bellPins[k].el.querySelector('.jj-n'); if (n) n.textContent = noteName(m); };
@@ -430,7 +431,7 @@ export function mount(root, ctx) {
   }
   function setNext(k, on) {
     const b = bells[k];
-    if (b && b.next !== on) { b.next = on; bellPins[k].el.classList.toggle('is-next', on); S.rail.glow(k, on); }
+    if (b && b.next !== on) { b.next = on; bellPins[k].el.classList.toggle('is-next', on); if (remix) bellPins[k].pin.show(on); S.rail.glow(k, on); }
   }
   const target = () => (turn && turn.i < turn.seq.length ? turn.seq[turn.i] : null);
   function glowVisible() {
