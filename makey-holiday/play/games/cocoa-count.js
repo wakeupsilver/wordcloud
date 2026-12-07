@@ -401,9 +401,9 @@ export function mount(root, ctx) {
   const dialNum = dialEl.querySelector('b');
   const dialPin = S.pin(dialEl, () => V3(MUG_X, machState.y + 0.02, 1.2), { anchor: 'center' });
   const vpin = (k, w) => `<span class="s25-key">${S.keycap(k)}</span><span>${w}</span>`;
-  // wide view: ← left of the dial, → right of it. Narrow view (the order bubble needs the left side): ← then → both right of the dial.
+  // wide view: ← left of the dial, → right of it. When the order bubble needs the left side: ← then → both right of the dial.
   const offL = [0, 0];
-  let narrow = false;
+  let narrow = false, smallView = false;
   const pinL = S.pin(vpin('left', 'SMALLER'), () => (narrow ? V3(MUG_X + 2.45, machState.y + 0.05, 0.6) : V3(MUG_X - 2.45, machState.y + 0.05, 0.6)), { html: true, cls: 's25-pill cc-vpin', anchor: 'left', offset: offL });
   const pinR = S.pin(vpin('right', 'BIGGER'), () => V3(MUG_X + (narrow ? 5.5 : 2.45), machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'left' });
   const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.7, machState.y + 1.95, 0.2), { anchor: 'left' });
@@ -432,7 +432,7 @@ export function mount(root, ctx) {
       });
     }
   }
-  const pinServe = F.keyPin(S, 'up', remix ? 'DRINK' : 'SERVE', () => V3(-9.4, COUNTER_TOP - 0.1, 1.75), { anchor: 'top' });
+  const pinServe = F.keyPin(S, 'up', remix ? 'DRINK' : 'SERVE', () => V3(-9.9, COUNTER_TOP - 0.1, 1.75), { anchor: 'top' });
   // the café reindeer pup who slurps spills
   const pup = S.sprite({ draw: DRAW.reindeer, w: 256, h2: 320, height: 3.4, at: [15, -2.2, -1.2], mood: 'happy' });
   const puddle = S.sphere(1, { seg: 16, color: '#fff1dc', at: [MUG_X - 2.6, COUNTER_TOP + 0.02, 1.35], sy: 0.12 });
@@ -459,7 +459,8 @@ export function mount(root, ctx) {
   const countNum = countEl.querySelector('b'), countSc = countEl.querySelector('.cc-sc');
   const countPin = S.pin(countEl, () => (remix ? V3(mugG.position.x - MUG_R - 0.6, 3.2, 0.6) : V3(mugG.position.x, 0.86, 1.9)), { anchor: remix ? 'right' : 'center' });
   const sentEl = document.createElement('div'); sentEl.className = 'cc-sent';
-  if (!remix) S.pin(sentEl, () => V3(TRAY_X + 0.6, 0.86, 1.9), { anchor: 'center' });
+  const sentOff = [0, 0];
+  const sentPin = remix ? null : S.pin(sentEl, () => V3(MUG_X + 2.7, 0.86, 1.9), { anchor: 'left', offset: sentOff });
   let ruler = [];
   const starEl = document.createElement('div'); starEl.className = 'cc-star';
   const starPin = S.pin(starEl, () => trayWorld(4.0, slotY(Math.floor(Math.max(0, (G.order ? G.order.n : 1) - 1) / 10)), MM_Z), { anchor: 'left' });
@@ -480,7 +481,8 @@ export function mount(root, ctx) {
     if (n > 0) { starEl.textContent = `★ ${n}`; starPin.show(true); } else starPin.show(false);
   }
   const gapEl = document.createElement('div'); gapEl.className = 'cc-gap';
-  const gapPin = S.pin(gapEl, () => V3(mugG.position.x, -0.05, 1.9), { anchor: 'top' });
+  // play: beside the mug (left), never under the count badge where the frame edge clips it
+  const gapPin = S.pin(gapEl, () => (remix ? V3(mugG.position.x, -0.05, 1.9) : V3(mugG.position.x - MUG_R + 0.25, COUNTER_TOP + 1.5, 1.2)), { anchor: remix ? 'top' : 'right' });
   gapPin.show(false);
   const bigEl = document.createElement('div'); bigEl.className = 'cc-big3';
   const bigOff = [0, 0];
@@ -565,7 +567,13 @@ export function mount(root, ctx) {
     if (!sc.length) { sentEl.innerHTML = '<b>0</b> <small>EMPTY MUG</small>'; return; }
     let terms = sc.map((s, i) => `<span class="t${i % 2 ? ' p' : ''}">${s}</span>`);
     let more = '';
-    if (terms.length > 8) { terms = [terms[0], terms[1], '<i>…</i>', ...terms.slice(-3)]; more = `<small>(${sc.length} SCOOPS)</small>`; }
+    if (remix) {
+      if (terms.length > 8) { terms = [terms[0], terms[1], '<i>…</i>', ...terms.slice(-3)]; more = `<small>(${sc.length} SCOOPS)</small>`; }
+    } else if (terms.length > (smallView ? 3 : 5)) {
+      // long sums in the counter pill: equal scoops read as n × s, mixed ones as first + … + last
+      if (sc.every((v) => v === sc[0])) { sentEl.innerHTML = `<span class="t">${sc.length}</span><i>×</i><span class="t p">${sc[0]}</span><i>=</i><b>${G.total}</b>`; return; }
+      terms = smallView ? [terms[0], '<i>…</i>', terms[terms.length - 1]] : [terms[0], terms[1], '<i>…</i>', ...terms.slice(-2)];
+    }
     sentEl.innerHTML = terms.join('<i>+</i>') + `<i>=</i><b>${G.total}</b>${more}`;
   }
   function countPaint(pop) {
@@ -1113,9 +1121,17 @@ export function mount(root, ctx) {
     }
     {
       const vr = S.view.getBoundingClientRect();
-      narrow = vr.width < 1000;
-      bubble.classList.toggle('cc-narrow', narrow);
+      const small = vr.width < 1000;
+      if (small !== smallView) { smallView = small; if (G.scoops && !sentEl.classList.contains('is-best')) sentPaint(); }
+      bubble.classList.toggle('cc-narrow', small);
+      // ← goes right of the dial too whenever the order bubble would reach it
+      const dr = dialEl.getBoundingClientRect(), br = bubPin.shown ? bubble.getBoundingClientRect() : null;
+      narrow = small || !!(br && br.width && br.right + 14 > dr.left - pinL.el.offsetWidth - 70);
       offL[0] = narrow ? 0 : -pinL.el.offsetWidth;
+      if (sentPin) {
+        const sr = sentEl.getBoundingClientRect();
+        if (sr.width) { const nat = sr.left - sentOff[0]; sentOff[0] = -Math.max(0, nat + sr.width - (vr.right - 12)); }
+      }
       if (bigPin.shown) {
         const br = bigEl.getBoundingClientRect();
         if (br.width) { const nat = br.left - bigOff[0]; bigOff[0] = Math.max(0, vr.left + 12 - nat) - Math.max(0, nat + br.width - (vr.right - 12)); }
