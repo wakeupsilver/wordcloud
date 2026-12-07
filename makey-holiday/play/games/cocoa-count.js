@@ -140,7 +140,8 @@ const CAST = [
 
 const CSS = `
 .cc-count{display:flex;flex-direction:row;align-items:center;gap:10px;padding:3px 16px 5px;border-radius:20px;background:${INK};color:#fff;
-  border:4px solid #fff;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+  border:4px solid #fff;box-shadow:4px 4px 0 rgba(0,0,0,.35);position:relative}
+.cc-count small.cc-sc{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);background:${INK};color:#fff;padding:3px 10px;border-radius:10px;border:3px solid #fff}
 .cc-count small{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:19px;letter-spacing:.05em;color:#ffcf33;line-height:1.05;white-space:nowrap}
 .cc-count b{font-family:'Bungee','Arial Black',sans-serif;font-size:50px;line-height:1;font-weight:400}
 .cc-count.is-pop{animation:s25-pop .3s ease-out}
@@ -400,11 +401,11 @@ export function mount(root, ctx) {
   const dialNum = dialEl.querySelector('b');
   const dialPin = S.pin(dialEl, () => V3(MUG_X, machState.y + 0.02, 1.2), { anchor: 'center' });
   const vpin = (k, w) => `<span class="s25-key">${S.keycap(k)}</span><span>${w}</span>`;
-  // wide view: ← left of the dial, → right of it. Narrow view (the order bubble needs the left side): ← stacks under →.
+  // wide view: ← left of the dial, → right of it. Narrow view (the order bubble needs the left side): ← then → both right of the dial.
   const offL = [0, 0];
   let narrow = false;
-  const pinL = S.pin(vpin('left', 'SMALLER'), () => (narrow ? V3(MUG_X + 2.45, machState.y - 1.45, 0.6) : V3(MUG_X - 2.45, machState.y + 0.05, 0.6)), { html: true, cls: 's25-pill cc-vpin', anchor: 'left', offset: offL });
-  const pinR = S.pin(vpin('right', 'BIGGER'), () => V3(MUG_X + 2.45, machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'left' });
+  const pinL = S.pin(vpin('left', 'SMALLER'), () => (narrow ? V3(MUG_X + 2.45, machState.y + 0.05, 0.6) : V3(MUG_X - 2.45, machState.y + 0.05, 0.6)), { html: true, cls: 's25-pill cc-vpin', anchor: 'left', offset: offL });
+  const pinR = S.pin(vpin('right', 'BIGGER'), () => V3(MUG_X + (narrow ? 5.5 : 2.45), machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'left' });
   const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.7, machState.y + 1.95, 0.2), { anchor: 'left' });
 
   /* ───────────── spoon, tip jar, café reindeer ───────────── */
