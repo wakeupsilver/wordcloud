@@ -325,6 +325,13 @@ const CSS = `
 .s25-strip{position:absolute!important;top:10px;left:12px;right:12px;z-index:7;height:auto!important;pointer-events:none}
 .s25-strip>*:not(.s25-grow){pointer-events:auto}
 .s25-strip .mmk-hud__btns{display:flex;gap:8px;align-items:center;flex:none}
+.s25-strip .mmk-hud__level{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border-radius:999px;background:#fff;box-shadow:0 4px 0 #c9cede;flex:none}
+.s25-strip .mmk-hud__level[hidden]{display:none}
+.s25-strip .mmk-hud__level .mmk-hud__label{display:none}
+.mmk.s25-on .s25-strip .mmk-pip{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef1f8;color:#8a90a6;font:600 13px/1 ${FONT};cursor:pointer;box-shadow:none;transition:transform .15s}
+.mmk.s25-on .s25-strip .mmk-pip:hover{transform:scale(1.12)}
+.mmk.s25-on .s25-strip .mmk-pip.is-done{background:#8ec640;color:#fff}
+.mmk.s25-on .s25-strip .mmk-pip.is-current{background:#2ea8ff;color:#fff;cursor:default;transform:none}
 .s25-view{border-radius:22px}
 .s25-view::after{box-shadow:inset 0 0 0 2px rgba(31,26,46,.6)}
 .s25-onebar .s25-splash{top:42%}
@@ -338,6 +345,8 @@ const CSS = `
   .mmk.s25-on .mmk-iconbtn{width:36px;height:36px;padding:6px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
   .mmk.s25-on .mmk-hud__btns{gap:6px}
   .s25-strip .mmk-hud__btns{display:flex;gap:6px;align-items:center;flex:none}
+  .s25-strip .mmk-hud__level{gap:4px;padding:4px 5px}
+  .mmk.s25-on .s25-strip .mmk-pip{width:20px;height:20px;font-size:11px}
   .s25-strip .mmk-iconbtn,.s25-strip .arcade-back{width:32px;height:32px;min-width:32px;min-height:32px;padding:5px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
   .s25-strip .arcade-back{font-size:0;padding:0 6px;justify-content:center;gap:0}
   .mmk.s25-on .mmk-hud__label{display:none}
@@ -465,10 +474,28 @@ export function createStage25d(root, kit, opts = {}) {
       const btns = host && host.querySelector('.mmk-hud__btns');
       if (!btns) return;
       if (!home) home = { parent: btns.parentNode, next: btns.nextSibling };
-      if (mq.matches) { if (btns.parentNode !== strip) strip.appendChild(btns); host.classList.add('s25-onebar'); }
+      if (mq.matches) {
+        if (btns.parentNode !== strip) strip.appendChild(btns); host.classList.add('s25-onebar');
+        // the level dots (kit.hud.level) ride along, next to the counters: where am I, and tap a dot to jump there
+        const lvl = host.querySelector('.mmk-hud__level');
+        if (lvl && lvl.parentNode !== strip) strip.insertBefore(lvl, hudEl.nextSibling);
+      }
       else { if (btns.parentNode === strip) home.parent.insertBefore(btns, home.next); host.classList.remove('s25-onebar'); }
     };
     oneBar(); win.requestAnimationFrame(oneBar);
+    const jump = (e) => {
+      const pip = e.target && e.target.closest && e.target.closest('.mmk-hud__level .mmk-pip');
+      if (!pip || pip.classList.contains('is-current')) return;
+      const n = parseInt(pip.textContent, 10);
+      const q = new URLSearchParams(win.location.search);
+      if (!n || q.get('mode') === 'remix') return;
+      e.preventDefault(); e.stopPropagation();
+      q.set('level', String(n));
+      const url = win.location.pathname + '?' + q.toString();
+      if (typeof win.__mmwGo === 'function') win.__mmwGo(url); else win.location.href = url;
+    };
+    strip.addEventListener('click', jump);
+    offs.push(() => strip.removeEventListener('click', jump));
   }
   // Text arrows set by game code ('→' in a .s25-key or a rail glyph) become the vector icons.
   if (typeof win.MutationObserver === 'function') {
