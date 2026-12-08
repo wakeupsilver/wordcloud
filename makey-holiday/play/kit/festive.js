@@ -920,7 +920,6 @@ const CSS = `
 .fx-bend--left{right:auto;left:16px;transform:translateX(calc(-100% - 40px))}
 .fx-pads{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:32px 26px 16px;background:#fff;color:${INK};
   border-radius:24px;box-shadow:0 14px 36px rgba(11,18,64,.45),inset 0 -4px 0 rgba(31,26,46,.07);text-align:center;font-family:${FONT};pointer-events:none}
-@media (max-height:520px),(max-width:600px){.fx-pads{transform:translate(-50%,-50%) scale(.6)}}
 .fx-pads__kick,.fx-bend__kick{position:absolute;top:-19px;left:20px;padding:6px 22px 8px 18px;background:#2ab573;color:#fff;border-radius:4px;
   clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,4% 50%);transform:rotate(-3deg);font-family:${FONT};font-weight:600;font-size:19px;letter-spacing:.02em;
   box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);filter:drop-shadow(0 4px 6px rgba(11,18,64,.3))}
@@ -1113,11 +1112,19 @@ export function padCheck(S, kit, o = {}) {
   const line = doc.createElement('div'); line.className = 'fx-pads__line'; line.textContent = o.line || 'Touch every pad!';
   el.append(gridEl, line);
   S.view.appendChild(el);
+  // fit the card to the view (phones, short landscape): transform-scale about its centre
+  const fitPads = () => {
+    const vw = S.view.clientWidth, vh = S.view.clientHeight;
+    const z = Math.min(vh < 520 || vw < 600 ? 0.62 : 1, (vh - 24) / Math.max(1, el.offsetHeight), (vw - 24) / Math.max(1, el.offsetWidth));
+    el.style.transform = `translate(-50%,-50%) scale(${Math.max(0.3, Math.min(1, z))})`;
+  };
+  fitPads();
   const on = new Set();
   let lastT = S.time, nudgeT = S.time, done = null;
   const finish = (res) => { if (!done) return; const d = done; done = null; for (const off of offs.splice(0)) off(); el.remove(); d(res); };
   const offs = [];
   const p = new Promise((res) => { done = res; });
+  if (S.onResize) offs.push(S.onResize(fitPads));
   offs.push(kit.keys.on(keys, (k) => {
     if (!done || S.cardOpen) return;
     lastT = nudgeT = S.time;

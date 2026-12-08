@@ -322,7 +322,6 @@ const CSS = `
   .s25-tool__glyph.is-word{font-size:10px;padding:0 5px}
   .s25-tool__label{font-size:13px}
   .s25-pin>*{zoom:.68}
-  .s25-card{zoom:.62}
   .s25-cardwrap{padding:8px}
 }
 .s25{touch-action:none}
@@ -1004,6 +1003,17 @@ export function createStage25d(root, kit, opts = {}) {
       c.appendChild(row);
       wrap.appendChild(c);
       view.appendChild(wrap);
+      // Always fits: shrink the card to the room the view has (phones, short landscape screens, split windows).
+      const fit = () => {
+        if (done) return;
+        c.style.zoom = '';
+        const small = view.clientHeight < 520 || view.clientWidth < 600;
+        const z = Math.min(small ? 0.62 : 1, (view.clientHeight - 28) / Math.max(1, c.offsetHeight), (view.clientWidth - 28) / Math.max(1, c.offsetWidth));
+        if (z < 0.999) c.style.zoom = String(Math.max(0.3, z));
+      };
+      fit();
+      resizeFns.push(fit);
+      handlers.push(() => { const i = resizeFns.indexOf(fit); if (i >= 0) resizeFns.splice(i, 1); });
       cardOpen = { wrap, close, kind: o.kind || 'card' };
     });
   }
