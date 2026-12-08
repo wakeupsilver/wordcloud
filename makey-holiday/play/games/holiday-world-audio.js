@@ -97,11 +97,17 @@ export function createMusic(kit, o = {}) {
   const live = new Set();
 
   function ensure() {
-    if (ctx) return true;
     const c = sfx.context, out = sfx.output;
+    if (ctx && ctx === c && bus && bus.__out === out) return true;
+    if (ctx) {                 // the page swapped in a fresh audio context: rebuild the buses on it
+      for (const n of live) { try { n.stop(); n.disconnect(); } catch (_) { /* gone */ } }
+      live.clear();
+      try { bus.disconnect(); fxBus.disconnect(); } catch (_) { /* gone */ }
+      ctx = null; bus = null; fxBus = null; started = false;
+    }
     if (!c || !out || c.state !== 'running') return false;
     ctx = c;
-    bus = c.createGain(); bus.gain.value = 0; bus.connect(out);
+    bus = c.createGain(); bus.gain.value = 0; bus.connect(out); bus.__out = out;
     fxBus = c.createGain(); fxBus.gain.value = 1; fxBus.connect(out);
     const len = Math.floor(c.sampleRate * 1.0);
     noiseBuf = c.createBuffer(1, len, c.sampleRate);
@@ -360,17 +366,20 @@ export function createMusic(kit, o = {}) {
     /** Start the bed (after the first real key press). Safe to call often. */
     start() {
       wantStart = true;
-      if (started) return;
-      started = true;
       if (!timer) timer = win.setInterval(pump, 25);
-      if (ensure()) { setBus(0.1); try { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.linearRampToValueAtTime(busLevel(), ctx.currentTime + 1.2); } catch (_) { /* closed */ } }
+      if (started && ensure()) return;
+      // Only count as started once the audio really runs: a first tap often lands while the context is still
+      // waking up, and the bed must fade in when it does (update() keeps asking).
+      if (!ensure()) return;
+      started = true;
+      { setBus(0.1); try { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setValueAtTime(0.0001, ctx.currentTime); bus.gain.linearRampToValueAtTime(busLevel(), ctx.currentTime + 1.2); } catch (_) { /* closed */ } }
     },
     get started() { return started; },
     get playing() { return !!(started && ctx && enabled && !sfx.muted); },
     /** Call every frame with game dt: announces beats to fn(n, loopBar) and keeps the song position. */
     update(dt) {
       if (kit.paused) return;
-      if (wantStart && !ctx) ensure() && api.start();
+      if (wantStart && (!started || (ctx && ctx !== sfx.context))) api.start();
       if (ctx && started) {
         const np = ctx.currentTime - anchor;
         if (Math.abs(np - pos) > 0.5) { anchor = ctx.currentTime - pos; schedBeat = Math.ceil(pos / BEAT); }

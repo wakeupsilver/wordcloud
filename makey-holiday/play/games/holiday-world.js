@@ -82,6 +82,8 @@ export function mount(root, ctx) {
     env: () => (kipRef ? { zones: PLACES.map((p) => ({ id: p.id, d: Math.hypot(kipRef.x - p.mat[0], kipRef.z - p.mat[2]) })), lantern: Math.hypot(kipRef.x - P.terrace.center[0], kipRef.z - P.terrace.center[1]) } : null),
   });
   music.enabled = sget('music', true) !== false;
+  // Back from a game (same page): the audio is already unlocked, so the bed comes straight back, no key needed.
+  try { const c = kit.sfx && kit.sfx.context; if (c && c.state === 'running') music.start(); } catch (_) { /* no audio */ }
   function sound(name, arg) {
     let a = arg;
     if (Array.isArray(arg) && kipRef) {   // positional: ambient cap by distance

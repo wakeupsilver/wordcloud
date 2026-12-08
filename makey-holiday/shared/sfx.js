@@ -31,6 +31,52 @@ export { midiToHz };
 // loading a new page), the new game keeps the running, already unlocked context: iPhone needs no fresh tap.
 let SHARED = null, SHARED_GESTURE = false, SHARED_MEDIA = false;
 
+// Page-wide recovery. iPhone stops the context now and then (another app's sound, speech, a call, the screen
+// locking) and does not always let it resume. Every touch or key while it is stopped tries to resume it; if a
+// touch did not help, the next one swaps in a fresh context (each game's sound chain rebuilds on its own).
+const W = typeof window !== 'undefined' ? window : null;
+const G_EVENTS = ['pointerdown', 'keydown', 'touchend', 'click', 'pointerup'];
+let recoverArmed = false, failedAt = 0;
+function sharedResume() { try { const p = SHARED.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ } }
+function armRecover() {
+  if (recoverArmed || !W) return;
+  recoverArmed = true;
+  for (const t of G_EVENTS) W.addEventListener(t, recover, true);
+}
+function disarmRecover() {
+  if (!recoverArmed || !W) return;
+  recoverArmed = false; failedAt = 0;
+  for (const t of G_EVENTS) W.removeEventListener(t, recover, true);
+}
+function recover(e) {
+  if (e && e.isTrusted === false) return;
+  const c = SHARED;
+  if (!c || c.state === 'running') { disarmRecover(); return; }
+  const now = Date.now();
+  if (c.state === 'closed' || (failedAt && now - failedAt > 700)) {
+    const AC = W.AudioContext || W.webkitAudioContext;
+    try { c.close(); } catch (_) { /* gone */ }
+    try { SHARED = new AC({ latencyHint: 'interactive' }); watchShared(SHARED); } catch (_) { SHARED = null; }
+    failedAt = 0;
+  } else if (!failedAt) failedAt = now;
+  if (SHARED) sharedResume();
+}
+function watchShared(c) {
+  if (!c || !c.addEventListener) return;
+  c.addEventListener('statechange', () => {
+    if (c !== SHARED) return;
+    if (c.state === 'running') { disarmRecover(); return; }
+    if (!SHARED_GESTURE) return;
+    sharedResume(); armRecover();
+  });
+}
+if (W && W.document && W.document.addEventListener) {
+  const wake = () => { if (SHARED && SHARED_GESTURE && !W.document.hidden && SHARED.state !== 'running') { sharedResume(); armRecover(); } };
+  W.document.addEventListener('visibilitychange', wake);
+  W.addEventListener('pageshow', wake);
+  W.addEventListener('focus', wake);
+}
+
 export function createSfx({ volume = 0.8, muted = false } = {}) {
   const win = typeof window !== 'undefined' ? window : null;
   let AC = win && (win.AudioContext || win.webkitAudioContext);
@@ -52,9 +98,14 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
   }
 
   function build() {
+    if (ctx && ctx !== SHARED && !dead) {     // the page swapped in a fresh context: rebuild this chain on it
+      try { limiter.disconnect(); } catch (_) { /* gone */ }
+      ctx = null; master = null; limiter = null; noiseBuf = null; voices = 0;
+    }
     if (ctx || dead || !AC || !gestureSeen()) return ctx;
     try {
-      ctx = (SHARED && SHARED.state !== 'closed') ? SHARED : (SHARED = new AC({ latencyHint: 'interactive' }));
+      if (!SHARED || SHARED.state === 'closed') { SHARED = new AC({ latencyHint: 'interactive' }); watchShared(SHARED); }
+      ctx = SHARED;
       master = ctx.createGain();
       master.gain.value = isMuted ? 0 : vol;
       // The "soft limiter": a fast, firm compressor. Loud stacks get squeezed instead of clipping.
@@ -79,6 +130,7 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
     if (!c) return null;
     if (c.state !== 'running') {
       try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ }
+      if (gestureSeen()) armRecover();
       return null;                // do not queue sounds on a sleeping context: they would all fire late at once
     }
     if (voices >= MAX_VOICES) return null;
@@ -381,8 +433,8 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
     get unlocked() { return !!(ctx && ctx.state === 'running'); },
 
     /** The raw AudioContext (or null) for the rare game that needs its own nodes. Connect to `sfx.output`. */
-    get context() { return ctx; },
-    get output() { return master; },
+    get context() { build(); return ctx; },
+    get output() { build(); return master; },
 
     /** Silence everything and free the audio device. Safe to call twice. */
     destroy() {
