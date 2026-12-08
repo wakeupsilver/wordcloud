@@ -1,3 +1,5 @@
 /*.png
-dist
+dist/
 shots/
+.DS_Store
+node_modules/
