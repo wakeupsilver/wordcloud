@@ -312,14 +312,26 @@ const CSS = `
 .s25[data-motion=reduced] .s25-splash,.s25[data-motion=reduced] .s25-splash.is-out{animation:none}
 @keyframes s25-splin{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
 @keyframes s25-splout{100%{transform:translate(-50%,-90%) scale(.9);opacity:0}}
+/* One window: no title bar and no frame round the scene; the counter and buttons float on the scene's top edge */
+.mmk.s25-on.s25-onebar .mmk-hud{display:none}
+.s25-onebar .s25{padding-top:max(10px,env(safe-area-inset-top))}
+.s25-frame{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+.s25-frame::before{display:none!important}
+.s25-strip{position:absolute!important;top:10px;left:12px;right:12px;z-index:7;height:auto!important;pointer-events:none}
+.s25-strip>*:not(.s25-grow){pointer-events:auto}
+.s25-strip .mmk-hud__btns{display:flex;gap:8px;align-items:center;flex:none}
+.s25-view{border-radius:22px}
+.s25-view::after{box-shadow:inset 0 0 0 2px rgba(31,26,46,.6)}
+.s25-onebar .s25-splash{top:42%}
 @media (max-height:520px),(max-width:600px){
+  .s25-onebar .s25{padding-top:max(6px,env(safe-area-inset-top))}
+  .s25-strip{top:6px;left:8px;right:8px}
+  .s25-view{border-radius:16px}
 .s25-splash__title{font-size:34px;-webkit-text-stroke:5px ${INK};text-shadow:0 4px 0 ${INK}}.s25-splash__line{font-size:13px;padding:3px 12px;margin-top:6px}.s25-splash__stars span{width:38px;height:38px}
   .mmk.s25-on .mmk-hud{min-height:44px;padding:3px max(8px,env(safe-area-inset-right)) 3px max(10px,env(safe-area-inset-left));gap:8px}
   .mmk.s25-on .mmk-hud__title{font-size:19px;-webkit-text-stroke:3px rgba(31,26,46,.35)}
   .mmk.s25-on .mmk-iconbtn{width:36px;height:36px;padding:6px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
   .mmk.s25-on .mmk-hud__btns{gap:6px}
-  .mmk.s25-on.s25-onebar .mmk-hud{display:none}
-  .s25-onebar .s25{padding-top:max(6px,env(safe-area-inset-top))}
   .s25-strip .mmk-hud__btns{display:flex;gap:6px;align-items:center;flex:none}
   .s25-strip .mmk-iconbtn,.s25-strip .arcade-back{width:32px;height:32px;min-width:32px;min-height:32px;padding:5px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
   .s25-strip .arcade-back{font-size:0;padding:0 6px;justify-content:center;gap:0}
@@ -328,13 +340,6 @@ const CSS = `
   .s25{gap:6px;padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
   .s25-frame{border-radius:20px;padding:0 7px 7px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.28),0 4px 0 var(--frame-dark,#7d0718)}
   .s25-strip{height:40px;gap:6px}
-  /* phones: one pane. No frame round the scene; the counter and buttons float on the scene's top edge */
-  .s25-frame{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
-  .s25-frame::before{display:none!important}
-  .s25-strip{position:absolute!important;top:6px;left:8px;right:8px;z-index:7;height:auto!important;pointer-events:none}
-  .s25-strip>*:not(.s25-grow){pointer-events:auto}
-  .s25-view{border-radius:16px}
-  .s25-view::after{box-shadow:inset 0 0 0 2px rgba(31,26,46,.6)}
   .s25-view{border-radius:14px}
   .s25-count{padding:3px 10px;gap:5px}
   .s25-count__l{font-size:12px}
@@ -447,8 +452,8 @@ export function createStage25d(root, kit, opts = {}) {
 
   const offs = [];
   // Phones: one window. The host title bar goes; its buttons (World, settings, sound, pause) join the frame's own strip.
-  if (typeof win.matchMedia === 'function') {
-    const mq = win.matchMedia('(max-height:520px),(max-width:600px)');
+  {
+    const mq = { matches: true };   // one window everywhere (phones in desktop mode report big screens)
     let home = null;
     const oneBar = () => {
       const host = kit.el || root.closest('.mmk');
@@ -459,9 +464,6 @@ export function createStage25d(root, kit, opts = {}) {
       else { if (btns.parentNode === strip) home.parent.insertBefore(btns, home.next); host.classList.remove('s25-onebar'); }
     };
     oneBar(); win.requestAnimationFrame(oneBar);
-    const onMq = () => oneBar();
-    if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
-    offs.push(() => { if (mq.removeEventListener) mq.removeEventListener('change', onMq); else mq.removeListener(onMq); });
   }
   // Text arrows set by game code ('→' in a .s25-key or a rail glyph) become the vector icons.
   if (typeof win.MutationObserver === 'function') {
