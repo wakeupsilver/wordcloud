@@ -318,6 +318,11 @@ const CSS = `
   .mmk.s25-on .mmk-hud__title{font-size:19px;-webkit-text-stroke:3px rgba(31,26,46,.35)}
   .mmk.s25-on .mmk-iconbtn{width:36px;height:36px;padding:6px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
   .mmk.s25-on .mmk-hud__btns{gap:6px}
+  .mmk.s25-on.s25-onebar .mmk-hud{display:none}
+  .s25-onebar .s25{padding-top:max(6px,env(safe-area-inset-top))}
+  .s25-strip .mmk-hud__btns{display:flex;gap:6px;align-items:center;flex:none}
+  .s25-strip .mmk-iconbtn,.s25-strip .arcade-back{width:32px;height:32px;min-width:32px;min-height:32px;padding:5px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
+  .s25-strip .arcade-back{font-size:0;padding:0 6px;justify-content:center;gap:0}
   .mmk.s25-on .mmk-hud__label{display:none}
   .mmk.s25-on .mmk-pip{width:22px;height:22px;font-size:12px}
   .s25{gap:6px;padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
@@ -434,6 +439,23 @@ export function createStage25d(root, kit, opts = {}) {
   root.appendChild(shell);
 
   const offs = [];
+  // Phones: one window. The host title bar goes; its buttons (World, settings, sound, pause) join the frame's own strip.
+  if (typeof win.matchMedia === 'function') {
+    const mq = win.matchMedia('(max-height:520px),(max-width:600px)');
+    let home = null;
+    const oneBar = () => {
+      const host = kit.el || root.closest('.mmk');
+      const btns = host && host.querySelector('.mmk-hud__btns');
+      if (!btns) return;
+      if (!home) home = { parent: btns.parentNode, next: btns.nextSibling };
+      if (mq.matches) { if (btns.parentNode !== strip) strip.appendChild(btns); host.classList.add('s25-onebar'); }
+      else { if (btns.parentNode === strip) home.parent.insertBefore(btns, home.next); host.classList.remove('s25-onebar'); }
+    };
+    oneBar(); win.requestAnimationFrame(oneBar);
+    const onMq = () => oneBar();
+    if (mq.addEventListener) mq.addEventListener('change', onMq); else mq.addListener(onMq);
+    offs.push(() => { if (mq.removeEventListener) mq.removeEventListener('change', onMq); else mq.removeListener(onMq); });
+  }
   // Text arrows set by game code ('→' in a .s25-key or a rail glyph) become the vector icons.
   if (typeof win.MutationObserver === 'function') {
     const mo = new win.MutationObserver((recs) => {

@@ -207,6 +207,14 @@ const CSS = `
 .mmk.world-on .mmk-hud{font-family:'Fredoka',system-ui,sans-serif}
 .mmk.world-on .mmk-hud__title{font-size:0;width:44px;height:44px;flex:none;border-radius:12px;background:#fff center/34px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M6 12h28l-3 20H9z' fill='%23c9cede'/%3E%3Cpath d='M8 8h24l2 6H6z' fill='%23f4f6fb' stroke='%239aa1b2'/%3E%3Cpath d='M12 9c4 4 12 4 16-1' stroke='%23ffdd17' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");box-shadow:0 4px 0 #c9cede}
 .mmk.world-on .mmk-hud__level,.mmk.world-on .mmk-hud__score,.mmk.world-on .mmk-hud__stars{display:none}
+/* phone held upright (the game is turned sideways, so the bar is shorter): tighter still */
+@media (orientation:portrait) and (max-width:600px){
+  .hw-shell .s25-strip{gap:3px!important}
+  .hw-shell .hw-badge{width:27px!important;height:27px!important}
+  .hw-shell .hw-badge>svg{width:16px!important;height:16px!important}
+  .hw-shell .hw-key,.hw-shell .s25-strip .mmk-iconbtn,.hw-shell .s25-strip .arcade-back{min-width:28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:4px!important}
+  .hw-shell .hw-count{font-size:15px!important;padding:2px 7px 2px 4px!important;flex:none}
+}
 @media (max-height:520px),(max-width:600px){
   .hw-shell .s25-strip{height:44px;gap:6px}
   .hw-badge{width:32px;height:32px}
