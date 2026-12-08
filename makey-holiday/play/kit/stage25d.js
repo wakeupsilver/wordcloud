@@ -321,6 +321,16 @@ const CSS = `
   .s25-tool__glyph{min-width:30px;height:24px;font-size:15px;border-radius:8px}
   .s25-tool__glyph.is-word{font-size:10px;padding:0 5px}
   .s25-tool__label{font-size:13px}
+  .s25-pin>*{zoom:.68}
+}
+/* phone held upright: the keys sit UNDER the game as one row (two rows in 2-player), the game gets the full width */
+@media (max-width:600px) and (orientation:portrait){
+  .s25{flex-direction:column}
+  .s25 .s25-rail{order:2;width:auto!important;height:auto;flex-direction:row;align-items:stretch;gap:6px;padding:2px 0 0}
+  .s25 .s25-rail .s25-tool{width:auto!important;flex:1 1 0;min-width:0;min-height:62px;max-height:80px}
+  .s25 .s25-rail[style*="grid"],.s25 .s25-rail{grid-auto-flow:column;grid-template-columns:none!important;grid-template-rows:repeat(2,minmax(54px,auto))!important;grid-auto-columns:1fr;background:none!important}
+  .s25-tool__label{font-size:12px}
+  .mmk.s25-on .mmk-caption{bottom:104px}
 }
 `;
 
@@ -1027,7 +1037,9 @@ export function createStage25d(root, kit, opts = {}) {
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / vh;
     const t = Math.tan(THREE.MathUtils.degToRad(camO.fov / 2));
-    const [fw, fh] = camO.fit;
+    const [fw0, fh] = camO.fit;
+    // tall (phone-upright) views: scenes are laid out for wide screens and spill past fit[0], so frame a bit wider
+    const fw = camera.aspect < 1 ? fw0 * 1.25 : fw0;
     camDist = Math.max((fh / 2) / t, (fw / 2) / (t * camera.aspect)) * 1.02;
     camera.updateProjectionMatrix();
     if (post) { const pr = renderer.getPixelRatio(); post.composer.setPixelRatio(pr); post.composer.setSize(vw, vh); }

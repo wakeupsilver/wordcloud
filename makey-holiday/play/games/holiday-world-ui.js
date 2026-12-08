@@ -221,6 +221,20 @@ const CSS = `
   .hw-rail.is-clip .hw-space{width:76px;height:58px;font-size:22px}
   .hw-rbtn .lbl{font-size:14px}
 }
+@media (max-width:600px) and (orientation:portrait){
+  .hw-rail{order:2;width:auto;flex-direction:row;justify-content:space-around;gap:10px;padding:4px 6px 0}
+  .hw-dpad{width:96px;height:96px}
+  .hw-badge{width:27px;height:27px;box-shadow:0 0 0 2px rgba(255,255,255,.55),0 3px 6px rgba(11,18,64,.35)}
+  .hw-badge>svg{width:16px;height:16px}
+  .hw-badge .hw-padmark{width:12px;height:12px;top:-5px;right:-5px}
+  .hw-badge .hw-padmark svg{width:9px;height:9px}
+  .hw-row{gap:3px}
+  .hw-count{font-size:15px;margin-left:2px;padding:3px 8px 3px 5px;gap:3px}
+  .hw-count svg{width:14px;height:14px}
+  .hw-tkeys{gap:5px}
+  .hw-key{min-width:28px;height:28px}
+  .hw-key svg{width:17px;height:17px}
+}
 `;
 
 /** createUI(S, kit, { places, press(key, ms), hold(key, on) }) → the DOM API. */
