@@ -328,6 +328,13 @@ const CSS = `
   .s25{gap:6px;padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
   .s25-frame{border-radius:20px;padding:0 7px 7px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.28),0 4px 0 var(--frame-dark,#7d0718)}
   .s25-strip{height:40px;gap:6px}
+  /* phones: one pane. No frame round the scene; the counter and buttons float on the scene's top edge */
+  .s25-frame{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+  .s25-frame::before{display:none!important}
+  .s25-strip{position:absolute!important;top:6px;left:8px;right:8px;z-index:7;height:auto!important;pointer-events:none}
+  .s25-strip>*:not(.s25-grow){pointer-events:auto}
+  .s25-view{border-radius:16px}
+  .s25-view::after{box-shadow:inset 0 0 0 2px rgba(31,26,46,.6)}
   .s25-view{border-radius:14px}
   .s25-count{padding:3px 10px;gap:5px}
   .s25-count__l{font-size:12px}
