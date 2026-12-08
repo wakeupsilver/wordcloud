@@ -91,6 +91,10 @@ const CSS = `
   background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,.08) 62%,transparent 64%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
 .hw-stick[hidden]{display:none}
 .hw-stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(11,18,64,.35)}
+.hw-play{appearance:none;border:0;cursor:pointer;pointer-events:auto;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:var(--c,#2ab573);box-shadow:0 0 0 5px #fff,0 6px 0 5px rgba(31,26,46,.35),0 10px 20px rgba(11,18,64,.4);animation:hw-playbob 1.1s ease-in-out infinite}
+.hw-play svg{width:34px;height:34px;margin-left:4px}
+@keyframes hw-playbob{50%{transform:translateY(-6px) scale(1.06)}}
 /* (3) rail */
 .hw-rail{flex:none;order:2;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:6px 0}
 .hw-rbtn{appearance:none;border:0;padding:0;background:none;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;transition:transform .22s cubic-bezier(.3,1.4,.5,1),opacity .2s,filter .2s}
@@ -119,6 +123,8 @@ const CSS = `
 .hw-rail.is-clip .hw-click{transform:scale(.8)}
 .hw-rbtn.is-lit .hw-space,.hw-rbtn.is-lit .hw-click{transform:translateY(4px) scale(.96);background:#ffdd17;box-shadow:0 1px 0 #c9cede}
 .hw-rail.is-hidden .hw-rbtn{opacity:0;pointer-events:none}
+/* touch screens: drag to walk, tap for SPACE, tap a world to zip there; the pad and buttons are for keys and Makey */
+@media (pointer:coarse){.hw-rail{display:none!important}}
 .hw-rail .is-scan{outline:5px solid #ffcf33;outline-offset:6px;border-radius:18px}
 .hw-rbtn .hw-ripple{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #f16921;box-shadow:0 0 0 6px transparent,inset 0 0 0 2px #ffdd17;opacity:0;pointer-events:none}
 .hw-rbtn.is-lit .hw-ripple{animation:hw-ripple .45s ease-out}
@@ -257,6 +263,7 @@ export function createUI(S, kit, o) {
     const b = mk('div', 'hw-badge', svg(ICON[LM_ICON[p.id]]) + `<span class="hw-padmark">${svg(PAD[p.pad])}</span><span class="hw-dots"><i></i><i></i><i></i></span><span class="hw-compass">${ARROW(0)}</span>`);
     b.style.setProperty('--c', p.color); b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', p.title); b.title = p.title;
     row.appendChild(b); badges[p.id] = b;
+    b.style.cursor = 'pointer'; b.addEventListener('click', () => { if (o.zip) o.zip(p.id); });   // tap a world: Kip zips there
   }
   const count = mk('div', 'hw-count'); count.setAttribute('aria-label', 'Worlds played');
   row.appendChild(count);
@@ -330,14 +337,14 @@ export function createUI(S, kit, o) {
     try { const g = doc.getElementById('game'); const t = g && win.getComputedStyle(g).transform; if (t && t !== 'none') { const m = new win.DOMMatrixReadOnly(t); return [m.a, m.b, m.c, m.d]; } } catch (_) { /* none */ }
     return [1, 0, 0, 1];
   };
-  let rot = [1, 0, 0, 1];
+  let rot = [1, 0, 0, 1], t0 = 0, moved = false;
   const toLocal = (dx, dy) => { const [a, b, c, d] = rot; const det = a * d - b * c || 1; return [(d * dx - c * dy) / det, (-b * dx + a * dy) / det]; };
   const viewXY = (e) => { const r = S.view.getBoundingClientRect(); return toLocal(e.clientX - r.left - (r.width / 2), e.clientY - r.top - (r.height / 2)); };
   S.view.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || stickId !== null) return;
     if (e.target.closest && e.target.closest('button, a, .s25-pin, .hw-rail')) return;
     e.preventDefault(); try { S.view.setPointerCapture(e.pointerId); } catch (_) { /* old */ }
-    rot = pageRot(); stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY;
+    rot = pageRot(); stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY; t0 = win.performance.now(); moved = false;
     const [lx, ly] = viewXY(e);
     stick.style.left = `calc(50% + ${lx}px)`; stick.style.top = `calc(50% + ${ly}px)`; knob.style.transform = ''; stick.hidden = false;
   });
@@ -347,13 +354,18 @@ export function createUI(S, kit, o) {
     const k = Math.min(1, 34 / (len || 1)); knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
     const want = new Set();
     if (len > 12) {
+      moved = true;
       const ux = dx / len, uy = dy / len;
       if (uy < -0.38) want.add('up'); else if (uy > 0.38) want.add('down');
       if (ux > 0.38) want.add('right'); else if (ux < -0.38) want.add('left');
     }
     stickSet(want);
   });
-  const stickEnd = (e) => { if (e.pointerId !== stickId) return; stickId = null; stick.hidden = true; stickSet(new Set()); };
+  const stickEnd = (e) => {
+    if (e.pointerId !== stickId) return; stickId = null; stick.hidden = true; stickSet(new Set());
+    // a tap (no drag) is SPACE: hop, or step into the game Kip is standing on
+    if (e.type === 'pointerup' && !moved && win.performance.now() - t0 < 400) o.press('space', 90);
+  };
   S.view.addEventListener('pointerup', stickEnd); S.view.addEventListener('pointercancel', stickEnd); S.view.addEventListener('lostpointercapture', stickEnd);
   bSpace.addEventListener('click', () => { o.press('space', 90); kit.focus && kit.focus(); });
   bClick.addEventListener('click', () => { o.press('click', 90); kit.focus && kit.focus(); });
@@ -387,6 +399,15 @@ export function createUI(S, kit, o) {
   let signId = null;
   const signEl = mk('div', 'hw-sign');
   const signPin = S.pin(signEl, [0, -99, 0], { anchor: 'bottom', offset: [0, -8] }); signPin.show(false);
+  // touch screens: a round PLAY button bobs over Kip while he stands on a game's mat (tap it, or anywhere, to go in)
+  const playEl = mk('button', 'hw-play'); playEl.type = 'button'; playEl.setAttribute('aria-label', 'Play');
+  playEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg>';
+  playEl.addEventListener('click', () => { o.press('space', 90); });
+  const playPin = S.pin(playEl, [0, -99, 0], { anchor: 'bottom', offset: [0, -70] }); playPin.show(false);
+  let goP = null;
+  const coarse = () => !!(win.matchMedia && win.matchMedia('(pointer:coarse)').matches);
+  signEl.style.pointerEvents = 'auto'; signEl.style.cursor = 'pointer';
+  signEl.addEventListener('click', () => { if (signId && o.zip) o.zip(signId, true); });   // tap the sign: go there, or in
   const walkEl = mk('div', 'hw-pin', `<div class="dp">${DPAD.replace('hw-dpad__svg', 'hw-dpad__svg')}</div><span class="w">WALK</span>`);
   const walkPin = S.pin(walkEl, [0, -99, 0], { anchor: 'top', offset: [0, 14] }); walkPin.show(false);
   const spaceEl = mk('div', 'hw-pin hw-bob', '<span class="hw-key">SPACE</span>');
@@ -440,6 +461,7 @@ export function createUI(S, kit, o) {
       if (key === 'g') keyG.classList.toggle('is-lit', on);
     },
     goShow(p, stars, o2 = {}) {
+      goP = p;
       go.style.setProperty('--c', p.color);
       goEls.badge.innerHTML = svg(ICON[LM_ICON[p.id]]); goEls.badge.style.setProperty('--c', p.color);
       goEls.name.textContent = p.title; goEls.stars.innerHTML = starRow(stars);
@@ -449,8 +471,9 @@ export function createUI(S, kit, o) {
       live.textContent = `${p.title}. Touch SPACE to go in.`;
       api.goWait(!!o2.wait);
     },
-    goHide() { go.classList.remove('is-on'); go.setAttribute('aria-hidden', 'true'); },
-    goWait(w) { go.classList.toggle('is-wait', !!w); rail.classList.toggle('is-wait', !!w); },
+    goHide() { goP = null; playPin.show(false); go.classList.remove('is-on'); go.setAttribute('aria-hidden', 'true'); },
+    goWait(w) { if (goP && !w && coarse()) { playEl.style.setProperty('--c', goP.color); playPin.retarget([goP.mat[0], goP.mat[1] + 1.2, goP.mat[2]]); playPin.show(true); } else playPin.show(false);
+      go.classList.toggle('is-wait', !!w); rail.classList.toggle('is-wait', !!w); },
     goDock(side) { go.classList.toggle('dock-left', side === 'left'); go.classList.toggle('dock-right', side === 'right'); },
     goDiyHi() { goEls.diy.classList.add('is-hi'); },
     sign(p, stars, at) {

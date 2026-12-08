@@ -70,7 +70,7 @@ export function mount(root, ctx) {
   const snow = createSnow(scene, tier0 === 'low' ? 120 : 260);
   const prints = createPrints(scene, 160, 14);
   const map = buildMap(S, M, { tier: tier0 });
-  const ui = createUI(S, kit, { places: PLACES, press: (k, ms) => (keys.pressDirect ? keys.pressDirect(k, ms) : keys.press(k, ms)), hold: (k, on) => { if (on) keys.pressDirect ? keys.pressDirect(k, Infinity) : keys.press(k, Infinity); else keys.release(k); } });
+  const ui = createUI(S, kit, { places: PLACES, zip: (id, enter) => zipTo(id, enter), press: (k, ms) => (keys.pressDirect ? keys.pressDirect(k, ms) : keys.press(k, ms)), hold: (k, on) => { if (on) keys.pressDirect ? keys.pressDirect(k, Infinity) : keys.press(k, Infinity); else keys.release(k); } });
   pipe.onTier((t) => { S.shell.dataset.tier = t; });
   S.shell.dataset.tier = pipe.tier;
 
@@ -531,11 +531,16 @@ export function mount(root, ctx) {
   }
 
   // ───────────────────────── CLICK zip / F hint / G menu ─────────────────────────
-  function zipNext() {
+  function zipTo(id, enter) {
+    if (!alive || ui.menu.open || !['walk', 'clip'].includes(mode)) return;
+    if (mode === 'clip' && clipP && clipP.id === id) { if (enter && goArmed && S.time - clipT >= GO_GUARD) goIn(); return; }
+    zipNext(PLACES.find((p) => p.id === id));
+  }
+  function zipNext(to) {
     let fromIdx = -1;
     if (mode === 'clip' && clipP) fromIdx = BADGE_ORDER.indexOf(clipP.id);
-    let dest;
-    if (fromIdx >= 0) dest = PLACES[(fromIdx + 1) % 7];
+    let dest = to || null;
+    if (dest) { /* chosen */ } else if (fromIdx >= 0) dest = PLACES[(fromIdx + 1) % 7];
     else if (Math.hypot(K.x - PLAZA.x, K.z - PLAZA.z) < 9.5) dest = PLACES.find((p) => !isPlayed(p.id)) || PLACES[0];
     else { const n = nearestPlace(99); dest = PLACES[(BADGE_ORDER.indexOf(n.id) + 1) % 7]; }
     if (mode === 'clip') { ui.goHide(); K.clipped = false; clipP = null; }
