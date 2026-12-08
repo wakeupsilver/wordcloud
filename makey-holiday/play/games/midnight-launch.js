@@ -132,30 +132,25 @@ const SAY = ['Zero!', 'One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six!', 'Seven
 const INK = '#1f1a2e';
 
 const CSS = `
-.ml-count{font-family:'Bungee','Arial Black',sans-serif;font-size:156px;line-height:1;color:#e9eeff;-webkit-text-stroke:6px ${INK};paint-order:stroke fill;
+.ml-count{font-family:'Fredoka',sans-serif;font-weight:700;font-size:156px;line-height:1;color:#e9eeff;-webkit-text-stroke:6px ${INK};paint-order:stroke fill;
   text-shadow:7px 7px 0 ${INK};transition:color .2s}
 .ml-count.is-lit{color:#ffcf33;text-shadow:7px 7px 0 ${INK},0 0 46px rgba(255,207,51,.95)}
 .ml-count.is-pop{animation:ml-pop .45s cubic-bezier(.3,1.6,.6,1)}
 .ml-count.is-zero{font-size:120px;color:#ffcf33}
 .s25[data-motion=reduced] .ml-count.is-pop{animation:none}
 @keyframes ml-pop{0%{transform:scale(.4) rotate(-6deg);opacity:.2}100%{transform:none;opacity:1}}
-.ml-banner{font-family:'Bungee','Arial Black',sans-serif;font-size:40px;text-align:center;line-height:1.1;color:#ffcf33;-webkit-text-stroke:3px ${INK};paint-order:stroke fill;text-shadow:4px 4px 0 ${INK};
+.ml-banner{font-family:'Fredoka',sans-serif;font-weight:700;font-size:40px;text-align:center;line-height:1.1;color:#ffcf33;-webkit-text-stroke:3px ${INK};paint-order:stroke fill;text-shadow:4px 4px 0 ${INK};
   white-space:nowrap;animation:ml-pop .5s cubic-bezier(.3,1.6,.6,1)}
 .s25[data-motion=reduced] .ml-banner{animation:none}
-.ml-word{font-family:'Bungee','Arial Black',sans-serif;font-size:30px;color:#fff;-webkit-text-stroke:2px ${INK};paint-order:stroke fill;text-shadow:3px 3px 0 ${INK};white-space:nowrap}
-.ml-bigkey .s25-key{min-width:66px;height:60px;font-size:32px;border-width:4px;box-shadow:0 4px 0 ${INK}}
-.ml-tubepin{font-size:20px;padding:3px 12px 4px}
-.ml-tubepin .s25-key{min-width:32px;height:30px;font-size:15px}
-.ml-p2{display:none}
-.ml-two .ml-p2{display:inline-grid;background:#ff5fa2;color:#fff;margin-left:2px}
+.ml-word{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;color:#fff;-webkit-text-stroke:2px ${INK};paint-order:stroke fill;text-shadow:3px 3px 0 ${INK};white-space:nowrap}
 .ml-strip{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:7px 10px;z-index:3;
-  background:rgba(31,26,46,.88);border:3px solid #fff;border-radius:16px;box-shadow:4px 4px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;color:#fff;font-size:20px}
+  background:rgba(31,26,46,.88);border:3px solid #fff;border-radius:16px;box-shadow:4px 4px 0 ${INK};font-family:'Fredoka',sans-serif;font-weight:600;color:#fff;font-size:20px}
 .ml-strip__lab{padding:0 6px 0 2px;letter-spacing:.04em;white-space:nowrap}
-.ml-cell{width:38px;height:38px;border-radius:10px;border:3px solid #4a4466;display:grid;place-items:center;font-family:'Bungee','Arial Black',sans-serif;font-size:18px;color:${INK}}
+.ml-cell{width:38px;height:38px;border-radius:10px;border:3px solid #4a4466;display:grid;place-items:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;color:${INK}}
 .ml-cell.is-now{outline:4px solid #fff;outline-offset:1px}
 .ml-cell.is-done{opacity:.35}
 .ml-tell{position:absolute;left:50%;top:var(--tell-top,16px);transform:translate(-50%,-12px);opacity:0;z-index:3;padding:6px 18px 8px;border-radius:999px;background:#fff;color:${INK};
-  border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;font-weight:700;font-size:22px;white-space:nowrap;transition:opacity .25s,transform .25s;pointer-events:none}
+  border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;white-space:nowrap;transition:opacity .25s,transform .25s;pointer-events:none}
 .ml-tell.is-on{opacity:1;transform:translate(-50%,0)}
 .s25[data-motion=reduced] .ml-tell{transition:none}
 .ml-two .s25-rail{width:176px;display:grid;grid-template-columns:84px 84px;grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-flow:column;gap:8px;align-content:center}
@@ -173,12 +168,14 @@ export function mount(root, ctx) {
     rail: [
       ...LANES.map((k) => ({ key: k, label: LANE_WORD[k], color: LANE_COL[k] })),
       { key: 'space', label: remix ? 'SHOW' : 'BOOM', color: '#e0a800' },
-      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'BOOM', color: '#e0a800' },
+      // SAY IT ONCE: in play CLICK does what SPACE does (BOOM), so it gets no second BOOM button; it still works
+      ...(remix ? [{ key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []),
       ...(remix ? [] : ['a', 's', 'w', 'd'].map((k) => ({ key: k, label: LANE_WORD[P2_LANE[k]], color: P2COL }))),
     ],
-    scanKeys: () => (G.twoP ? null : ['left', 'down', 'up', 'right', 'space', 'click']),
+    scanKeys: () => (G.twoP ? null : ['left', 'down', 'up', 'right', 'space'].concat(remix ? ['click'] : [])),
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: [{ id: 'count', label: 'COUNT', value: '–' }, { id: 'show', label: 'SHOW', value: null }],
+    // the countdown lives on the tower clock; the HUD keeps one pill: shells burst (or the 2P round)
+    hud: [{ id: 'show', label: 'SHOW', value: null }],
     camera: { fov: 28, tilt: 8, target: [0, 7, 0], fit: [28, 18], sway: 0.2 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -186,6 +183,8 @@ export function mount(root, ctx) {
   const style = S.view.ownerDocument.createElement('style'); style.textContent = CSS; S.shell.appendChild(style);
   // the W A S D rail buttons only show in 2P
   const railBtn = (k) => [...S.shell.querySelectorAll('.s25-tool')].find((b) => (b.getAttribute('aria-label') || '').endsWith(`(${S.keycap(k)})`));
+  // the SPACE button's word follows its job: COUNT during the countdown, BOOM / SHOW / STOP otherwise
+  const setRailWord = (k, w) => { const b = railBtn(k), l = b && b.querySelector('.s25-tool__label'); if (l && l.textContent !== w) { l.textContent = w; b.setAttribute('aria-label', `${w} (${S.keycap(k)})`); } };
   const setTwoP = (on) => { S.shell.classList.toggle('ml-two', on); for (const k of ['a', 's', 'w', 'd']) { const b = railBtn(k); if (b) b.style.display = on ? '' : 'none'; } };
 
   const G = {
@@ -353,19 +352,10 @@ export function mount(root, ctx) {
   // finale spark word
   const sparkPts = F.glowPoints(S, 320, { size: 1.05, renderOrder: 6 });
 
-  /* ── labels on the stage ── */
-  const tubePins = {};
-  for (const k of LANES) {
-    tubePins[k] = S.pin(`<span class="s25-key">${S.keycap(k)}</span><span class="s25-key ml-p2">${S.keycap(LANE_P2[k])}</span> ${LANE_WORD[k]}`,
-      V3(LANE_X[k], 1.25, TUBE_Z + 1.3), { html: true, cls: 's25-pill ml-tubepin', anchor: 'center' });
-  }
-  const ringPins = {};
-  for (const k of LANES) { ringPins[k] = S.pin(`<span class="s25-key">${S.keycap(k)}</span>`, V3(LANE_X[k], RING_Y, TUBE_Z + 0.3), { html: true, cls: 'ml-bigkey' }); ringPins[k].show(false); }
+  /* ── labels on the stage (SAY IT ONCE: keys live on the rail; a glowing rail button says "press this one") ── */
+  const railLit = {};
   const countPin = S.pin('', V3(TOWER.x, TOWER.clockY - 0.4, TOWER.z + 2.6), { cls: 'ml-count' }); countPin.show(false);
   const towerBanner = S.pin('HAPPY NEW YEAR!', V3(TOWER.x, 6.6, TOWER.z + 2.6), { cls: 'ml-banner' }); towerBanner.show(false);
-  const spacePin = F.keyPin(S, 'space', 'BOOM', V3(0, 4.4, TUBE_Z), { anchor: 'center' }); spacePin.show(false);
-  // during the countdown the COUNT key sits on the tower, right under the big digit (clear of the tubes)
-  const countKey = F.keyPin(S, 'space', 'COUNT', V3(TOWER.x, TOWER.clockY - 0.4, TOWER.z + 2.6), { anchor: 'top', offset: [0, 86], cls: 's25-pill--big' }); countKey.show(false);
   const wordPin = S.pin('', V3(0, 9.9, 0), { cls: 'ml-word' }); wordPin.show(false);
 
   /* ── BEND panel (remix): created before our key handlers ── */
@@ -385,7 +375,7 @@ export function mount(root, ctx) {
   applyRing();
   const yearWord = () => { const d = new Date(); return String(d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)); };
 
-  /* ── a short line at the top of the stage (DOM, Lexend) ── */
+  /* ── a short line at the top of the stage (DOM) ── */
   const tellEl = S.view.ownerDocument.createElement('div'); tellEl.className = 'ml-tell'; S.view.appendChild(tellEl);
   let tellT = null;
   function tell(text, ms = 2200) {
@@ -433,7 +423,6 @@ export function mount(root, ctx) {
       const off = S.onFrame(() => { f.s.obj.position.y = st.y; f.s.obj.material.rotation = S.reducedMotion ? 0 : Math.sin(st.r * 9) * 0.35; });
       kit.tween(st, { y: p.y - (S.reducedMotion ? 0.6 : 3.2), r: 1 }, 1100, 'in').then(() => { off(); f.s.obj.visible = false; f.busy = false; });
     }
-    if (S.time - G.lastPfft > 2) { G.lastPfft = S.time; kit.hud.caption('[pfft]', 900); }
   }
   function sparkler(k) {
     const p = V3(LANE_X[k], TUBE_TOP + 0.4, TUBE_Z);
@@ -499,7 +488,6 @@ export function mount(root, ctx) {
     if (Math.random() < 0.6) crowd.forEach((c, i) => { if (i % 2 === (G.hits % 2)) { c.setMood('cheer'); c.hop(0.45, 320); } });
     kit.after(500).then(() => alive && crowd.forEach((c) => c.setMood('happy')));
     if (S.time - G.lastPraise > 3) { G.lastPraise = S.time; S.shout(['BOOM!', 'WOW!', 'POP!', 'BRIGHT!', kit.praise()][G.hits % 5], V3(LANE_X[s.lane], RING_Y + 2.4, TUBE_Z), { color: LANE_COL[s.lane], size: 36 }); }
-    if (G.hits === 1) kit.hud.caption('[BOOM]', 900);
   }
   function missShell(s) {
     s.judged = true; s.result = 'miss'; s.gone = true;
@@ -560,8 +548,8 @@ export function mount(root, ctx) {
       halo.dim(i, 0.12 + 0.75 * Math.min(1.2, r.k));
       const want = !!bigLane[k] && (G.phase === 'guided' || G.phase === 'show' || G.phase === 'echoFollow');
       const glyph = G.phase === 'echoFollow' && G.echo && G.echo.leader === 1 ? LANE_P2[k] : k;
-      if (want && ringPins[k].glyph !== glyph) { ringPins[k].glyph = glyph; ringPins[k].set(`<span class="s25-key"${glyph !== k ? ' style="background:#ff5fa2;color:#fff"' : ''}>${S.keycap(glyph)}</span>`); }
-      if (ringPins[k].shown !== want) ringPins[k].show(want);
+      const lit = want ? glyph : null;
+      if (railLit[k] !== lit) { if (railLit[k]) S.rail.glow(railLit[k], false); if (lit) S.rail.glow(lit, true); railLit[k] = lit; }
       // tube recoil
       const tb = tubes[k];
       if (tb.sq > 0) { tb.sq = Math.max(0, tb.sq - dt * 5); const q = S.reducedMotion ? 0 : Math.sin(tb.sq * Math.PI) * 0.18; tb.mesh.scale.set(1 + q, 1 - q, 1 + q); }
@@ -646,11 +634,11 @@ export function mount(root, ctx) {
   /* ── hints (F) ── */
   let hints = null;
   function setHints(phase) {
-    if (phase === 'guided') hints = kit.hint(['Watch the shell climb its string.', 'Press the key that sits under its tube.', 'The big key in the ring is the one to press!']);
-    else if (phase === 'show') hints = kit.hint(['Watch the shell climb the string: press when it\'s inside the ring.', 'Slow-mo! The next 4 shells rise slower.', 'Big keys! The ring shows the key for the next 4 shells.']);
-    else if (phase === 'toy') hints = kit.hint(['Press a tube to launch a shell. It goes in your show strip.', 'SPACE plays your show with the song. CLICK bends the game.']);
+    if (phase === 'guided') hints = kit.hint(['Watch the shell climb its string.', 'Press the button with the same color as its tube.', 'The glowing button is the one to press!']);
+    else if (phase === 'show') hints = kit.hint(['Watch the shell climb the string: press when it\'s inside the ring.', 'Slow-mo! The next 4 shells rise slower.', 'Glow! The buttons light up for the next 4 shells.']);
+    else if (phase === 'toy') hints = kit.hint(['Press a tube to launch a shell. It goes in your show strip.', 'SHOW plays your show with the song.']);
     else if (phase === 'echo') hints = kit.hint(['Leader: launch 4 shells. Echo: copy them in order.', 'The glowing chip in the strip is the next one to press.']);
-    else hints = kit.hint(['Touch SPACE when a new number shows!']);
+    else hints = kit.hint(['Tap COUNT when a new number shows!']);
   }
   function onHint() {
     if (!alive || S.cardOpen) return;
@@ -671,7 +659,6 @@ export function mount(root, ctx) {
     if (i < 0 || G.countHit[i]) { S.burst(V3(0, 3, TUBE_Z), { count: 8, colors: F.GOLD_BURST, up: 3, speed: 2, size: 0.4 }); return; }
     G.countHit[i] = true; G.countLit++;
     countPin.inner.classList.add('is-lit');
-    S.hud.set('count', `${G.countLit}/${G.countN + 1}`); S.hud.flash('count');
     S.burst(V3(TOWER.x, TOWER.clockY - 1, TOWER.z + 3), { count: 22, colors: F.GOLD_BURST, up: 5, speed: 3.5, size: 0.6 });
     S.burst(V3(0, 2.4, TUBE_Z + 1), { count: 14, colors: F.GOLD_BURST, up: 6, speed: 2.4, size: 0.45, life: 0.7 });
     sfx.note(72 + (10 - G.countVal), 0.18, 'triangle', 0.14);
@@ -683,8 +670,8 @@ export function mount(root, ctx) {
   async function countdown(from) {
     G.phase = 'count'; setHints('count');
     G.countN = from; G.countLit = 0; G.countHit = []; G.countSaid = [];
-    S.hud.set('count', `0/${from + 1}`); S.hud.set('show', null);
-    countPin.show(true); countKey.show(true);
+    S.hud.set('show', null);
+    countPin.show(true); setRailWord('space', 'COUNT');
     S.rail.glow('space', true);
     for (let v = from, i = 0; v >= 0; v--, i++) {
       if (!alive) return;
@@ -701,7 +688,7 @@ export function mount(root, ctx) {
     }
     G.countIdx = -1;
     S.rail.glow('space', false);
-    countKey.show(false);
+    setRailWord('space', 'BOOM');
     setClock(60);
     countPin.inner.textContent = '12:00'; countPin.inner.classList.add('is-zero', 'is-lit');
     F.playJingle(sfx, 'midnight');
@@ -732,7 +719,7 @@ export function mount(root, ctx) {
     for (let i = 0; i < order.length; i++) {
       if (!alive) return;
       const lane = order[i];
-      if (i === 4) { tell('Now RED, GOLD, GREEN, BLUE!', 2600); await kit.after(600); }
+      if (i === 4) await kit.after(600);
       await new Promise((res) => {
         G.guide.shell = addShell(lane, G.t + 1.4, { frozen: true, rise: 1.4, midi: [72, 74, 77, 79, 81, 79, 77, 84][i] });
         G.guide.done = res;
@@ -762,20 +749,17 @@ export function mount(root, ctx) {
   async function finale(word) {
     G.phase = 'finale';
     towerBanner.show(true);
-    spacePin.set(`<span class="s25-key">SPACE</span> BOOM!`); spacePin.show(true);
-    S.rail.glow('space', true); S.rail.glow('click', true);
-    tell('Everyone hold hands! The last one taps BOOM!', 5000);
+    S.rail.glow('space', true);
+    tell('Everyone hold hands!', 5000);
     G.boomReady = true; G.boomBy = 'crowd';
     await Promise.race([new Promise((r) => { G.boomGo = r; }), kit.after(8000)]);
     G.boomReady = false; G.boomGo = null;
     if (!alive) return;
-    spacePin.show(false); S.rail.glow('space', false); S.rail.glow('click', false);
+    S.rail.glow('space', false);
     tellEl.classList.remove('is-on');
     if (G.boomBy === 'crowd') tell('The crowd helped!', 2000);
     sfx.drum('kick', 1); sfx.noise(0.6, { filter: 600, gain: 0.14 });
     F.playJingle(sfx, 'midnight');
-    S.shout('HAPPY NEW YEAR!', V3(0, 6, 2), { color: '#ffcf33', size: 52 });
-    kit.hud.caption('[BOOM] Happy New Year!', 2000);
     cheer(10, 0.8);
     S.bump(3);
     const spots = [[-9, 11.5], [9, 12], [-4, 14], [4, 13.5], [-12, 13], [12, 13.5], [-11.5, 9.5], [11.5, 10], [-12.5, 14], [12.5, 14.5], [-11, 12], [11, 12.5]];
@@ -795,7 +779,7 @@ export function mount(root, ctx) {
   }
 
   /* ── cards + flow ── */
-  const DIY = 'Make a stomp mat: 4 foil squares on the floor (← ↓ ↑ →).';
+  const DIY = 'Make a stomp mat: 4 foil squares on the floor.';
   async function play1P() {
     for (let li = Math.max(0, Math.min(3, (ctx.level || 1) - 1)); li < LEVELS.length; li++) {
       if (!alive) return;
@@ -803,8 +787,8 @@ export function mount(root, ctx) {
       const L = LEVELS[li];
       G.phase = 'card';
       const lines = li === 0
-        ? ['Count down with SPACE: 5, 4, 3, 2, 1!', 'Then press each tube\'s key when its shell sits in the ring.']
-        : li === 1 ? ['Count from 10 with SPACE.', 'Press a tube when its shell is inside the ring!']
+        ? ['Count down: 5, 4, 3, 2, 1!', 'Then burst each shell in its ring.']
+        : li === 1 ? ['Count down from 10.', 'Burst each shell inside its ring!']
           : li === 2 ? ['The whole first verse now.', 'Shells come faster. Watch the rings glow.']
             : ['The song two times. The second time adds quick extra shells.', { text: 'Finale: everyone holds hands to the BOOM pad!', small: true }];
       await S.card({ kicker: `LEVEL ${li + 1} OF 4`, title: L.name, lines, keys: [{ key: 'space', label: 'GO', primary: true }] });
@@ -823,7 +807,7 @@ export function mount(root, ctx) {
       const last = li === LEVELS.length - 1;
       await S.card({ kicker: last ? 'HAPPY NEW YEAR!' : `LEVEL ${li + 1} DONE`, title: last ? 'Midnight Magic' : 'Sky Lit!', stars: [stars, 3],
         lines: G.total && G.hits / G.total < 0.25
-          ? ['Watch the ring: press when the shell is inside!', { text: `You burst ${G.hits} of ${G.total} shells. Try F for slow-mo.`, small: true }]
+          ? ['Watch the ring: press when the shell is inside!', { text: `You burst ${G.hits} of ${G.total} shells. Try the hint bulb for slow-mo.`, small: true }]
           : [`You burst ${G.hits} of ${G.total} shells.`, { text: stars < 3 ? 'Watch the ring: press when the shell is inside.' : `${G.countLit} of ${G.countN + 1} numbers counted. Super show!`, small: true }],
         keys: [{ key: 'space', label: last ? 'DONE' : 'NEXT', primary: true }] });
     }
@@ -864,13 +848,11 @@ export function mount(root, ctx) {
     const e = G.echo; if (!echoEl || !e) return;
     const follower = e.leader === 1 ? 2 : 1;
     const label = G.phase === 'echoLead' ? `P${e.leader} LAUNCH 4:` : `P${follower} ECHO:`;
-    const cap = (k, who) => S.keycap(who === 2 ? LANE_P2[k] : k);
     let html = `<span class="ml-strip__lab">${label}</span>`;
     for (let i = 0; i < 4; i++) {
       const k = e.seq[i];
-      const who = G.phase === 'echoLead' ? e.leader : follower;
       const cls = 'ml-cell' + (G.phase === 'echoFollow' && i === e.step ? ' is-now' : '') + (G.phase === 'echoFollow' && i < e.step ? ' is-done' : '');
-      html += `<span class="${cls}" style="background:${k ? LANE_COL[k] : '#2a2340'}">${k ? cap(k, who) : ''}</span>`;
+      html += `<span class="${cls}" style="background:${k ? LANE_COL[k] : '#2a2340'}"></span>`;
     }
     echoEl.innerHTML = html;
   }
@@ -887,18 +869,15 @@ export function mount(root, ctx) {
     echoEl = S.view.ownerDocument.createElement('div'); echoEl.className = 'ml-strip'; S.view.appendChild(echoEl);
     S.view.style.setProperty('--tell-top', '76px');
     const miss = [0, 0];
-    S.hud.set('count', null);
     for (let round = 0; round < 5; round++) {
       if (!alive) return;
       const leader = round % 2 === 0 ? 1 : 2;
       G.echo = { leader, seq: [], step: 0, miss, done: null };
       S.hud.set('show', `ROUND ${round + 1}/5`);
       G.phase = 'echoLead'; renderEcho();
-      tell(`Player ${leader}: launch 4 shells!`, 2200);
       await new Promise((r) => { G.echo.done = r; });
       if (!alive) return;
       G.phase = 'echoFollow'; G.echo.done = null; renderEcho();
-      tell(`Player ${leader === 1 ? 2 : 1}: echo the show!`, 2200);
       await new Promise((r) => { G.echo.done = r; });
       if (!alive) return;
       S.shout('ECHO!', V3(0, 8, 0), { color: '#ff5fa2', size: 50 });
@@ -924,7 +903,7 @@ export function mount(root, ctx) {
     for (let i = 0; i < 16; i++) {
       const k = ty.strip[i];
       const now = ty.playing ? i === ty.step : i === ty.cursor;
-      html += `<span class="ml-cell${now ? ' is-now' : ''}" style="background:${k ? LANE_COL[k] : '#2a2340'}">${k ? S.keycap(k) : ''}</span>`;
+      html += `<span class="ml-cell${now ? ' is-now' : ''}" style="background:${k ? LANE_COL[k] : '#2a2340'}"></span>`;
     }
     stripEl.innerHTML = html;
   }
@@ -939,7 +918,7 @@ export function mount(root, ctx) {
     ty.strip[ty.cursor] = k; ty.cursor = (ty.cursor + 1) % 16; ty.launched++;
     addShell(k, G.t + 0.6, { auto: true, rise: 0.6, midi: [65, 69, 72, 74][LANES.indexOf(k)] });
     renderStrip();
-    if (ty.launched === 4) tell('SPACE plays your show!', 2200);
+    if (ty.launched === 4) S.rail.glow('space', true);
   }
   function startShow() {
     const ty = G.toy;
@@ -955,14 +934,14 @@ export function mount(root, ctx) {
     };
     G.song = sg;
     S.rail.glow('space', false);
-    spacePin.set(`<span class="s25-key">SPACE</span> STOP`);
+    setRailWord('space', 'STOP');
     renderStrip();
   }
-  function stopShow() { const ty = G.toy; ty.playing = false; G.song = null; spacePin.set(`<span class="s25-key">SPACE</span> PLAY SHOW`); G.shells.forEach((s) => { if (s.catchable) { s.gone = true; s.judged = true; } }); renderStrip(); }
+  function stopShow() { const ty = G.toy; ty.playing = false; G.song = null; setRailWord('space', 'SHOW'); G.shells.forEach((s) => { if (s.catchable) { s.gone = true; s.judged = true; } }); renderStrip(); }
   function toggleShow() {
     const ty = G.toy;
     if (ty.playing) { stopShow(); return; }
-    if (!ty.strip.some(Boolean)) { tell('Launch some shells first: ← ↓ ↑ →', 2000); sfx.tick(); return; }
+    if (!ty.strip.some(Boolean)) { S.notYet('space', { right: LANES }); return; }
     startShow();
   }
   function toyLoop() {
@@ -982,9 +961,7 @@ export function mount(root, ctx) {
     stripEl = S.view.ownerDocument.createElement('div'); stripEl.className = 'ml-strip'; S.view.appendChild(stripEl);
     S.view.style.setProperty('--tell-top', '76px');
     renderStrip();
-    S.hud.set('count', null); S.hud.set('show', 'SKY PAINTER');
-    spacePin.set(`<span class="s25-key">SPACE</span> PLAY SHOW`); spacePin.show(true);
-    tell('Launch shells! CLICK opens SETTINGS.', 2600);
+    S.hud.set('show', null);
     if (bend) bend.locked = false;
     kit.every(2000, () => { if (alive && G.toy) ctx.store.set('skyStrip', G.toy.strip); });
   }
@@ -998,8 +975,8 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     const k = await S.card({ kicker: remix ? 'FREE PLAY · SKY PAINTER' : 'NEW YEAR', title: 'Midnight Launch',
-      lines: remix ? [DIY, 'Launch shells with ← ↓ ↑ →, then SPACE plays your show.', { text: 'CLICK or ⚙ opens SETTINGS: tempo, bursts, gravity!', small: true }]
-        : [DIY, 'Count down to midnight with SPACE.', 'Then burst the shells in the rings to Auld Lang Syne!'],
+      lines: remix ? [DIY, 'Launch shells, then play your show.', { text: 'Settings: tempo, bursts, gravity!', small: true }]
+        : [DIY, 'Count down to midnight.', 'Then burst the shells in the rings to Auld Lang Syne!'],
       keys: remix ? [{ key: 'space', label: 'PLAY', primary: true }] : [{ key: 'space', label: 'PLAY', primary: true }, { key: 'down', label: '2 PLAYERS' }] });
     if (!alive) return;
     if (remix) return startToy();

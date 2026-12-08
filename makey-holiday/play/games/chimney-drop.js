@@ -1,7 +1,7 @@
 // MAKEY HOLIDAY — play/games/chimney-drop.js  ·  "Chimney Drop" (docs/GAME-DESIGN.md §3)
 // Fly Santa's sleigh over three snowy streets and drop each gift down the right chimney.
 // The WORLD scrolls (houses move −x), the sleigh stays in the left third. ↑ ↓ change street (0.4 s glide),
-// hold ← WHOA / → ZOOM, SPACE (or CLICK) drops. A glowing ring rides on the roofline at the gift's landing
+// hold ← WHOA / → ZOOM, SPACE (or CLICK, which has no rail button of its own) drops. A glowing ring rides on the roofline at the gift's landing
 // point (v · fall-time ahead of the sleigh): drop while it is GOLD and the gift is decided right then, then
 // homes into that chimney. Passed wish houses come back on a LOOP-BACK lap, so every level always finishes.
 // 2P "Twin Sleighs": P2 flies a pink sleigh with W/S = street, D = drop. BEND (remix): "Snow Night Free
@@ -60,13 +60,13 @@ export function isGap(s, k) { const x = Math.sin(k * 12.9898 + s * 78.233) * 437
 export const LEVELS = [
   { name: 'Practice Night', guided: true, streets: [1], end: 7, locks: ['up', 'down', 'left', 'right'], rate: null,
     wishes: [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1], [5, 1, 1]],
-    lines: ['The sleigh stops over the first two chimneys.', 'When the ring is GOLD, touch SPACE to drop!'] },
+    lines: ['The sleigh stops over the first two chimneys.', 'When the ring is GOLD, drop!'] },
   { name: 'Main Street', streets: [1], end: 16, locks: ['up', 'down'], rate: [1, 4],
     wishes: [[1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1], [5, 1, 1], [6, 1, 1], [7, 1, 1], [8, 1, 1], [9, 1, 1], [10, 1, 1], [11, 1, 1], [12, 1, 1], [13, 1, 1], [14, 1, 1], [15, 1, 1]],
-    lines: ['Now the sleigh keeps flying!', 'Drop when the ring is GOLD.', 'Hold ← WHOA to slow down, → ZOOM to speed up.'] },
+    lines: ['Now the sleigh keeps flying!', 'Drop when the ring is GOLD.', 'WHOA slows down, ZOOM speeds up.'] },
   { name: 'Three Streets', streets: [0, 1, 2], end: 19, locks: [], rate: [2, 5], arrow: true,
     wishes: [[1, 1, 1], [2, 1, 1], [3, 0, 1], [4, 0, 1], [6, 1, 1], [7, 2, 1], [8, 2, 1], [9, 0, 1], [10, 0, 1], [12, 1, 1], [13, 1, 1], [14, 2, 1], [15, 0, 1], [16, 0, 1], [18, 1, 1]],
-    lines: ['Wishes on three streets!', '↑ flies to the back street, ↓ to the front.', 'The arrow sign shows the next wish.'] },
+    lines: ['Wishes on three streets!', 'Fly to the back street or the front.', 'The sign shows the next wish.'] },
   { name: 'Stocking Count', streets: [0, 1, 2], end: 16, locks: [], rate: [2, 6], arrow: true, ease: true,
     wishes: [[1, 1, 1], [2, 1, 2], [3, 1, 1], [4, 0, 3], [5, 0, 1], [7, 2, 2], [8, 2, 1], [9, 0, 2], [10, 0, 1], [12, 1, 3], [13, 1, 1], [14, 2, 3], [15, 2, 2]],
     lines: ['Count the stockings on each chimney.', 'Drop one gift for each stocking!', 'The sleigh slows down over wishes.'] },
@@ -149,16 +149,15 @@ export function buildReindeer(S, o = {}) {
 const CSS = `
 .cd-wish{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:5px 9px 4px;border-radius:16px;background:#fff;border:4px solid var(--sc,#ffcf33);box-shadow:0 0 0 3px #1f1a2e,4px 4px 0 3px #1f1a2e}
 .cd-wish__row{display:flex;gap:2px}
-.cd-wish__n{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;line-height:1;color:#1f1a2e;letter-spacing:.03em}
+.cd-wish__n{font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:1;color:#1f1a2e;letter-spacing:.03em}
 .cd-wish--later{background:rgba(31,26,46,.7);border:0;box-shadow:none;padding:1px 8px 2px;border-radius:9px}
 .cd-wish--later .cd-wish__n{color:#fff}
 .cd-sock{display:block;width:30px;height:38px}
-.cd-x2{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;padding:1px 6px;border-radius:8px;background:#1f1a2e;color:#ffcf33;margin-left:-2px}
-.cd-zzz{font-family:'Lexend','Segoe UI',sans-serif;font-weight:700;font-size:18px;color:#e6ecff;padding:1px 9px 2px;border-radius:10px;background:rgba(31,26,46,.55)}
-.cd-arrow{display:inline-flex;align-items:center;gap:6px;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:20px;padding:4px 12px 5px;border-radius:999px;background:#fff;color:#1f1a2e;border:3px solid #1f1a2e;box-shadow:3px 3px 0 #1f1a2e}
+.cd-zzz{font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;color:#e6ecff;padding:1px 9px 2px;border-radius:10px;background:rgba(31,26,46,.55)}
+.cd-arrow{display:inline-flex;align-items:center;gap:6px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;padding:4px 12px 5px;border-radius:999px;background:#fff;color:#1f1a2e;border:3px solid #1f1a2e;box-shadow:3px 3px 0 #1f1a2e}
 .cd-arrow.is-p2{background:#ffd6e8}
 .cd-arrow.is-flash{animation:cd-pop .6s ease-out 2}
-.cd-tag{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;padding:2px 10px;border-radius:10px;border:3px solid #1f1a2e;color:#1f1a2e}
+.cd-tag{font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;padding:2px 10px;border-radius:10px;border:3px solid #1f1a2e;color:#1f1a2e}
 @keyframes cd-pop{40%{transform:scale(1.25)}}
 .s25[data-motion=reduced] .cd-arrow.is-flash{animation:none;outline:4px dashed #ffcf33}
 .cd-2p .s25-rail{display:grid;grid-template-columns:84px 84px;grid-auto-flow:row dense;grid-auto-rows:minmax(58px,1fr);width:176px;align-content:center}
@@ -173,7 +172,8 @@ export function mount(root, ctx) {
     { key: 'up', label: 'BACK ST', color: P1C }, { key: 'down', label: 'FRONT ST', color: P1C },
     { key: 'left', label: 'WHOA', color: '#8a72e8', hold: true }, { key: 'right', label: 'ZOOM', color: '#ff8a1e', hold: true },
     { key: 'space', label: 'DROP', color: '#e0a800' },
-    remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'DROP', color: '#e0a800' },
+    // SAY IT ONCE: in play CLICK drops too, but it gets no second DROP button (it still works)
+    ...(remix ? [{ key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []),
     ...(remix ? [] : [{ key: 'w', label: 'BACK ST', color: P2C }, { key: 's', label: 'FRONT ST', color: P2C }, { key: 'd', label: 'DROP', color: P2C }]),
   ];
   const G = {
@@ -188,7 +188,8 @@ export function mount(root, ctx) {
     rail: railDef,
     scanKeys: () => railDef.filter((r) => railShown(r.key)).map((r) => r.key),
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: [{ id: 'gifts', label: 'GIFTS', value: '0' }, { id: 'speed', label: 'SLEIGH', value: 'CRUISE' }, { id: 'town', label: 'TOWN', value: null }],
+    // one counter: gifts (the sleigh's speed shows in the scene, the town's progress in its string lights)
+    hud: [{ id: 'gifts', label: 'GIFTS', value: '0' }],
     camera: { fov: 26, tilt: 17, target: [0, 4.6, 0], fit: [30, 16], sway: 0.2 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -332,12 +333,7 @@ export function mount(root, ctx) {
     });
   }
 
-  /* ── pins on the stage ── */
-  const keyHtml = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
-  const helpPin = S.pin('', () => V3(players[0].x + 5.6, players[0].g.position.y + 0.3, players[0].z), { html: true, cls: 's25-pill', anchor: 'left' });
-  helpPin.show(false);
-  const dropPin = F.keyPin(S, 'space', 'DROP', () => V3(players[0].ring.x, players[0].ring.y - 0.4, players[0].z + 0.8), { anchor: 'top' });
-  dropPin.show(false);
+  /* ── pins on the stage (SAY IT ONCE: keys live on the rail; the sign only names the next wish's street) ── */
   const arrowPins = players.map((p) => { const pin = S.pin('', () => V3(11, 5.8, STREET_Z[p.arrowStreet == null ? 1 : p.arrowStreet]), { html: true, cls: 'cd-arrow' + (p.id ? ' is-p2' : ''), anchor: 'right', offset: [0, p.id ? -48 : 0] }); pin.show(false); return pin; });
 
   /* ── BEND panel (created BEFORE our own key handlers) ── */
@@ -366,7 +362,6 @@ export function mount(root, ctx) {
     if (!remix) return;
     const k = dropKey(), b = railBtn.space;
     if (b) b.querySelector('.s25-tool__glyph').textContent = S.keycap(k);
-    dropPin.set(`${keyHtml(k)} DROP`);
   }
   applySnow();
   // the DROP rail button follows the DROP KEY row (mouse / one-switch drop)
@@ -406,8 +401,8 @@ export function mount(root, ctx) {
       const col = G.twoP ? (d.owner ? P2C : P1C) : F.HOLIDAY.berry;
       let row = '';
       for (let i = 0; i < d.total; i++) row += stockingSvg(col, i < d.got);
-      const n = d.total > 1 && !d.done ? `<span class="cd-wish__n">${d.got} OF ${d.total}</span>` : '';
-      return `<div class="cd-wish" style="--sc:${G.twoP ? col : '#ffcf33'}"><div class="cd-wish__row">${row}</div>${n}</div>`;
+      // the stockings (ticked when filled) are the count: no "1 OF 2" beside them
+      return `<div class="cd-wish" style="--sc:${G.twoP ? col : '#ffcf33'}"><div class="cd-wish__row">${row}</div></div>`;
     }
     // sleeping houses: no pin (their dark windows already say asleep)
     return '';
@@ -460,10 +455,8 @@ export function mount(root, ctx) {
     G.warp = true;
     for (const p of players) { p.queued = false; }
     hints = kit.hint(li === 0
-      ? ['Wait for the sleigh to stop. The ring turns gold!', 'When the ring is gold, touch SPACE.', 'Look: SPACE is glowing. Touch it now!']
-      : ["Watch the ring on the roofs: drop when it's gold.", 'Hold ← WHOA to slow down.', 'Slow motion! Drop when DROP glows.']);
-    G.helpUntil = S.time + (L.arrow ? 5 : 14) * ts();
-    kit.hud.caption('[sleigh bells]');
+      ? ['Wait for the sleigh to stop. The ring turns gold!', 'When the ring is gold, DROP!', 'Look: DROP is glowing. Touch it now!']
+      : ["Watch the ring on the roofs: drop when it's gold.", 'Hold WHOA to slow down.', 'Slow motion! Drop when DROP glows.']);
     G.phase = 'play';
     return new Promise((res) => { G.levelDone = res; });
   }
@@ -483,7 +476,6 @@ export function mount(root, ctx) {
     }
     if (G.loopPass === 1) G.route.ease = true;
     S.shout('LOOP-BACK!', V3(-2, 9, 0), { color: F.HOLIDAY.gold, size: 46 });
-    kit.hud.caption(`Santa loops back for ${list.length} more ${list.length === 1 ? 'house' : 'houses'}!`);
     F.playJingle(sfx, 'ho', { gain: 0.12 });
     for (const p of players) if (p.g.visible && !rm()) p.flip = 1;
   }
@@ -522,7 +514,6 @@ export function mount(root, ctx) {
     void guidedLevel;   // every press drops: an early gift just misses (the snowman catches it) and the house comes round again
     p.lastDrop = now; p.hop = 1;
     sfx.sweep(900, 300, 0.4, 'triangle', 0.1);
-    kit.hud.caption('[whoosh]', 900);
     const T0 = fallT();
     const col = GIFT_COLS[giftSeq % GIFT_COLS.length];
     const gift = { id: giftSeq++, p, x: p.x, y: FLY_Y + 1.3, z: p.z, y0: FLY_Y + 1.3, t: 0, dur: T0, state: 'fall', house: null, kind: 'miss', col, rib: col === F.HOLIDAY.gold ? F.HOLIDAY.berry : (giftSeq % 2 ? F.HOLIDAY.gold : '#ffffff'), size: 0.8, ry: (giftSeq * 0.7) % 3, umb: remix && bend.get('gravity') === 'FLOATY' };
@@ -541,7 +532,7 @@ export function mount(root, ctx) {
       // wrong street? flash the arrow pin and the right steer key
       if (!remix) {
         const w = pendingWishes().find((d) => d.owner === p.id && d.s !== p.street && Math.abs(screenX(d) - r.x) <= catchR() + 1);
-        if (w) { flashArrow(p, w.s); S.rail.glow(p.id ? (w.s < p.street ? 'w' : 's') : (w.s < p.street ? 'up' : 'down'), true); const gk = p.id ? (w.s < p.street ? 'w' : 's') : (w.s < p.street ? 'up' : 'down'); kit.after(1500).then(() => alive && S.rail.glow(gk, false)); }
+        if (w) { flashArrow(p, w.s); S.rail.glow(p.id ? (w.s < p.street ? 'w' : 's') : (w.s < p.street ? 'up' : 'down'), true); const gk = p.id ? (w.s < p.street ? 'w' : 's') : (w.s < p.street ? 'up' : 'down'); kit.after(1500).then(() => alive && p.steerGlow !== gk && S.rail.glow(gk, false)); }
       }
     }
     gifts.push(gift);
@@ -556,7 +547,7 @@ export function mount(root, ctx) {
     const p = players[0];
     S.burst(V3(p.ring.x, p.ring.y + 0.3, p.z), { count: 14, colors: F.GOLD_BURST, up: 2, speed: 2, size: 0.6 });
     if (step === 2 && !locked('left')) { S.rail.glow('left', true); kit.after(4000).then(() => alive && S.rail.glow('left', false)); }
-    if (step >= 3) { G.slowmo = true; kit.hud.message('Slow motion: drop when DROP glows!', 2200); }
+    if (step >= 3) { G.slowmo = true; kit.hud.message('Slow motion!', 1600); }
   }
 
   const offs = [
@@ -571,7 +562,6 @@ export function mount(root, ctx) {
     keys.on(['left', 'right'], act((k) => {
       if (locked(k) && !(k === 'left' && G.route && G.route.lessonOpen)) { S.notYet(k, { right: 'space', shout: k === 'left' ? 'WHOA COMES LATER!' : 'ZOOM COMES LATER!' }); return; }
       sfx.sweep(k === 'left' ? 500 : 300, k === 'left' ? 260 : 700, 0.22, 'triangle', 0.08);
-      kit.hud.caption(k === 'left' ? '[reins] Whoa!' : '[reins] Zoom!', 900);
     })),
     keys.on('f', () => onHint()),
   ];
@@ -585,7 +575,6 @@ export function mount(root, ctx) {
     const pos = V3(h.cx - G.W, h.cy + 0.2, h.cz);
     S.burst(pos, { count: 22, colors: ['#5d5d6e', '#8d8d9e', '#ffffff', '#cfd3e6'], up: 4, speed: 2.6, size: 0.7, life: 0.9 });
     sfx.drum('kick', 0.6); sfx.good(); sfx.note(48, 0.2, 'triangle', 0.14, 0.05);
-    kit.hud.caption('[thump] Delivered!', 1100);
     h.flashT = S.time; h.got++; h.ver++;
     if (G.slowmo) G.slowmo = false;
     G.gifts++; G.deliveries++;
@@ -601,7 +590,7 @@ export function mount(root, ctx) {
       S.shout('THANK YOU!', V3(h.cx - G.W, h.cy + 1.8, h.cz), { color: '#ffffff', size: 36 });
       if (!G.lastPraise || S.time - G.lastPraise > 3) { G.lastPraise = S.time; kit.after(380).then(() => alive && S.shout(['HO HO HO!', 'MERRY!', 'SPOT ON!', 'JOLLY!'][G.gifts % 4], V3(-2, 10, 0), { color: F.HOLIDAY.gold, size: 44 })); }
       F.playJingle(sfx, 'twinkle', { gain: 0.1 });
-    } else S.shout(`${h.got} OF ${h.total}`, V3(h.cx - G.W, h.cy + 1.8, h.cz), { color: '#ffffff', size: 32 });
+    }
     if (h.guided || h.lesson) h.releaseAt = S.time + 0.5 * ts();
   }
   function lightTown(s) {
@@ -611,7 +600,6 @@ export function mount(root, ctx) {
     if (st.next >= 16) { strings.forEach((x) => { x.next = 0; x.color = (x.color + 1) % STRING_COLS.length; }); st = strings[s]; }
     for (let i = 0; i < 4 && st.next < 16; i++) st.sl.setLit(st.next++, true, STRING_COLS[(st.color + i) % STRING_COLS.length]);
     G.townLit = strings.reduce((a, x) => a + x.next, 0);
-    S.hud.set('town', Math.round((G.townLit / 48) * 100) + '%'); S.hud.flash('town');
     if (G.townLit >= 48 && !G.townDone) { G.townDone = true; townFinale(); }
   }
   async function townFinale() {
@@ -687,7 +675,6 @@ export function mount(root, ctx) {
     if (G.v < 0) G.v = 0;
     G.W += G.v * dt;
     const v = G.v;
-    if (play) S.hud.set('speed', label);
 
     // 2. sleighs
     for (const p of players) {
@@ -808,7 +795,7 @@ export function mount(root, ctx) {
         if (k >= 1) {
           g.t = 0;
           if (g.kind === 'hit') { g.state = 'sink'; deliver(g); }
-          else if (g.kind === 'juggle') { g.state = 'juggle'; S.shout('JUGGLE!', V3(g.x, g.y + 1.5, g.z), { color: '#ffffff', size: 36 }); kit.hud.caption('A kid caught the extra gift and juggles it!'); sfx.note(72, 0.1, 'triangle', 0.12); G.misses[g.p.id]++; }
+          else if (g.kind === 'juggle') { g.state = 'juggle'; S.shout('JUGGLE!', V3(g.x, g.y + 1.5, g.z), { color: '#ffffff', size: 36 }); sfx.note(72, 0.1, 'triangle', 0.12); G.misses[g.p.id]++; }
           else landMiss(g);
         }
       } else if (g.state === 'sink') {
@@ -910,27 +897,23 @@ export function mount(root, ctx) {
     let pk = 0;
     for (let s = 0; s < 3; s++) for (let j = 0; j < PICK; j++) { const x = mod(j * (PK_W / PICK) - G.W + PK_W / 2 + s, PK_W) - PK_W / 2; pickets.set(pk++, x, 0.45, STREET_Z[s] + 2.9, 1, 1, 1); }
     pickets.count(pk); pickets.commit();
-    // pins: help + arrows + drop
-    const p0 = players[0];
+    // the street sign: it sits over the next wish's street (the steer key is on the rail, and it glows)
     if (play && R && !remix) {
-      const help = R.lessonOpen && G.route.wishes.some((d) => d.lesson && d.need > 0) ? `${keyHtml('left')} hold WHOA` : S.time < G.helpUntil ? helpText() : '';
-      helpPin.show(!!help); if (help && help !== G.helpHtml) { G.helpHtml = help; helpPin.set(help); }
-      dropPin.show(G.li <= 1 && p0.ring.gold);
       players.forEach((p, i) => {
         const pin = arrowPins[i];
-        if (!p.g.visible || !R.arrow) { pin.show(false); return; }
-        const w = nextWishFor(p);
+        const w = p.g.visible && R.arrow ? nextWishFor(p) : null;
+        const gk = w && w.s !== p.street ? (p.id ? (w.s < p.street ? 'w' : 's') : (w.s < p.street ? 'up' : 'down')) : null;
+        if (p.steerGlow !== gk) { if (p.steerGlow) S.rail.glow(p.steerGlow, false); if (gk) S.rail.glow(gk, true); p.steerGlow = gk; }
         if (!w) { pin.show(false); return; }
         p.arrowStreet = w.s;
-        const up = p.id ? 'w' : 'up', dn = p.id ? 's' : 'down';
-        const html = w.s === p.street ? `✓ ${STREET_NAME[w.s]}` : `${keyHtml(w.s < p.street ? up : dn)}${Math.abs(w.s - p.street) > 1 ? '<span class="cd-x2">×2</span>' : ''} ${STREET_NAME[w.s]}`;
+        const html = w.s === p.street ? '✓' : 'NEXT';          // the street's name is on its rail button
         if (pin.lastHtml !== html) { pin.lastHtml = html; pin.set(html); }
         pin.show(true);
       });
-    } else if (remix && play) {
-      helpPin.show(S.time < G.helpUntil && !bend.isOpen); dropPin.show(S.time < G.helpUntil && !bend.isOpen);
+    } else {
       arrowPins.forEach((pin) => pin.show(false));
-    } else { helpPin.show(false); dropPin.show(false); arrowPins.forEach((pin) => pin.show(false)); }
+      players.forEach((p) => { if (p.steerGlow) { S.rail.glow(p.steerGlow, false); p.steerGlow = null; } });
+    }
 
     // 9. sleigh bells
     if (play && v > 0.25) {
@@ -942,18 +925,11 @@ export function mount(root, ctx) {
     if (cleanT > 2) { cleanT = 0; for (const [id, d] of cache) { const s = mod(id, 4), k = (id - s) / 4; if (slotGeo(s, k).X - G.W < -40) cache.delete(id); } }
   });
 
-  function helpText() {
-    if (remix) return `${keyHtml('up')}${keyHtml('down')} STREET · ${keyHtml('left')}${keyHtml('right')} SPEED`;
-    if (G.li === 0) return 'SPACE when the ring is GOLD';
-    if (G.li === 1) return `hold ${keyHtml('left')} WHOA · ${keyHtml('right')} ZOOM`;
-    if (G.li === 2) return `${keyHtml('up')}${keyHtml('down')} CHANGE STREET`;
-    return 'one gift per stocking';
-  }
   function openLesson() {
     const R = G.route;
     R.lessonOpen = true;
     S.rail.off('left', false); S.rail.glow('left', true);
-    kit.hud.message('Hold ← WHOA to stop over the chimney!', 3500);
+    kit.hud.message('Stop over the chimney!', 2600);
     F.playJingle(sfx, 'ho', { gain: 0.1 });
     kit.after(4500).then(() => alive && S.rail.glow('left', false));
   }
@@ -980,7 +956,6 @@ export function mount(root, ctx) {
     g.man = snowmen.indexOf(sm2);
     S.burst(V3(g.x, g.y, g.z), { count: 12, colors: F.SNOW_BURST, up: 3, speed: 2, size: 0.5 });
     sfx.noise(0.15, { filter: 3000, gain: 0.08 });
-    kit.hud.caption('Snowman caught it!', 1500);
     kit.after(450).then(() => alive && S.shout('CAUGHT IT!', V3(sm2.x, 4.2, sm2.z), { color: '#9fe0ff', size: 30 }));
   }
 
@@ -992,16 +967,14 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     if (remix) {
-      await S.card({ kicker: 'FREE FLIGHT', title: 'Snow Night', lines: ['Every house wants a gift tonight!', 'Each gift lights 4 bulbs in the town.', { text: 'CLICK or ⚙ opens SETTINGS: speed, gravity, snow and more.', small: true }], keys: [{ key: 'space', label: 'FLY', primary: true }] });
+      await S.card({ kicker: 'FREE FLIGHT', title: 'Snow Night', lines: ['Every house wants a gift tonight!', 'Each gift lights 4 bulbs in the town.', { text: '⚙ Settings: speed, gravity, snow and more.', small: true }], keys: [{ key: 'space', label: 'FLY', primary: true }] });
       if (!alive) return;
       bend.locked = false;
       G.route = null; G.phase = 'play'; G.helpUntil = S.time + 12;
-      S.hud.set('gifts', '0'); S.hud.set('town', '0%');
-      kit.hud.caption('[sleigh bells]');
-      kit.hud.message('CLICK or ⚙ opens SETTINGS', 2600);
+      S.hud.set('gifts', '0');
       return;
     }
-    const pick = await S.card({ kicker: 'CHIMNEY DROP', title: "Santa's Night Run", lines: [{ text: 'Make it from: a box sleigh, foil reins on ← → and a foil gift on SPACE.', small: true }, 'Fly over the roofs. Drop each gift', 'when the ring turns GOLD!'], keys: [{ key: 'space', label: 'PLAY', primary: true }, { key: 'down', label: '2 PLAYERS' }] });
+    const pick = await S.card({ kicker: 'CHIMNEY DROP', title: "Santa's Night Run", lines: [{ text: 'Make it from: a box sleigh, foil reins and a foil gift.', small: true }, 'Fly over the roofs. Drop each gift', 'when the ring turns GOLD!'], keys: [{ key: 'space', label: 'PLAY', primary: true }, { key: 'down', label: '2 PLAYERS' }] });
     if (!alive) return;
     if (pick === 'down') {
       showP2(true);
