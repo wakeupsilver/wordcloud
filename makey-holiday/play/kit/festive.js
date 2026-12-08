@@ -925,6 +925,11 @@ const CSS = `
   box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);filter:drop-shadow(0 4px 6px rgba(11,18,64,.3))}
 .fx-bend__kick{background:${HOLIDAY.bend}}
 .fx-pads__grid{display:grid;grid-template-columns:repeat(3,auto);gap:10px;justify-content:center;margin:6px 0 12px}
+.s25-tool.fx-tst{filter:saturate(.35) brightness(.9);outline:3px dashed rgba(255,255,255,.85);outline-offset:3px}
+.s25-tool.fx-tst.is-nudge{outline:4px solid #ffcf33;animation:fx-nudge 1.4s ease-in-out infinite}
+.s25-tool.fx-ok{filter:none;outline:3px solid #8ec640;outline-offset:3px}
+.s25-tool.fx-ok::after{content:'✓';position:absolute;top:-8px;right:-6px;width:24px;height:24px;border-radius:50%;background:#8ec640;color:#fff;
+  font:700 16px/24px system-ui,sans-serif;text-align:center;box-shadow:0 2px 0 #4f8a1a}
 .fx-pads__cap.s25-key{min-width:64px;height:52px;font-size:17px;opacity:.45;border-radius:14px;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.2)}
 .fx-pads__cap.s25-key .s25-ico{width:28px;height:28px}
 .fx-pads__cap.is-on{opacity:1;background:#8ec640;color:#fff;box-shadow:0 5px 0 #4f8a1a,0 8px 14px rgba(11,18,64,.2)}
@@ -1098,6 +1103,51 @@ export function padCheck(S, kit, o = {}) {
   const keys = (o.keys || ['left', 'up', 'right', 'down', 'space']).filter((k) => MAKEY_KEYS.includes(k));
   if (o.skip || !keys.length) return Promise.resolve({ tested: [], all: false });
   ensureCss(S);
+  // No box: the game's own buttons on the right are the test. Each waits with a pulsing ring and turns green with a
+  // tick when its pad is touched; one caption line says what to do. (A game with no side buttons keeps the card.)
+  const tools = {};
+  const railEl = S.view.closest('.s25') && S.view.closest('.s25').querySelector('.s25-rail');
+  if (railEl) for (const k of keys) { const b = railEl.querySelector(`.s25-tool[data-key="${k}"]`); if (b) tools[k] = b; }
+  const need = keys.filter((k) => tools[k]);
+  if (need.length >= 2) {
+    const saying = o.line || 'Touch every pad!';
+    const say = (t) => { try { kit.hud.caption(t, 60000); } catch (_) { /* no hud */ } };
+    for (const k of need) tools[k].classList.add('fx-tst');
+    say(saying);
+    const on = new Set();
+    let lastT = S.time, nudgeT = S.time, done = null;
+    const offs = [];
+    const p = new Promise((res) => { done = res; });
+    const finish = (res) => {
+      if (!done) return; const d = done; done = null; for (const off of offs.splice(0)) off();
+      for (const k of need) tools[k].classList.remove('fx-tst', 'fx-ok', 'is-nudge');
+      say(''); d(res);
+    };
+    offs.push(kit.keys.on(keys, (k) => {
+      if (!done || S.cardOpen) return;
+      lastT = nudgeT = S.time;
+      if (k === 'space' && on.has('space') && on.size < need.length) { finish({ tested: [...on], all: false }); return; }
+      if (!tools[k]) return;
+      on.add(k); tools[k].classList.remove('is-nudge'); tools[k].classList.add('fx-ok');
+      try { if (o.sound) o.sound(k); else kit.sfx.blip(); } catch (_) { /* muted */ }
+      if (on.size === need.length) {
+        say('All pads work!');
+        try { S.shout('ALL PADS WORK!'); } catch (_) { /* no shout */ }
+        kit.after(900).then(() => finish({ tested: [...on], all: true }));
+      } else if (on.has('space')) say('Touch SPACE again to start.');
+    }));
+    offs.push(S.onFrame(() => {
+      if (!done) return;
+      if (S.time - lastT > (o.idleS || 15)) { finish({ tested: [...on], all: false }); return; }
+      if (S.time - nudgeT > (o.nudgeS || 8)) {
+        nudgeT = S.time;
+        const k = need.find((x) => !on.has(x));
+        if (k) { tools[k].classList.add('is-nudge'); say(`Is the ${KEY_WORD[k].replace(/^[^A-Z]+/, '')} clip on? Touch it!`); }
+      }
+    }));
+    reg(S).offs.push(() => finish({ tested: [...on], all: false }));
+    return p;
+  }
   const doc = S.view.ownerDocument;
   const el = doc.createElement('div'); el.className = 'fx-pads'; el.setAttribute('data-keys-ignore', '');
   const caps = {};

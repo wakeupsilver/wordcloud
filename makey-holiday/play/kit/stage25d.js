@@ -300,11 +300,16 @@ const CSS = `
 .mmk.s25-on .mmk-touch{display:none!important}
 .mmk.s25-on .mmk-iconbtn--keys{display:none}
 .s25{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}
-.s25-splash{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;font-family:${FONT};white-space:nowrap;
+.s25-splash{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;font-family:${FONT};width:max-content;max-width:88%;
   animation:s25-splin .45s cubic-bezier(.3,1.6,.6,1) both}
 .s25-splash.is-out{animation:s25-splout .35s ease-in both}
 .s25-splash__title{font-weight:700;font-size:64px;line-height:1.05;color:#fff;-webkit-text-stroke:9px ${INK};paint-order:stroke fill;text-shadow:0 7px 0 ${INK},0 12px 26px rgba(11,18,64,.45)}
 .s25-splash__line{margin-top:10px;display:inline-block;font-weight:600;font-size:24px;color:${INK};background:#fff;border-radius:999px;padding:6px 20px;box-shadow:0 5px 0 rgba(31,26,46,.25)}
+.s25-splash__kick{display:inline-block;margin-bottom:6px;padding:4px 14px;border-radius:6px;background:#e8112d;color:#fff;font-weight:700;font-size:16px;letter-spacing:.06em;box-shadow:0 3px 0 rgba(31,26,46,.3)}
+.s25-splash__line.is-small{font-size:18px;font-weight:500;color:#5f5a73;margin-top:6px}
+.s25-splash__chips{margin-top:12px;display:flex;justify-content:center;gap:10px;pointer-events:auto}
+.s25-splash__chip{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:14px;background:#fff;color:${INK};
+  font-family:${FONT};font-weight:600;font-size:18px;box-shadow:0 4px 0 #c9cede,0 8px 14px rgba(11,18,64,.3)}
 .s25-splash__stars{display:flex;justify-content:center;gap:6px;margin-bottom:4px}
 .s25-splash__stars span{width:58px;height:58px;color:rgba(255,255,255,.55);filter:drop-shadow(0 3px 0 ${INK})}
 .s25-splash__stars span .s25-ico{width:100%;height:100%}
@@ -327,7 +332,7 @@ const CSS = `
   .s25-onebar .s25{padding-top:max(6px,env(safe-area-inset-top))}
   .s25-strip{top:6px;left:8px;right:8px}
   .s25-view{border-radius:16px}
-.s25-splash__title{font-size:34px;-webkit-text-stroke:5px ${INK};text-shadow:0 4px 0 ${INK}}.s25-splash__line{font-size:13px;padding:3px 12px;margin-top:6px}.s25-splash__stars span{width:38px;height:38px}
+.s25-splash__kick{font-size:11px;padding:2px 9px}.s25-splash__line.is-small{font-size:11px}.s25-splash__chip{font-size:13px;padding:3px 9px 3px 3px}.s25-splash__title{font-size:34px;-webkit-text-stroke:5px ${INK};text-shadow:0 4px 0 ${INK}}.s25-splash__line{font-size:13px;padding:3px 12px;margin-top:6px}.s25-splash__stars span{width:38px;height:38px}
   .mmk.s25-on .mmk-hud{min-height:44px;padding:3px max(8px,env(safe-area-inset-right)) 3px max(10px,env(safe-area-inset-left));gap:8px}
   .mmk.s25-on .mmk-hud__title{font-size:19px;-webkit-text-stroke:3px rgba(31,26,46,.35)}
   .mmk.s25-on .mmk-iconbtn{width:36px;height:36px;padding:6px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
@@ -487,6 +492,7 @@ export function createStage25d(root, kit, opts = {}) {
   for (const t of opts.rail || []) {
     const b = h(doc, 'button', 's25-tool');
     b.type = 'button';
+    b.dataset.key = t.key;
     b.style.setProperty('--c', t.color || '#2ee6e6');
     const glyph = t.glyph || KEYCAP[t.key] || t.key;
     const gEl = h(doc, 'span', 's25-tool__glyph' + (String(glyph).length > 2 ? ' is-word' : ''), glyph);
@@ -507,7 +513,12 @@ export function createStage25d(root, kit, opts = {}) {
       });
       b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', end);
       b.addEventListener('click', (evt) => { if (evt.detail === 0) press(t.key, 90); kit.focus && kit.focus(); });
-    } else b.addEventListener('click', () => { press(t.key, 90); kit.focus && kit.focus(); });
+    } else {
+      // touch: fire the moment the finger lands (a game button, not a link); the browser's later click is swallowed
+      let touchAt = -1e9;
+      b.addEventListener('pointerdown', (evt) => { if (evt.pointerType === 'mouse') return; evt.preventDefault(); touchAt = win.performance.now(); press(t.key, 90); });
+      b.addEventListener('click', () => { if (win.performance.now() - touchAt < 800) return; press(t.key, 90); kit.focus && kit.focus(); });
+    }
     rail.appendChild(b);
     railBtns[t.key] = b;
     railItems.push({ key: t.key, el: b, hold: !!t.hold });
@@ -981,6 +992,7 @@ export function createStage25d(root, kit, opts = {}) {
   const CARD_GUARD_MS = 600;      // a card ignores keys this long after it appears (× timeScale)
   const CARD_BEAT_MS = 650;       // a card right after another waits this long first: never back to back
   function card(o = {}) {
+    if (!o.body && !o.box) return splashCard(o);   // no boxes: a card is a splash over the scene (o.box keeps the old box)
     if (cardOpen) cardOpen.close(null);
     if (kit.keys.unlatch) kit.keys.unlatch();          // a card lets go of latched keys (as it would a real hold)
     const gap = (CARD_BEAT_MS * tScale()) / Math.max(1, kit.speed || 1) - (win.performance.now() - cardClosedAt);
@@ -1085,6 +1097,65 @@ export function createStage25d(root, kit, opts = {}) {
         win.setTimeout(() => { el.remove(); resolve(); }, 300);
       }
       t = win.setTimeout(end, ms);
+    });
+  }
+
+  // A card as a splash: kicker, stars, title, up to two lines (and a small one), any other choice as a tappable chip.
+  // It goes by itself after a reading time and answers the primary key; SPACE/CLICK skip; a chip's key picks it.
+  function splashCard(o = {}) {
+    if (cardOpen) cardOpen.close(null);
+    if (kit.keys.unlatch) kit.keys.unlatch();
+    return new Promise((resolve) => {
+      const el = h(doc, 'div', 's25-splash');
+      el.setAttribute('role', 'status'); el.setAttribute('data-keys-ignore', '');
+      const kicker = dropTitle(o.kicker);
+      if (kicker) el.appendChild(h(doc, 'div', 's25-splash__kick', kicker));
+      if (o.stars) {
+        const st = h(doc, 'div', 's25-splash__stars'); const [n, max] = o.stars;
+        st.setAttribute('aria-label', `${n} of ${max} stars`);
+        for (let k = 1; k <= max; k++) { const sp = h(doc, 'span', k <= n ? 'on' : ''); sp.innerHTML = iconSvg('star'); sp.style.animationDelay = `${0.2 + k * 0.15}s`; st.appendChild(sp); }
+        el.appendChild(st);
+      }
+      if (o.title && !isTitle(o.title)) el.appendChild(h(doc, 'div', 's25-splash__title', o.title));
+      const all = (o.lines || []).filter(Boolean);
+      const big = all.filter((l) => !(typeof l === 'object' && l.small)).slice(0, 2).map((l) => (typeof l === 'object' ? l.text : l));
+      const small = all.filter((l) => typeof l === 'object' && l.small).slice(0, 1).map((l) => l.text);
+      let words = String(o.title || '').split(/\s+/).length;
+      for (const t of big) { el.appendChild(h(doc, 'div', 's25-splash__line', t)); el.appendChild(h(doc, 'br')); words += t.split(/\s+/).length; }
+      for (const t of small) { el.appendChild(h(doc, 'div', 's25-splash__line is-small', t)); words += t.split(/\s+/).length; }
+      const ks = o.keys || [{ key: 'space', label: 'GO', primary: true }];
+      const prim = ks.find((k) => k.primary) || ks[0];
+      const others = ks.filter((k) => k !== prim);
+      if (others.length) {
+        const row = h(doc, 'div', 's25-splash__chips');
+        for (const k of others) {
+          const b = h(doc, 'button', 's25-splash__chip'); b.type = 'button';
+          const cap = h(doc, 'span', 's25-key'); cap.innerHTML = keyFace(k.key);
+          b.append(cap, k.label || ''); b.addEventListener('click', () => end(k.key));
+          row.appendChild(b);
+        }
+        el.appendChild(row);
+      }
+      view.appendChild(el);
+      const shownAt = win.performance.now();
+      const guard = (CARD_GUARD_MS * tScale()) / Math.max(1, kit.speed || 1);
+      const ms = ((Math.min(6000, Math.max(2200, 1200 + words * 260)) + (others.length ? 2500 : 0)) * tScale()) / Math.max(1, kit.speed || 1);
+      let done = false, t = 0;
+      const offs2 = [];
+      for (const k of ks) {
+        const keysFor = k.key === 'space' || k === prim ? [...new Set([k.key, 'space', 'click'])] : [k.key];
+        offs2.push(kit.keys.on(keysFor, () => { if (win.performance.now() - shownAt >= guard) end(k === prim ? prim.key : k.key); }));
+      }
+      function end(key) {
+        if (done) return; done = true; win.clearTimeout(t); for (const off of offs2) off();
+        if (cardOpen && cardOpen.wrap === el) cardOpen = null;
+        cardClosedAt = win.performance.now();
+        el.classList.add('is-out');
+        win.setTimeout(() => el.remove(), 300);
+        resolve(key == null ? null : key);
+      }
+      cardOpen = { wrap: el, close: (key) => end(key), kind: o.kind || 'card' };
+      t = win.setTimeout(() => end(prim.key), ms);
     });
   }
 
