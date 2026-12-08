@@ -608,8 +608,7 @@ export function mount(root, ctx) {
     belt.queue = G.total; belt.shift = 0; paintBelt();
     const L = LEVELS[n - 1];
     G.phase = 'card';
-    await S.card({ title: L.title, lines: [...L.lines, n === 1 ? { text: 'The glowing sack is the right one!', small: true } : null],
-      keys: [{ key: 'space', label: 'GO', primary: true }] });
+    await S.splash({ title: L.title, line: L.lines[0], ms: 2400 });
     if (!alive || my !== run) return;
     G.phase = 'play';
     present(my);
@@ -626,9 +625,7 @@ export function mount(root, ctx) {
     if (!alive || my !== run) return;
     G.phase = 'card';
     const last = n >= 4;
-    await S.card({ kicker: 'LEVEL DONE', title: last ? 'All Sorted!' : kit.praise(), stars: [stars, 3],
-      lines: [last ? 'Santa has every letter. Merry Makey!' : 'More mail is coming down the chute!'],
-      keys: [{ key: 'space', label: last ? 'DONE' : 'NEXT', primary: true }] });
+    await S.splash({ title: last ? 'All Sorted!' : kit.praise(), stars: [stars, 3], ms: 1800 });
     if (!alive || my !== run) return;
     if (last) { finish(); return; }
     startLevel(n + 1);
@@ -795,7 +792,7 @@ export function mount(root, ctx) {
   /* ── start ── */
   async function start() {
     G.phase = 'pads';
-    const res = await F.padCheck(S, kit, { keys: meta.controls, skip: !!ctx.store.get('padsChecked', false),
+    const res = await F.padCheck(S, kit, { keys: meta.controls, line: 'Make 4 paper-bag sacks with foil. Touch each!', skip: !!ctx.store.get('padsChecked', false),
       sound: (k) => { if (SACK_KEYS.includes(k)) { sacks[k].gulp = 0.8; sfx.drum('kick', 0.3); } else sfx.note(76, 0.12, 'triangle', 0.12); } });
     if (!alive) return;
     if (res.all) ctx.store.set('padsChecked', true);
@@ -814,10 +811,6 @@ export function mount(root, ctx) {
       bend.locked = false;
       return;
     }
-    await S.card({ title: 'Sort the Mail!', lines: [
-      'Read each letter, then toss it into the right sack.',
-      { text: 'Make it: 4 paper-bag sacks with foil patches. Nothing is timed!', small: true }], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
-    if (!alive) return;
     startLevel(G.startLevel);
   }
 

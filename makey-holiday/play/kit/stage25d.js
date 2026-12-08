@@ -300,7 +300,20 @@ const CSS = `
 .mmk.s25-on .mmk-touch{display:none!important}
 .mmk.s25-on .mmk-iconbtn--keys{display:none}
 .s25{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.s25-splash{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;font-family:${FONT};white-space:nowrap;
+  animation:s25-splin .45s cubic-bezier(.3,1.6,.6,1) both}
+.s25-splash.is-out{animation:s25-splout .35s ease-in both}
+.s25-splash__title{font-weight:700;font-size:64px;line-height:1.05;color:#fff;-webkit-text-stroke:9px ${INK};paint-order:stroke fill;text-shadow:0 7px 0 ${INK},0 12px 26px rgba(11,18,64,.45)}
+.s25-splash__line{margin-top:10px;display:inline-block;font-weight:600;font-size:24px;color:${INK};background:#fff;border-radius:999px;padding:6px 20px;box-shadow:0 5px 0 rgba(31,26,46,.25)}
+.s25-splash__stars{display:flex;justify-content:center;gap:6px;margin-bottom:4px}
+.s25-splash__stars span{width:58px;height:58px;color:rgba(255,255,255,.55);filter:drop-shadow(0 3px 0 ${INK})}
+.s25-splash__stars span .s25-ico{width:100%;height:100%}
+.s25-splash__stars .on{color:#ffdd17;animation:s25-pop .5s ease-out both}
+.s25[data-motion=reduced] .s25-splash,.s25[data-motion=reduced] .s25-splash.is-out{animation:none}
+@keyframes s25-splin{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}100%{transform:translate(-50%,-50%);opacity:1}}
+@keyframes s25-splout{100%{transform:translate(-50%,-90%) scale(.9);opacity:0}}
 @media (max-height:520px),(max-width:600px){
+.s25-splash__title{font-size:34px;-webkit-text-stroke:5px ${INK};text-shadow:0 4px 0 ${INK}}.s25-splash__line{font-size:13px;padding:3px 12px;margin-top:6px}.s25-splash__stars span{width:38px;height:38px}
   .mmk.s25-on .mmk-hud{min-height:44px;padding:3px max(8px,env(safe-area-inset-right)) 3px max(10px,env(safe-area-inset-left));gap:8px}
   .mmk.s25-on .mmk-hud__title{font-size:19px;-webkit-text-stroke:3px rgba(31,26,46,.35)}
   .mmk.s25-on .mmk-iconbtn{width:36px;height:36px;padding:6px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
@@ -1018,6 +1031,32 @@ export function createStage25d(root, kit, opts = {}) {
     });
   }
 
+  // ── splash: the level's name (and stars) over the scene, no box and no button; it goes by itself (SPACE/CLICK skip) ──
+  function splash(o = {}) {
+    return new Promise((resolve) => {
+      const el = h(doc, 'div', 's25-splash');
+      el.setAttribute('role', 'status');
+      if (o.stars) {
+        const st = h(doc, 'div', 's25-splash__stars'); const [n, max] = o.stars;
+        st.setAttribute('aria-label', `${n} of ${max} stars`);
+        for (let k = 1; k <= max; k++) { const sp = h(doc, 'span', k <= n ? 'on' : ''); sp.innerHTML = iconSvg('star'); sp.style.animationDelay = `${0.2 + k * 0.15}s`; st.appendChild(sp); }
+        el.appendChild(st);
+      }
+      if (o.title) el.appendChild(h(doc, 'div', 's25-splash__title', o.title));
+      if (o.line) el.appendChild(h(doc, 'div', 's25-splash__line', o.line));
+      view.appendChild(el);
+      const ms = ((o.ms || 2200) * tScale()) / Math.max(1, kit.speed || 1);
+      let done = false, t = 0;
+      const off = kit.keys.on(['space', 'click'], () => end());
+      function end() {
+        if (done) return; done = true; win.clearTimeout(t); off();
+        el.classList.add('is-out');
+        win.setTimeout(() => { el.remove(); resolve(); }, 300);
+      }
+      t = win.setTimeout(end, ms);
+    });
+  }
+
   // ── not yet: every press answers, even a wrong one in a guided step ──
   let nopeRow = 0;
   function notYet(key, o = {}) {
@@ -1138,7 +1177,7 @@ export function createStage25d(root, kit, opts = {}) {
     setRender(fn) { renderHook = typeof fn === 'function' ? fn : null; },
     get size() { return { w: vw, h: vh }; },
     mat, geo, box, cyl, sphere, cone, group, instanced, blob, blobs, mat2d, sprite, backdrop,
-    burst, bump, hitPause, shout, pin, project, card,
+    burst, bump, hitPause, shout, pin, project, card, splash,
     keycap: (n) => KEYCAP[n] || String(n).toUpperCase(),
     /** Keycap inner HTML: a vector arrow or the board word ('space' → SPACE). Put it in a .s25-key. */
     keyFace,
