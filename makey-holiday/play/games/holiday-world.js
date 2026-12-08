@@ -266,7 +266,8 @@ export function mount(root, ctx) {
     const kt = snap ? 1 : 1 - Math.exp(-dt * (camOverride ? 6 : mode === 'walk' ? 4.2 : 3.2));
     cam.tx += (d.tx - cam.tx) * kt; cam.ty += (d.ty - cam.ty) * kt; cam.tz += (d.tz - cam.tz) * kt;
     const aspect = Math.max(0.5, viewW / Math.max(1, viewH));
-    const dist = (cam.span / 2) / (Math.tan(17 * D2R) * aspect);
+    // phones: closer on Kip (the small screen needs a bigger hero to steer)
+    const dist = (cam.span / 2) / (Math.tan(17 * D2R) * aspect) * (viewH < 480 ? 0.72 : 1);
     // occlusion: rise (steeper tilt) just enough to see Kip over whatever is in the way, eased ~0.4 s each way
     if (!snap && !camOverride) { const need = occNeed(cam.tilt, dist, dt); occRaise += (need - occRaise) * (1 - Math.exp(-dt * (need > occRaise ? 7 : 4))); }
     else if (snap) occRaise = 0;

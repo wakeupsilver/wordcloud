@@ -91,11 +91,43 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
   }
 
   // One-time listener: the first real gesture anywhere on the page wakes the audio up.
-  const GESTURES = ['pointerdown', 'keydown', 'touchend'];
+  const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click', 'pointerup'];
+  // iPhone: Web Audio follows the ring/silent switch unless the page plays as media. Ask for "playback"
+  // (Safari 16.4+) and start a silent looping <audio> once, so the music plays with the switch on silent too.
+  let mediaKick = false;
+  function kickMedia() {
+    if (mediaKick || !win) return;
+    mediaKick = true;
+    try { if (win.navigator && win.navigator.audioSession) win.navigator.audioSession.type = 'playback'; } catch (_) { /* ignore */ }
+    try {
+      const a = win.document.createElement('audio');
+      a.setAttribute('playsinline', ''); a.loop = true; a.volume = 0.01;
+      // 0.25 s of 8-bit silence as a tiny WAV
+      const n = 2000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), str = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+      str(0, 'RIFF'); dv.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); str(36, 'data'); dv.setUint32(40, n, true);
+      b.fill(128, 44);
+      a.src = win.URL.createObjectURL(new win.Blob([b], { type: 'audio/wav' }));
+      const p = a.play(); if (p && p.catch) p.catch(() => { mediaKick = false; });
+    } catch (_) { mediaKick = false; }
+  }
   function onGesture(evt) {
     if (evt && evt.isTrusted === false) return;    // synthetic bot presses are not gestures
-    removeGestureListeners();
+    kickMedia();
     unlock();
+    // keep listening until the context really runs (iOS ignores resume() on some gesture types)
+    const c = ctx;
+    if (c && c.state === 'running') removeGestureListeners();
+    else if (c && c.resume) { try { const p = c.resume(); if (p && p.then) p.then(() => { if (c.state === 'running') removeGestureListeners(); }, () => {}); } catch (_) { /* ignore */ } }
+  }
+  // iOS suspends ("interrupts") audio when the tab is hidden or a call comes in: wake it when we come back.
+  if (win && win.document && win.document.addEventListener) {
+    win.document.addEventListener('visibilitychange', () => {
+      if (!win.document.hidden && ctx && ctx.state !== 'running' && gestured && !dead) {
+        try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ }
+        for (const t of GESTURES) win.addEventListener(t, onGesture, true);
+      }
+    });
   }
   function removeGestureListeners() {
     if (!win) return;

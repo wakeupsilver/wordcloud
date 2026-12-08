@@ -92,7 +92,7 @@ const CSS = `
 .hw-rbtn{appearance:none;border:0;padding:0;background:none;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;transition:transform .22s cubic-bezier(.3,1.4,.5,1),opacity .2s,filter .2s}
 .hw-rbtn:focus-visible{outline:3px solid #ffcf33;outline-offset:4px;border-radius:16px}
 .hw-rbtn .lbl{font-weight:600;font-size:18px;letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 #7d0718}
-.hw-dpad{width:92px;height:92px}
+.hw-dpad{width:92px;height:92px;touch-action:none}
 .hw-dpad__svg{width:100%;height:100%;filter:drop-shadow(0 5px 0 #c9cede) drop-shadow(0 8px 10px rgba(11,18,64,.4))}
 .hw-dpad__base{fill:#fff}
 .hw-dpad__arm{fill:${INK};transition:fill .1s}
@@ -220,21 +220,9 @@ const CSS = `
   .hw-space{width:70px;height:36px;font-size:14px}
   .hw-rail.is-clip .hw-space{width:76px;height:58px;font-size:22px}
   .hw-rbtn .lbl{font-size:14px}
+  .hw-go{zoom:.72}
 }
-@media (max-width:600px) and (orientation:portrait){
-  .hw-rail{order:2;width:auto;flex-direction:row;justify-content:space-around;gap:10px;padding:4px 6px 0}
-  .hw-dpad{width:96px;height:96px}
-  .hw-badge{width:27px;height:27px;box-shadow:0 0 0 2px rgba(255,255,255,.55),0 3px 6px rgba(11,18,64,.35)}
-  .hw-badge>svg{width:16px;height:16px}
-  .hw-badge .hw-padmark{width:12px;height:12px;top:-5px;right:-5px}
-  .hw-badge .hw-padmark svg{width:9px;height:9px}
-  .hw-row{gap:3px}
-  .hw-count{font-size:15px;margin-left:2px;padding:3px 8px 3px 5px;gap:3px}
-  .hw-count svg{width:14px;height:14px}
-  .hw-tkeys{gap:5px}
-  .hw-key{min-width:28px;height:28px}
-  .hw-key svg{width:17px;height:17px}
-}
+
 `;
 
 /** createUI(S, kit, { places, press(key, ms), hold(key, on) }) → the DOM API. */

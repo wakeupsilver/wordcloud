@@ -322,16 +322,10 @@ const CSS = `
   .s25-tool__glyph.is-word{font-size:10px;padding:0 5px}
   .s25-tool__label{font-size:13px}
   .s25-pin>*{zoom:.68}
+  .s25-card{zoom:.62}
+  .s25-cardwrap{padding:8px}
 }
-/* phone held upright: the keys sit UNDER the game as one row (two rows in 2-player), the game gets the full width */
-@media (max-width:600px) and (orientation:portrait){
-  .s25{flex-direction:column}
-  .s25 .s25-rail{order:2;width:auto!important;height:auto;flex-direction:row;align-items:stretch;gap:6px;padding:2px 0 0}
-  .s25 .s25-rail .s25-tool{width:auto!important;flex:1 1 0;min-width:0;min-height:62px;max-height:80px}
-  .s25 .s25-rail[style*="grid"],.s25 .s25-rail{grid-auto-flow:column;grid-template-columns:none!important;grid-template-rows:repeat(2,minmax(54px,auto))!important;grid-auto-columns:1fr;background:none!important}
-  .s25-tool__label{font-size:12px}
-  .mmk.s25-on .mmk-caption{bottom:104px}
-}
+.s25{touch-action:none}
 `;
 
 let cssUsers = 0;
@@ -1032,8 +1026,8 @@ export function createStage25d(root, kit, opts = {}) {
 
   // ── sizing + camera ──
   function layout() {
-    const r = view.getBoundingClientRect();
-    vw = Math.max(2, Math.round(r.width)); vh = Math.max(2, Math.round(r.height));
+    // clientWidth/Height, not getBoundingClientRect: on a phone held upright the page is turned 90° and the rect is swapped
+    vw = Math.max(2, view.clientWidth); vh = Math.max(2, view.clientHeight);
     renderer.setSize(vw, vh, false);
     camera.aspect = vw / vh;
     const t = Math.tan(THREE.MathUtils.degToRad(camO.fov / 2));

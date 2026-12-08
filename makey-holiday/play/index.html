@@ -26,6 +26,11 @@
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #14121c; overscroll-behavior: none; }
   #game { position: fixed; inset: 0; }
+  /* Phone held upright: the games are built for landscape, so the whole game turns sideways (turn the phone to play).
+     Rotated 90° clockwise about the top-left corner, then shifted right by its own height. */
+  @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+    #game { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+  }
   /* "← ARCADE" back link: sits in the kit's title bar (before its icon buttons), or bottom-left if there is none. */
   .arcade-back {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px 0 10px; box-sizing: border-box;
@@ -160,7 +165,11 @@ addEventListener('pagehide', () => handle.destroy());
     if (!coarse || !req) return;
     var go = function () {
       if (document.fullscreenElement || document.webkitFullscreenElement) return;
-      try { var p = req.call(de, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      try {
+        var p = req.call(de, { navigationUI: 'hide' });
+        // Android: once full screen, hold the screen in landscape
+        if (p && p.then) p.then(function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (e) {} }, function () {});
+      } catch (e) {}
     };
     document.addEventListener('pointerup', go, { capture: true });
   })();
