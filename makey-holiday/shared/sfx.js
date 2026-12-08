@@ -115,6 +115,7 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
     if (evt && evt.isTrusted === false) return;    // synthetic bot presses are not gestures
     kickMedia();
     unlock();
+    watchState(ctx);
     // keep listening until the context really runs (iOS ignores resume() on some gesture types)
     const c = ctx;
     if (c && c.state === 'running') removeGestureListeners();
@@ -127,6 +128,18 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
         try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ }
         for (const t of GESTURES) win.addEventListener(t, onGesture, true);
       }
+    });
+  }
+  // iOS also stops the audio while the page is visible (AirPods connect, a notification sound, Siri): the context
+  // goes 'interrupted' or 'suspended'. Try to resume at once, and let the next touch or key wake it if that fails.
+  let watched = null;
+  function watchState(c) {
+    if (!c || watched === c || !c.addEventListener) return;
+    watched = c;
+    c.addEventListener('statechange', () => {
+      if (dead || !gestured || c.state === 'running' || c.state === 'closed') return;
+      try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ }
+      if (win) for (const t of GESTURES) win.addEventListener(t, onGesture, true);
     });
   }
   function removeGestureListeners() {

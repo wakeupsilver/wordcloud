@@ -582,6 +582,8 @@ export function createStage25d(root, kit, opts = {}) {
 
   // ── three.js ──
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.antialias != null ? !!opts.antialias : tier === 'high', alpha: false, powerPreference: tier === 'low' ? 'low-power' : 'default' });
+  // iPhone can take the GPU away (memory pressure, too many 3D pages). A lost context freezes the picture: reload instead.
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (alive) win.setTimeout(() => { if (alive) win.location.reload(); }, 400); });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const maxPR = () => (tier === 'low' ? 1 : 1.5);
   renderer.setPixelRatio(Math.min(win.devicePixelRatio || 1, maxPR()));

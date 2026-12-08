@@ -156,6 +156,8 @@ window.__host = handle;
 }
 window.__ready = true;
 addEventListener('pagehide', () => handle.destroy());
+// Back/forward cache (iPhone swipe-back, browser back): the game was torn down on pagehide, so start it fresh.
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 </script>
 <script>
   // Phones / tablets: go full screen on the first tap where the browser allows it (Android Chrome; iPhone uses Add to Home Screen).
