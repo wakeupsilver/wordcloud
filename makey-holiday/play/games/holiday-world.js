@@ -383,7 +383,8 @@ export function mount(root, ctx) {
     [0, 0.625, 1.25].forEach((at, i) => once('zap' + i, at + 0.1, () => { cablePulse(i, false); sound('zap', i); }));
     once('wave', 2.0, traceWave);
     once('topper', 3.8, () => P.plaza.topper.press(1));
-    once('pop', 4.8, () => { popOut(SPAWN[0], SPAWN[1]); });
+    // Kip pops out: the fly-in is over, so the camera is handed back to the follow cam (and SKIP goes)
+    once('pop', 4.8, () => { introT = -1; camOverride = null; ui.skip(false); popOut(SPAWN[0], SPAWN[1]); });
     if (introT >= 5.2) endIntro();
   }
   function endIntro() {
