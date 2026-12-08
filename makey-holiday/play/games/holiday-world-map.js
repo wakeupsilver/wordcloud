@@ -8,25 +8,55 @@
 import { THREE, buildToy } from './holiday-world-render.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-export const BOARD = { x0: -34, x1: 34, z0: -24, z1: 20, r: 6, h: 3 };
-export const WALK = { x0: -31, x1: 31, z0: -20.5, z1: 17.5 };
-export const PLAZA = { x: -15, z: -2, r: 6 };
-export const RINK = { x: 5, z: 4, rx: 4.5, rz: 3 };
-export const HILL = { x0: -29, x1: -13, z0: -20, z1: -12, y: 2.4, slope: 1.6 };
-export const STEPS = { x: -21, hw: 2.5, z0: -8, z1: -12 };
-export const TERRACE = { x0: 9, x1: 21, z0: -19, z1: -13, y: 1.2, slope: 1.0, rampX0: 13, rampX1: 17, rampZ0: -9 };
+// ── Layout. The board is authored in a compact "source" layout and opened out by SPREAD: every zone (a world's mat +
+// landmark, the plaza, the terrace, the rink, each bridge) keeps its own size and inner arrangement and moves out as one
+// piece (anchor × SPREAD); the traces, arms and the open snow between zones scale with the board. ──
+export const SPREAD = 1.7;
+const F = SPREAD, F1 = SPREAD - 1;
+const ZONES = [
+  { id: 'plaza', a: [-15, -2], r: 10.5 }, { id: 'jingle-jam', a: [-25, -2], r: 7.5 }, { id: 'midnight-launch', a: [-21, -13], r: 9 },
+  { id: 'chimney-drop', a: [-4, -2], r: 8 }, { id: 'cocoa-count', a: [-15, 9.5], r: 9 }, { id: 'tree-trim-duel', a: [15, 3.2], r: 12 },
+  { id: 'robo-reindeer', a: [27, 2.4], r: 9 }, { id: 'north-pole-post', a: [16, 16.6], r: 8 }, { id: 'terrace', a: [15, -16], r: 7.5 },
+  { id: 'rink', a: [5, 4], r: 5 }, { id: 'b1', a: [5, -2], r: 3.6 }, { id: 'b2', a: [5, 10], r: 3.6 },
+];
+/** The [dx, dz] a zone moves by. */
+export function zoneD(id) { const q = ZONES.find((zz) => zz.id === id); return q ? [q.a[0] * F1, q.a[1] * F1] : [0, 0]; }
+/** The zone a source-layout point belongs to (nearest anchor whose radius holds it), or null for open board. */
+export function zoneOf(x, z) {
+  let best = null, bd = Infinity;
+  for (const q of ZONES) { const d = Math.hypot(x - q.a[0], z - q.a[1]); if (d < q.r && d < bd) { bd = d; best = q.id; } }
+  return best;
+}
+/** Source layout → world: inside a zone, shift with it; on the open board, scale. id: force a zone ('' = open board). */
+export function spread(x, z, id) {
+  const zid = id === undefined ? zoneOf(x, z) : id;
+  if (zid) { const d = zoneD(zid); return [x + d[0], z + d[1]]; }
+  return [x * F, z * F];
+}
+const zr = (id, o, keys) => { const d = zoneD(id); const r = { ...o }; for (const k of keys) r[k] += d[k[0] === 'x' || k.startsWith('rampX') ? 0 : 1]; return r; };
+
+export const BOARD = { x0: -34 * F, x1: 34 * F, z0: -24 * F, z1: 20 * F, r: 6, h: 3 };
+export const BW = BOARD.x1 - BOARD.x0, BH = BOARD.z1 - BOARD.z0;
+export const WALK = { x0: BOARD.x0 + 3, x1: BOARD.x1 - 3, z0: BOARD.z0 + 3.5, z1: BOARD.z1 - 2.5 };
+export const PLAZA = { x: -15 * F, z: -2 * F, r: 6 };
+export const RINK = { x: 5 * F, z: 4 * F, rx: 4.5, rz: 3 };
+export const HILL = zr('midnight-launch', { x0: -29, x1: -13, z0: -20, z1: -12, y: 2.4, slope: 1.6 }, ['x0', 'x1', 'z0', 'z1']);
+export const STEPS = zr('midnight-launch', { x: -21, hw: 2.5, z0: -8, z1: -12 }, ['x', 'z0', 'z1']);
+export const TERRACE = zr('terrace', { x0: 9, x1: 21, z0: -19, z1: -13, y: 1.2, slope: 1.0, rampX0: 13, rampX1: 17, rampZ0: -9 }, ['x0', 'x1', 'z0', 'z1', 'rampX0', 'rampX1', 'rampZ0']);
 export const BRIDGES = [
-  { id: 'resistor', x0: 2, x1: 8, z: -2, hw: 1.5, arch: 0.8 },
-  { id: 'candy', x0: 2, x1: 8, z: 10, hw: 1.3, arch: 0.6 },
+  zr('b1', { id: 'resistor', x0: 2, x1: 8, z: -2, hw: 1.5, arch: 0.8 }, ['x0', 'x1', 'z']),
+  zr('b2', { id: 'candy', x0: 2, x1: 8, z: 10, hw: 1.3, arch: 0.6 }, ['x0', 'x1', 'z']),
 ];
 export const CIRCLES = [
-  { id: 'space', x: 15, z: -2, r: 6, top: 0.3 },
-  { id: 'click', x: 27, z: -2, r: 5.2, top: 0.3 },
+  zr('tree-trim-duel', { id: 'space', x: 15, z: -2, r: 6, top: 0.3 }, ['x', 'z']),
+  zr('robo-reindeer', { id: 'click', x: 27, z: -2, r: 5.2, top: 0.3 }, ['x', 'z']),
 ];
-export const EARTH = { x0: -28, x1: 28, z0: 15, z1: 18, top: 0.2 };
+export const EARTH = { x0: -28 * F, x1: 28 * F, z0: 15 + zoneD('north-pole-post')[1], z1: 18 + zoneD('north-pole-post')[1], top: 0.2 };
+/** Where Kip pops out on a plain start (between the plaza and the Cocoa mat). */
+export const SPAWN = spread(-15, 4.5, 'plaza');
 
 // The seven worlds, in badge order (the board's pads: ← ↑ → ↓ SPACE CLICK EARTH). WORLD-DESIGN §3.3 + review fixes.
-export const PLACES = [
+const SRC_PLACES = [
   { id: 'jingle-jam', title: 'Jingle Jam', pad: 'left', color: '#ec1b31', lm: [-28, 0, -6.5], mat: [-25, 0.08, -2], top: 9.5, diy: 'Foil cupcake liners + jingle bells', ribbon: '#f16921' },
   { id: 'midnight-launch', title: 'Midnight Launch', pad: 'up', color: '#f5b400', lm: [-21, 2.4, -18.5], mat: [-21, 2.4, -13], top: 12, diy: 'Four foil squares, socks on', ribbon: '#2ab573' },
   { id: 'chimney-drop', title: 'Chimney Drop', pad: 'right', color: '#1f9e5a', lm: [-4, 0, -9], mat: [-4, 0.08, -2], top: 11, diy: 'Cardboard-box sleigh + foil gift', ribbon: '#f16921' },
@@ -35,16 +65,20 @@ export const PLACES = [
   { id: 'robo-reindeer', title: 'Robo-Reindeer', pad: 'click', color: '#ff8a1e', lm: [27, 0, -4.5], mat: [27, 0.3, 2.4], top: 7.5, diy: 'Foil arrow cards + RUN pad', ribbon: '#2ab573' },
   { id: 'north-pole-post', title: 'North Pole Post', pad: 'earth', color: '#7a2ee8', lm: [16, 0, 12.5], mat: [16, 0.2, 16.6], top: 7, diy: 'Paper bags with foil patches', ribbon: '#f16921' },
 ];
+export const PLACES = SRC_PLACES.map((p) => { const d = zoneD(p.id); return { ...p, lm: [p.lm[0] + d[0], p.lm[1], p.lm[2] + d[1]], mat: [p.mat[0] + d[0], p.mat[1], p.mat[2] + d[1]] }; });
 
 // Path graph (traces). Nodes are trace corners; zips, hints and current pulses ride it.
 const RING = [];
 for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; RING.push([PLAZA.x + Math.cos(a) * 6.6, PLAZA.z + Math.sin(a) * 6.6]); }
-export const NODES = {
+const SRC_NODES = {
   r0: RING[0], r1: RING[1], r2: RING[2], r3: RING[3], r4: RING[4], r5: RING[5], r6: RING[6], r7: RING[7],
   jj: [-25, -2], up1: [-21, -8], mn: [-21, -13], cd: [-4, -2], b1w: [1.5, -2], b1e: [8.5, -2], sp1: [10, 0], sp2: [13.2, 3.2],
   tt: [15, 3.2], sc1: [20, 3.2], sc2: [20.8, 2.4], rr: [27, 2.4], cc: [-15, 9.5], cb1: [-12, 10], b2w: [1.5, 10], b2e: [8.5, 10],
   pe1: [13, 10], pe2: [13, 14.5], pe3: [14.6, 16.1], np: [16, 16.6], tr1: [15, -8.2], tr2: [15, -12.6], terr: [15, -15.5],
 };
+export const NODES = Object.fromEntries(Object.entries(SRC_NODES).map(([k, v]) => [k, /^r\d$/.test(k) ? v : [v[0] * F, v[1] * F]]));
+// the North Pole leg ends on the EARTH strip: keep its last two corners with the zone (the strip moved with it)
+{ const d = zoneD('north-pole-post'); NODES.pe3 = [14.6 * F, 16.1 + d[1]]; NODES.pe2 = [13 * F, 14.5 + d[1] - 1.2]; }
 export const EDGES = [
   ['r0', 'r1'], ['r1', 'r2'], ['r2', 'r3'], ['r3', 'r4'], ['r4', 'r5'], ['r5', 'r6'], ['r6', 'r7'], ['r7', 'r0'],
   ['r4', 'jj'], ['r5', 'up1'], ['up1', 'mn'], ['r0', 'cd'], ['cd', 'b1w'], ['b1w', 'b1e'], ['b1e', 'sp1'], ['sp1', 'sp2'], ['sp2', 'tt'],
@@ -81,12 +115,12 @@ export function nearestNode(x, z) {
 
 // ───────────────────────────── height + walk rules ─────────────────────────────
 
-export const riverX = (z) => 5 + 1.5 * Math.sin((2 * Math.PI * z) / 18);
+export const riverX = (z) => 5 * F + 1.5 * Math.sin((2 * Math.PI * z) / (18 * F));
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 function rinkE(x, z) { return Math.hypot((x - RINK.x) / RINK.rx, (z - RINK.z) / RINK.rz); }
 /** 0 on dry snow … 1 on the ice (the river bed and the rink), with the bank in between. */
 export function iceK(x, z) {
-  if (z < -22.2 || z > 20.5) return 0;
+  if (z < BOARD.z0 + 1.8 || z > BOARD.z1 + 0.5) return 0;
   const dr = Math.abs(x - riverX(z)) - 2;            // < 0 inside the channel
   const de = (rinkE(x, z) - 1) * 3.2;                 // < 0 inside the rink
   const d = Math.min(dr, de);
@@ -179,7 +213,9 @@ export const ARMS = [
   { pad: 'right', pts: [[-15, -2], [-1.6, -2]] },
   { pad: 'down', pts: [[-15, -2], [-15, 11.9]] },
   { pad: 'up', pts: [[-15, -2], [-21, -8], [-21, -8.1]] },
-];
+].map((a) => ({ ...a, pts: a.pts.map(([x, z]) => [x * F, z * F]) }));
+// arm tips reach just past the (moved) mats
+ARMS[0].pts[1][0] = PLACES[0].mat[0] - 2.4; ARMS[1].pts[1][0] = PLACES[2].mat[0] + 2.4; ARMS[2].pts[1][1] = PLACES[3].mat[2] + 2.4; ARMS[3].pts[2][1] = STEPS.z0 + 0.1;
 
 function stripPolygon(pts, hw) {
   const L = [], R = [];
@@ -268,8 +304,8 @@ export function buildMap(S, M, o = {}) {
   const geo = (g) => { disposables.push(g); return g; };
 
   // ── 1. the ground texture (snow, AO rings, decorative PCB traces, the paths) ──
-  const GW = tier === 'low' ? 1024 : 2048, GH = Math.round((GW * 44) / 68);
-  const ppu = GW / 68;
+  const GW = tier === 'low' ? 1536 : 3072, GH = Math.round((GW * BH) / BW);
+  const ppu = GW / BW;
   const gx = (x) => (x - BOARD.x0) * ppu, gz = (z) => (z - BOARD.z0) * ppu;
   const gc = canvas(doc, GW, GH), g = gc.getContext('2d');
   const R = rr(7);
@@ -283,9 +319,9 @@ export function buildMap(S, M, o = {}) {
   }
   // decorative PCB traces on the snow (the box-front look: thin, pale, 45° bends, round pads)
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const keepOut = (x, z) => Math.hypot(x - PLAZA.x, z - PLAZA.z) < 9 || CIRCLES.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1) || (z > 14 && z < 19) || onIce(x, z) || Math.abs(x - riverX(z)) < 3.5;
-  for (let i = 0; i < 90; i++) {
-    let x = BOARD.x0 + 3 + R() * 62, z = BOARD.z0 + 3 + R() * 38;
+  const keepOut = (x, z) => Math.hypot(x - PLAZA.x, z - PLAZA.z) < 9 || CIRCLES.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1) || (z > EARTH.z0 - 1 && z < EARTH.z1 + 1) || onIce(x, z) || Math.abs(x - riverX(z)) < 3.5;
+  for (let i = 0; i < 150; i++) {
+    let x = BOARD.x0 + 3 + R() * (BW - 6), z = BOARD.z0 + 3 + R() * (BH - 6);
     if (keepOut(x, z)) continue;
     g.strokeStyle = 'rgba(160,178,222,.42)'; g.lineWidth = 0.18 * ppu;
     g.beginPath(); g.moveTo(gx(x), gz(z));
@@ -303,7 +339,7 @@ export function buildMap(S, M, o = {}) {
     g.beginPath(); g.arc(gx(x), gz(z), 0.32 * ppu, 0, 7); g.fill(); g.stroke();
   }
   // AO rings under the big landmarks (multiplied darkness, 30 %)
-  const aoAt = [[-28, -6.5, 5], [-4, -9, 5.5], [-22.5, 6.5, 4.6], [27, -4.5, 4.4], [18, 13, 5.4], [11, 13.5, 2.4], [-15, -2, 5.5], [-21, -18.5, 4]];
+  const aoAt = [[-28, -6.5, 5], [-4, -9, 5.5], [-22.5, 6.5, 4.6], [27, -4.5, 4.4], [18, 13, 5.4], [11, 13.5, 2.4], [-15, -2, 5.5], [-21, -18.5, 4]].map(([x, z, r]) => [...spread(x, z), r]);
   for (const [x, z, r] of aoAt) {
     const gr = g.createRadialGradient(gx(x), gz(z), 0, gx(x), gz(z), r * ppu);
     gr.addColorStop(0, 'rgba(70,60,140,.30)'); gr.addColorStop(0.6, 'rgba(70,60,140,.14)'); gr.addColorStop(1, 'rgba(70,60,140,0)');
@@ -316,7 +352,7 @@ export function buildMap(S, M, o = {}) {
   };
   drawTraces(1.85, '#9fb3e6'); drawTraces(1.45, '#b9caf2'); drawTraces(0.3, 'rgba(255,255,255,.35)');
   // ice cracks / river bed tint (under the ice the bed is deep blue)
-  for (let z = -22; z <= 20.5; z += 0.25) {
+  for (let z = BOARD.z0 + 2; z <= BOARD.z1 + 0.5; z += 0.25) {
     const x = riverX(z);
     g.fillStyle = '#7fa8e0'; g.fillRect(gx(x - 2.2), gz(z), 4.4 * ppu, 0.3 * ppu);
   }
@@ -330,8 +366,8 @@ export function buildMap(S, M, o = {}) {
 
   // ── 2. the snow top: a displaced grid clamped to the board's rounded outline ──
   {
-    const step = tier === 'low' ? 0.8 : 0.5;
-    const nx = Math.round(68 / step), nz = Math.round(44 / step);
+    const step = tier === 'low' ? 1.0 : 0.6;
+    const nx = Math.round(BW / step), nz = Math.round(BH / step);
     const pos = [], uv = [], idx = [];
     const inner = (x, z) => {
       const cx = Math.max(BOARD.x0 + BOARD.r, Math.min(BOARD.x1 - BOARD.r, x)), cz = Math.max(BOARD.z0 + BOARD.r, Math.min(BOARD.z1 - BOARD.r, z));
@@ -341,7 +377,7 @@ export function buildMap(S, M, o = {}) {
     };
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
       const [x, z] = inner(BOARD.x0 + i * step, BOARD.z0 + j * step);
-      pos.push(x, groundY(x, z), z); uv.push((x - BOARD.x0) / 68, 1 - (z - BOARD.z0) / 44);
+      pos.push(x, groundY(x, z), z); uv.push((x - BOARD.x0) / BW, 1 - (z - BOARD.z0) / BH);
     }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     const gg = geo(new THREE.BufferGeometry());
@@ -418,13 +454,13 @@ export function buildMap(S, M, o = {}) {
   // ── 4. pads: the cross arms + plaza rug, SPACE / CLICK circles, EARTH strip (glossy red solder mask) ──
   const holes = [];       // decorative + mat clip holes: { x, y, z, r, mat? }
   {
-    const PW = tier === 'low' ? 1024 : 2048, PH = Math.round((PW * 44) / 68), pp = PW / 68;
+    const PW = tier === 'low' ? 1536 : 3072, PH = Math.round((PW * BH) / BW), pp = PW / BW;
     const pc = canvas(doc, PW, PH), p = pc.getContext('2d');
     const px = (x) => (x - BOARD.x0) * pp, pz = (z) => (z - BOARD.z0) * pp;
     p.fillStyle = '#ec1b31'; p.fillRect(0, 0, PW, PH);
     // subtle solder-mask traces on the red
     p.strokeStyle = 'rgba(125,7,24,.35)'; p.lineWidth = 0.14 * pp; p.lineCap = 'round';
-    for (let i = 0; i < 140; i++) { const x = BOARD.x0 + R() * 68, z = BOARD.z0 + R() * 44, d = (Math.floor(R() * 4) * Math.PI) / 2, l = 1 + R() * 3; p.beginPath(); p.moveTo(px(x), pz(z)); p.lineTo(px(x + Math.cos(d) * l), pz(z + Math.sin(d) * l)); p.stroke(); }
+    for (let i = 0; i < 140; i++) { const x = BOARD.x0 + R() * BW, z = BOARD.z0 + R() * BH, d = (Math.floor(R() * 4) * Math.PI) / 2, l = 1 + R() * 3; p.beginPath(); p.moveTo(px(x), pz(z)); p.lineTo(px(x + Math.cos(d) * l), pz(z + Math.sin(d) * l)); p.stroke(); }
     // white arrow outlines on the arms (pointing outward, the mat at the tip)
     p.strokeStyle = '#ffffff'; p.lineWidth = 0.3 * pp; p.lineJoin = 'round';
     const arrow = (x, z, ang, len) => {
@@ -432,7 +468,7 @@ export function buildMap(S, M, o = {}) {
       p.beginPath(); p.moveTo(-len * s, -1.2 * s); p.lineTo(0, -1.2 * s); p.lineTo(0, -2.4 * s); p.lineTo(2.6 * s, 0); p.lineTo(0, 2.4 * s); p.lineTo(0, 1.2 * s); p.lineTo(-len * s, 1.2 * s); p.closePath(); p.stroke();
       p.restore();
     };
-    arrow(-22.6, -2, Math.PI, 1.8); arrow(-7.0, -2, 0, 2.2); arrow(-15, 5.6, Math.PI / 2, 1.2); arrow(-19.6, -6.6, -Math.PI * 0.75, 0.6);
+    arrow(-22.6 * F, -2 * F, Math.PI, 1.8); arrow(-7.0 * F, -2 * F, 0, 2.2); arrow(-15 * F, 5.6 * F, Math.PI / 2, 1.2); arrow(-19.6 * F, -6.6 * F, -Math.PI * 0.75, 0.6);
     // plaza rug: a white ring
     p.strokeStyle = '#ffffff'; p.lineWidth = 0.35 * pp; p.beginPath(); p.arc(px(PLAZA.x), pz(PLAZA.z), (PLAZA.r - 0.55) * pp, 0, 7); p.stroke();
     // SPACE / CLICK: white ring + tin-silver rim
@@ -445,7 +481,7 @@ export function buildMap(S, M, o = {}) {
     // snow dusting on the pad edges (soft white)
     const padTex = tex(new THREE.CanvasTexture(pc)); padTex.colorSpace = THREE.SRGBColorSpace; padTex.anisotropy = 8;
     const padMat = M.own(new THREE.MeshPhysicalMaterial({ map: padTex, roughness: 0.32, metalness: 0, clearcoat: tier === 'high' ? 0.5 : 0, clearcoatRoughness: 0.3 }));
-    const worldUV = (g2) => { const P = g2.attributes.position, uv = []; for (let i = 0; i < P.count; i++) uv.push((P.getX(i) - BOARD.x0) / 68, 1 - (P.getZ(i) - BOARD.z0) / 44); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g2; };
+    const worldUV = (g2) => { const P = g2.attributes.position, uv = []; for (let i = 0; i < P.count; i++) uv.push((P.getX(i) - BOARD.x0) / BW, 1 - (P.getZ(i) - BOARD.z0) / BH); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g2; };
     const extrude = (pts2, h, bevel = 0.05) => {
       const sh = new THREE.Shape(pts2.map(([x, z]) => new THREE.Vector2(x, -z)));
       const e = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.01, h - bevel), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 40 });
@@ -463,9 +499,10 @@ export function buildMap(S, M, o = {}) {
     // fixes for coplanar overlaps: lift the plaza a hair above the arms
     plaza.translate(0, 0.012, 0);
     // decorative clip holes: 2 per arm, 2 stacked per circle (the mats are the front ones), pairs on EARTH
-    holes.push({ x: -21.8, z: -2, r: 0.8 }, { x: -9, z: -2, r: 0.8 }, { x: -19.9, z: -5.7, r: 0.7 });
-    holes.push({ x: 15, z: -7.8, r: 1.2, y: 0.3 });
-    for (let x = -26; x <= 26; x += 5) { if (x > 2 && x < 8) continue; if (Math.abs(x - 16) < 3) continue; holes.push({ x: x - 0.7, z: 16.6, r: 0.55, y: 0.2 }, { x: x + 0.7, z: 16.6, r: 0.55, y: 0.2 }); }
+    holes.push({ x: -21.8 * F, z: -2 * F, r: 0.8 }, { x: -9 * F, z: -2 * F, r: 0.8 }, { x: -19.9 * F, z: -5.7 * F, r: 0.7 });
+    { const [hx, hz] = spread(15, -7.8, 'tree-trim-duel'); holes.push({ x: hx, z: hz, r: 1.2, y: 0.3 }); }
+    const ez = (EARTH.z0 + EARTH.z1) / 2 + 0.1;
+    for (let x = -26; x <= 26; x += 5) { if (x > 2 && x < 8) continue; if (Math.abs(x - 16) < 3) continue; holes.push({ x: x * F - 0.7, z: ez, r: 0.55, y: 0.2 }, { x: x * F + 0.7, z: ez, r: 0.55, y: 0.2 }); }
   }
 
   // ── 5. vias along the traces (tin-silver ring dots, instanced) ──
@@ -491,7 +528,7 @@ export function buildMap(S, M, o = {}) {
 
   // ── 6. clip holes: tin-silver plated rings + dark wells (instanced); the mats are big ones with a game-colour rim ──
   for (const pl of PLACES) holes.push({ x: pl.mat[0], z: pl.mat[2], y: pl.mat[1], r: 2.0, mat: pl });
-  holes.push({ x: -15, z: 4.5, y: 0.08, r: 1.1, spawn: true });
+  holes.push({ x: SPAWN[0], z: SPAWN[1], y: 0.08, r: 1.1, spawn: true });
   let rimMesh = null;
   {
     // ring profile: a rounded plated collar (lathe), inner r 0.65, outer 1 (scaled per hole)
@@ -525,7 +562,7 @@ export function buildMap(S, M, o = {}) {
     for (let i = 0; i < 16; i++) { let x = R() * 256, y = R() * 256; ig.beginPath(); ig.moveTo(x, y); for (let k = 0; k < 3; k++) { const a = (Math.floor(R() * 8) * Math.PI) / 4; x += Math.cos(a) * 30; y += Math.sin(a) * 30; ig.lineTo(x, y); } ig.stroke(); ig.beginPath(); ig.arc(x, y, 3, 0, 7); ig.stroke(); }
     const iceTex = tex(new THREE.CanvasTexture(ic)); iceTex.colorSpace = THREE.SRGBColorSpace; iceTex.wrapS = iceTex.wrapT = THREE.RepeatWrapping;
     const pos = [], uv = [], idx = [];
-    const zs = []; for (let z = -22.2; z <= 20.4; z += 0.4) zs.push(z);
+    const zs = []; for (let z = BOARD.z0 + 1.8; z <= BOARD.z1 + 0.4; z += 0.5) zs.push(z);
     const cols = 14;
     zs.forEach((z, j) => {
       let xl = riverX(z) - 2.25, xr2 = riverX(z) + 2.25;
@@ -543,12 +580,12 @@ export function buildMap(S, M, o = {}) {
     if (tier !== 'low') {
       const sg = geo(new THREE.PlaneGeometry(3.2, 0.5).rotateX(-Math.PI / 2));
       sheen = new THREE.Mesh(sg, M.own(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.3, 1.5), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })));
-      sheen.position.set(5, -0.27, 0); sheen.rotation.y = 0.5; root.add(sheen);
+      sheen.position.set(riverX(0), -0.27, 0); sheen.rotation.y = 0.5; root.add(sheen);
     }
     // the icicle curtain where the river falls off the front cliff
     const icParts = [];
-    for (let i = 0; i < 9; i++) { const x = riverX(20) - 2 + i * 0.5; icParts.push({ g: new THREE.ConeGeometry(0.16 + (i % 3) * 0.05, 0.9 + ((i * 7) % 5) * 0.35, 6), at: [x, -0.9 - ((i * 7) % 5) * 0.17, 20.15], rot: [Math.PI, 0, 0], color: '#cfefff', m: 'glossy' }); }
-    icParts.push({ g: new THREE.BoxGeometry(4.6, 0.5, 0.6), at: [riverX(20), -0.42, 20.0], color: '#bfe9ff', m: 'glossy' });
+    for (let i = 0; i < 9; i++) { const x = riverX(BOARD.z1) - 2 + i * 0.5; icParts.push({ g: new THREE.ConeGeometry(0.16 + (i % 3) * 0.05, 0.9 + ((i * 7) % 5) * 0.35, 6), at: [x, -0.9 - ((i * 7) % 5) * 0.17, BOARD.z1 + 0.15], rot: [Math.PI, 0, 0], color: '#cfefff', m: 'glossy' }); }
+    icParts.push({ g: new THREE.BoxGeometry(4.6, 0.5, 0.6), at: [riverX(BOARD.z1), -0.42, BOARD.z1], color: '#bfe9ff', m: 'glossy' });
     buildToy(icParts, { M, parent: root, cast: false });
   }
 
@@ -566,7 +603,7 @@ export function buildMap(S, M, o = {}) {
       const y = TERRACE.y * ((TERRACE.rampZ0 - z) / (TERRACE.rampZ0 - TERRACE.z1));
       parts.push({ g: rbox(4.2, 0.14, 0.44, 0.04), at: [(TERRACE.rampX0 + TERRACE.rampX1) / 2, y + 0.06, z], rot: [Math.atan2(TERRACE.y, 4), 0, 0], color: (Math.round(z * 2) % 2) ? '#c99a5b' : '#b5864a', m: 'paint' });
     }
-    for (const x of [TERRACE.rampX0 - 0.1, TERRACE.rampX1 + 0.1]) parts.push({ g: new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), at: [x, 1.2, -11], rot: [Math.PI / 2 + Math.atan2(1.2, 4), 0, 0], color: '#ffffff', m: 'plastic' });
+    for (const x of [TERRACE.rampX0 - 0.1, TERRACE.rampX1 + 0.1]) parts.push({ g: new THREE.CylinderGeometry(0.08, 0.08, 4.2, 8), at: [x, 1.2, (TERRACE.rampZ0 + TERRACE.z1) / 2], rot: [Math.PI / 2 + Math.atan2(1.2, 4), 0, 0], color: '#ffffff', m: 'plastic' });
     // bridges: Resistor Bridge (8 planks striped like resistor colour bands) and the Candy Bridge
     const bandCols = ['#8a4b2a', '#ec1b31', '#f16921', '#ffdd17', '#2ab573', '#2ea8ff', '#9a47ff', '#c9ced8'];
     for (const b of BRIDGES) {
@@ -589,10 +626,10 @@ export function buildMap(S, M, o = {}) {
       }
     }
     // back header pins (W A S D F G)
-    const pinX = [-11.5, -9.2, -6.9, -4.6, -2.3, 0];
+    const pinX = [-11.5, -9.2, -6.9, -4.6, -2.3, 0].map((x) => x + 5.75 - 5.75 * F);
     pinX.forEach((x, i) => {
-      parts.push({ g: new THREE.CylinderGeometry(0.45, 0.5, 1.1, 18), at: [x, 0.55, -21.5], color: '#c9ced8', m: 'metal' });
-      parts.push({ g: new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), at: [x, 1.1, -21.5], color: i < 4 ? '#ffffff' : '#ffdd17', m: 'plastic' });
+      parts.push({ g: new THREE.CylinderGeometry(0.45, 0.5, 1.1, 18), at: [x, 0.55, -21.5 * F], color: '#c9ced8', m: 'metal' });
+      parts.push({ g: new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), at: [x, 1.1, -21.5 * F], color: i < 4 ? '#ffffff' : '#ffdd17', m: 'plastic' });
     });
     buildToy(parts, { M, parent: root });
   }
@@ -733,9 +770,9 @@ export function buildMap(S, M, o = {}) {
   const cables = [];
   {
     const bananas = [
-      { base: [-24, -14, -36], h: 26, tilt: -8, clip: '#f16921', plug: [-20, 0, -23.4] },
-      { base: [4, -14, -40], h: 28, tilt: 4, clip: '#ec1b31', plug: [5, 0, -23.4] },
-      { base: [28, -14, -36], h: 25, tilt: 10, clip: '#2ab573', plug: [24, 0, -23.4] },
+      { base: [-24 * F, -14, BOARD.z0 - 14], h: 30, tilt: -8, clip: '#f16921', plug: [-20 * F, 0, BOARD.z0 + 0.6] },
+      { base: [4 * F, -14, BOARD.z0 - 18], h: 33, tilt: 4, clip: '#ec1b31', plug: [5 * F, 0, BOARD.z0 + 0.6] },
+      { base: [28 * F, -14, BOARD.z0 - 14], h: 29, tilt: 10, clip: '#2ab573', plug: [24 * F, 0, BOARD.z0 + 0.6] },
     ];
     const parts = [];
     for (const b of bananas) {
@@ -780,7 +817,7 @@ export function buildMap(S, M, o = {}) {
   // ── 11. far ridge, side forests, the lilac clouds under the board ──
   {
     // far ridge (z −70): a lumpy lilac band
-    const rg2 = new THREE.PlaneGeometry(360, 30, 90, 4);
+    const rg2 = new THREE.PlaneGeometry(480, 30, 120, 4);
     const P = rg2.attributes.position, col = [];
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), yv = P.getY(i);
@@ -792,7 +829,7 @@ export function buildMap(S, M, o = {}) {
     rg2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     rg2.computeVertexNormals();
     const ridge = new THREE.Mesh(geo(rg2), M.vc('snow'));
-    ridge.position.set(0, -6, -80); root.add(ridge);
+    ridge.position.set(0, -6, BOARD.z0 - 58); root.add(ridge);
     // pines: one merged geometry (trunk + 3 snowy tiers), instanced everywhere
     const pine = [];
     pine.push({ g: new THREE.CylinderGeometry(0.18, 0.26, 1.2, 6), at: [0, 0.6, 0], color: '#6b3d22' });
@@ -805,25 +842,25 @@ export function buildMap(S, M, o = {}) {
     const pineGeo = pg.children[0].geometry; disposables.push(pineGeo);
     const spots = [];
     const RP = rr(11);
-    for (let i = 0; i < 26; i++) { spots.push([-38.5 - RP() * 6, -24 + i * 1.8 + RP(), 1.0 + RP() * 0.8]); spots.push([38.5 + RP() * 6, -24 + i * 1.8 + RP(), 1.0 + RP() * 0.8]); }
-    for (let i = 0; i < 22; i++) spots.push([-40 + i * 3.8 + RP() * 2, -27 - RP() * 4, 0.45 + RP() * 0.35]);
-    for (let i = 0; i < 40; i++) spots.push([-160 + i * 8 + RP() * 4, -74 - RP() * 6, 0.55 + RP() * 0.45]);
+    for (let i = 0; i < 30; i++) { spots.push([BOARD.x0 - 4.5 - RP() * 7, BOARD.z0 + i * (BH / 29) + RP(), 1.0 + RP() * 0.8]); spots.push([BOARD.x1 + 4.5 + RP() * 7, BOARD.z0 + i * (BH / 29) + RP(), 1.0 + RP() * 0.8]); }
+    for (let i = 0; i < 26; i++) spots.push([BOARD.x0 - 6 + i * ((BW + 12) / 25) + RP() * 2, BOARD.z0 - 3 - RP() * 4, 0.45 + RP() * 0.35]);
+    for (let i = 0; i < 44; i++) spots.push([-210 + i * 10 + RP() * 5, BOARD.z0 - 52 - RP() * 6, 0.6 + RP() * 0.5, 1]);
     const NP = tier === 'low' ? Math.round(spots.length * 0.6) : spots.length;
     const pines = new THREE.InstancedMesh(pineGeo, M.vc('plush'), NP);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), P2 = new THREE.Vector3();
     for (let i = 0; i < NP; i++) {
-      const [x, z, s] = spots[i];
-      const far = z < -60;
+      const [x, z, s, farF] = spots[i];
+      const far = !!farF;
       // side pines stand on floating snow islands below the board top
-      P2.set(x, far ? -1 + Math.sin(x * 0.045) * 4 : -3.2 + (Math.abs(x) > 37 ? 0 : 0.2), z); sc.set(s * (far ? 2.2 : 1.6), s * (far ? 2.6 : 1.9), s * (far ? 2.2 : 1.6));
+      P2.set(x, far ? -1 + Math.sin(x * 0.045) * 4 : -3.2 + (Math.abs(x) > BOARD.x1 + 3 ? 0 : 0.2), z); sc.set(s * (far ? 2.2 : 1.6), s * (far ? 2.6 : 1.9), s * (far ? 2.2 : 1.6));
       q.setFromEuler(new THREE.Euler(0, RP() * 6, 0)); m4.compose(P2, q, sc); pines.setMatrixAt(i, m4);
     }
     pines.castShadow = false; pines.receiveShadow = true; root.add(pines);
     // snow islands under the side pines + clouds under the board (one instanced puff mesh)
     const puffs = [];
-    for (let i = 0; i < 7; i++) puffs.push([-41.5, -4.2, -21 + i * 7, 5.5, 1.6, '#e8eefb'], [41.5, -4.2, -21 + i * 7, 5.5, 1.6, '#e8eefb']);
-    for (let i = 0; i < 6; i++) puffs.push([-36 + i * 15, -5.2, -29, 6, 1.6, '#e8eefb']);
-    for (let i = 0; i < 9; i++) puffs.push([-40 + i * 10, -12 - (i % 3), -10 + (i % 2) * 18, 9, 3.2, '#b9a8ee']);
+    for (let i = 0; i < 9; i++) puffs.push([BOARD.x0 - 7.5, -4.2, BOARD.z0 + 3 + i * ((BH - 6) / 8), 6, 1.6, '#e8eefb'], [BOARD.x1 + 7.5, -4.2, BOARD.z0 + 3 + i * ((BH - 6) / 8), 6, 1.6, '#e8eefb']);
+    for (let i = 0; i < 7; i++) puffs.push([BOARD.x0 + i * (BW / 6), -5.2, BOARD.z0 - 5, 7, 1.6, '#e8eefb']);
+    for (let i = 0; i < 11; i++) puffs.push([BOARD.x0 - 6 + i * ((BW + 12) / 10), -12 - (i % 3), BOARD.z0 + 20 + (i % 2) * 30, 12, 3.6, '#b9a8ee']);
     const pm = new THREE.InstancedMesh(geo(new THREE.SphereGeometry(1, 18, 12)), M.std('#ffffff', { roughness: 0.9 }), puffs.length);
     puffs.forEach(([x, y, z, sx, sy, c], i) => { P2.set(x, y, z); sc.set(sx, sy, sx * 0.8); q.identity(); m4.compose(P2, q, sc); pm.setMatrixAt(i, m4); pm.setColorAt(i, new THREE.Color(c)); });
     pm.receiveShadow = true; root.add(pm);
