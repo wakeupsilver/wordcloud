@@ -44,7 +44,7 @@ export function mount(root, ctx) {
   const sget = (k, d) => { try { const v = store.get(k, d); return v == null ? d : v; } catch (_) { return d; } };
   const sset = (k, v) => { try { store.set(k, v); } catch (_) { /* storage blocked */ } };
   const qp = params.get('quality');
-  const autoT = () => { const cores = (win.navigator && win.navigator.hardwareConcurrency) || 4, mem = (win.navigator && win.navigator.deviceMemory) || 8; return cores <= 2 || mem <= 2 ? 'low' : cores <= 4 || mem <= 4 || kit.lowPower ? 'mid' : 'high'; };
+  const autoT = () => { const cores = (win.navigator && win.navigator.hardwareConcurrency) || 4, mem = (win.navigator && win.navigator.deviceMemory) || 8; const touch = !!(win.matchMedia && win.matchMedia('(pointer:coarse)').matches); return cores <= 2 || mem <= 2 ? 'low' : touch || cores <= 4 || mem <= 4 || kit.lowPower ? 'mid' : 'high'; };   // phones/tablets start at mid: smooth beats shiny
   const tier0 = qp === 'high' || qp === 'mid' || qp === 'low' ? qp : autoT();
   const fromId = (() => { const f = params.get('from'); return PLACES.some((p) => p.id === f) ? f : null; })();
   let alive = true;
