@@ -5,7 +5,7 @@
 // and the collectibles (24 Banana Bells, 8 gelt). Each landmark has an idle show, a clip-in reaction and an enter beat.
 
 import { THREE, buildToy } from './holiday-world-render.js';
-import { PLACES, PLAZA, rbox, clipParts, taperTube, surfaceAt, riverX, RINK } from './holiday-world-map.js';
+import { PLACES, PLAZA, rbox, clipParts, taperTube, surfaceAt, riverX, RINK, zoneD, spread, BOARD, EARTH, SPREAD } from './holiday-world-map.js';
 
 const TAU = Math.PI * 2;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -50,6 +50,22 @@ export function buildProps(W) {
   const glowSlot = (n) => glows.alloc(n);
   const toy = (parts, o = {}) => buildToy(parts, { M, parent: o.parent || root, ...o });
   const placeOf = (id) => PLACES.find((p) => p.id === id);
+  // A zone frame: the block's authored (source-layout) coordinates, moved with its zone as one piece. Shadow the
+  // block's root / toy / glows / W / colliders / occluders with these and its code stays in source coordinates.
+  const zone = (id) => {
+    const [dx, dz] = zoneD(id);
+    const zroot = new THREE.Group(); zroot.position.set(dx, 0, dz); root.add(zroot);
+    const sh = (q) => (q && q.length >= 3 ? [q[0] + dx, q[1], q[2] + dz, ...q.slice(3)] : q);
+    const shc = (c) => ({ ...c, x: c.x + dx, z: c.z + dz });
+    return {
+      dx, dz, root: zroot,
+      toy: (parts, o = {}) => buildToy(parts, { M, parent: o.parent || zroot, ...o }),
+      glows: { ...glows, set: (i, x, y, z, ...r) => glows.set(i, x + dx, y, z + dz, ...r), move: (i, x, y, z) => glows.move(i, x + dx, y, z + dz) },
+      W: { ...W, burst: (q, ...r) => W.burst(sh(q), ...r), shout: (t, q) => W.shout(t, sh(q)), numberPop: (t, q) => W.numberPop(t, sh(q)), sound: (n, a) => W.sound(n, Array.isArray(a) ? sh(a) : a), letters: (list) => W.letters(list.map(sh)) },
+      colliders: { push: (...a) => colliders.push(...a.map(shc)) },
+      occluders: { push: (...a) => occluders.push(...a.map(shc)) },
+    };
+  };
 
   // ───────── 1. Jingle Jam: the Bell Bandstand (←) ─────────
   {
@@ -307,6 +323,7 @@ export function buildProps(W) {
 
   // ───────── 5. Tree Trim Showdown: the Twin-Tree Arena (SPACE circle) ─────────
   {
+    const { root, toy, glows, W, colliders, occluders } = zone('tree-trim-duel');
     const cx = 15, cz = -2, cy = 0.3;
     const parts = [];
     const treeAt = [[12.3, -3.5], [17.7, -3.5]];
@@ -441,6 +458,7 @@ export function buildProps(W) {
 
   // ───────── 7. North Pole Post: the Post Office + the Giant Mailbox (EARTH) ─────────
   {
+    const Z = zone('north-pole-post'), { root, toy, glows, W, colliders, occluders } = Z;
     const ox = 18, oz = 12.6;
     const parts = [];
     parts.push({ g: rbox(7, 4.5, 4, 0.15), at: [ox, 2.25, oz], color: '#b0303a', m: 'paint' });
@@ -491,7 +509,7 @@ export function buildProps(W) {
     const E = new THREE.Euler(), Q = new THREE.Quaternion(), Pv = new THREE.Vector3(), Sv = new THREE.Vector3(1.4, 1.4, 1.4), m4 = new THREE.Matrix4();
     let dive = -1, diveI = 0, stream = -1, flagUp = 0;
     LM['north-pole-post'] = {
-      group: office, top: 7, sacks: sackPos,
+      group: office, top: 7, sacks: sackPos.map(([sx, sz]) => [sx + Z.dx, sz + Z.dz]), mailbox: [mx + Z.dx, mz + Z.dz],
       update(dt, t, s) {
         flagUp = Math.max(0, flagUp - dt * 0.4);
         flag.rotation.z = -Math.PI / 2 * (1 - Math.min(1, flagUp * 3)) + (reduced() ? 0 : Math.sin(t * 3) * 0.05);
@@ -589,19 +607,20 @@ export function buildProps(W) {
     };
     plaza.updateGifts(0);
     // signpost: a candy pole with 7 arrow boards in the game colours, each pointing at its world
-    const sp = [{ g: candy(0.16, 4.2, '#ffffff', '#ec1b31', 5), at: [-11.5, 2.1, 1.5], color: null, m: 'plastic' }, { g: new THREE.SphereGeometry(0.26, 12, 8), at: [-11.5, 4.3, 1.5], color: '#ffdd17', m: 'plastic' }];
+    const [spx, spz] = spread(-11.5, 1.5, 'plaza');
+    const sp = [{ g: candy(0.16, 4.2, '#ffffff', '#ec1b31', 5), at: [spx, 2.1, spz], color: null, m: 'plastic' }, { g: new THREE.SphereGeometry(0.26, 12, 8), at: [spx, 4.3, spz], color: '#ffdd17', m: 'plastic' }];
     PLACES.forEach((p, i) => {
-      const ang = Math.atan2(-(p.mat[2] - 1.5), p.mat[0] + 11.5);
+      const ang = Math.atan2(-(p.mat[2] - spz), p.mat[0] - spx);
       const yy = 3.75 - i * 0.42;
       const arrowSh = new THREE.Shape(); arrowSh.moveTo(0, -0.17); arrowSh.lineTo(1.05, -0.17); arrowSh.lineTo(1.3, 0); arrowSh.lineTo(1.05, 0.17); arrowSh.lineTo(0, 0.17); arrowSh.closePath();
       const ag = new THREE.ExtrudeGeometry(arrowSh, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 });
       ag.translate(0.15, 0, -0.04);
-      sp.push({ g: ag, at: [-11.5, yy, 1.5], rot: [0, ang, 0], color: p.color, m: 'plastic' });
+      sp.push({ g: ag, at: [spx, yy, spz], rot: [0, ang, 0], color: p.color, m: 'plastic' });
       const disc = new THREE.CircleGeometry(0.12, 12); disc.translate(0.95, 0, 0.075);
-      sp.push({ g: disc, at: [-11.5, yy, 1.5], rot: [0, ang, 0], color: '#ffffff', m: 'plastic' });
+      sp.push({ g: disc, at: [spx, yy, spz], rot: [0, ang, 0], color: '#ffffff', m: 'plastic' });
     });
     toy(sp);
-    colliders.push({ x: -11.5, z: 1.5, r: 0.35 });
+    colliders.push({ x: spx, z: spz, r: 0.35 });
   }
 
   // ───────── the Current Express: ring track r 8.5, engine + 4 flat cars (+ a passenger car at 18 bells) ─────────
@@ -654,7 +673,7 @@ export function buildProps(W) {
     colliders.push({ x: sx + Math.cos(sa + Math.PI / 2) * 1.3 + Math.cos(sa) * 0.55, z: sz + Math.sin(sa + Math.PI / 2) * 1.3 + Math.sin(sa) * 0.55, r: 0.2 });
     let ang = Math.PI * 0.5, speed = 2.2, stopped = false, lapAcc = 0;
     const spacing = 2.15 / R;
-    train.R = R; train.station = [sx, sz]; train.rideSpot = [-9, 4.8];
+    train.R = R; train.station = [sx, sz]; train.rideSpot = spread(-9, 4.8, 'plaza');
     train.angle = () => ang;
     train.cars = all;
     train.setPassenger = (on) => { passenger.visible = !!on; };
@@ -683,7 +702,7 @@ export function buildProps(W) {
   }
 
   // ───────── clip lamps (8): posts with an alligator-clip head biting a warm bulb ─────────
-  const lampPts = [[-20.5, 2.6], [-9.5, -5.5], [-9.5, 5.5], [0.5, 1.0], [9.5, 6.5], [10.5, -9.5], [-11, 12.5], [21, 7.5]];
+  const lampPts = [[-20.5, 2.6], [-9.5, -5.5], [-9.5, 5.5], [0.5, 1.0], [9.5, 6.5], [10.5, -9.5], [-11, 12.5], [21, 7.5], [-8.5, -2.9], [-20, 11], [2.4, -9], [20, -6.5], [-27.5, -10], [-1, 12.2]].map(([x, z]) => spread(x, z, ''));
   const lamps = { pts: lampPts, base: glowSlot(lampPts.length) };
   {
     const parts = [];
@@ -702,6 +721,7 @@ export function buildProps(W) {
   // ───────── Lantern Terrace (Hanukkah): menorah, dreidel, 12 lanterns (hidden until the ceremony) ─────────
   const terrace = {};
   {
+    const Z = zone('terrace'), { root, toy, glows, colliders } = Z;
     const mx = 15, my = 1.2, mz = -16.5;
     const parts = [];
     parts.push({ g: new THREE.CylinderGeometry(0.9, 1.2, 0.4, 24), at: [0, 0.2, 0], color: '#d9dde6', m: 'metal' });
@@ -748,7 +768,7 @@ export function buildProps(W) {
     void dTop;
     colliders.push({ x: dx, z: dz, r: 0.9 });
     let spin = 0, spinV = 0;
-    terrace.dreidel = { x: dx, z: dz, spin(v = 14) { spinV = v; spin = 1; }, get spinning() { return spinV > 0.5; } };
+    terrace.dreidel = { x: dx + Z.dx, z: dz + Z.dz, spin(v = 14) { spinV = v; spin = 1; }, get spinning() { return spinV > 0.5; } };
     terrace.updateDreidel = (dt, t) => {
       if (spinV > 0) { dr.rotation.y += spinV * dt; spinV = Math.max(0, spinV - dt * 5); dr.rotation.z = Math.sin(t * 9) * 0.06 * Math.min(1, spinV / 4); }
       else if (!reduced()) { dr.rotation.y += dt * 0.25; dr.rotation.z = Math.sin(t * 0.8) * 0.05; }
@@ -767,13 +787,14 @@ export function buildProps(W) {
     for (const lz of [-18.4, -13.8]) { for (const lx of [10, 20]) lineParts.push({ g: new THREE.CylinderGeometry(0.08, 0.1, 3.6, 8), at: [lx, my + 1.8, lz], color: '#d9dde6', m: 'metal' }); const pts = []; for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push(new THREE.Vector3(10 + k * 10, my + 3.55 - Math.sin(k * Math.PI) * 0.7, lz)); } lineParts.push({ g: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.03, 5), color: '#ffffff', m: 'plastic' }); }
     const lineObj = toy(lineParts); lineObj.visible = false;
     terrace.lanterns = { show(n) { lanterns.visible = n > 0; lineObj.visible = n > 0; lanterns.count = n; lanterns.material.emissiveIntensity = 1.6; for (let i = 0; i < 12; i++) { if (i < n) glows.set(lb + i, lanPos[i][0], lanPos[i][1], lanPos[i][2], '#9fd4ff', 2.0, 1.6); else glows.hide(lb + i); } } };
-    terrace.center = [mx, mz];
+    terrace.center = [mx + Z.dx, mz + Z.dz];
   }
 
   // ───────── secrets: snowman choir, Bend Stone, icefall (Glitch Cave), hat rack ─────────
   const secrets = {};
   {
-    const men = [[-7, 12, 2.4, '#ec1b31'], [-5.5, 12.6, 2.8, '#2ab573'], [-4, 12, 2.2, '#2ea8ff']];
+    const smD = (SPREAD - 1);
+    const men = [[-7, 12, 2.4, '#ec1b31'], [-5.5, 12.6, 2.8, '#2ab573'], [-4, 12, 2.2, '#2ea8ff']].map(([x, z, h, c]) => [x - 5.5 * smD, z + 12.3 * smD, h, c]);
     secrets.snowmen = men.map(([sx, sz, hh, scarf]) => {
       const s = hh / 2.6;
       const sm = toy([
@@ -792,7 +813,7 @@ export function buildProps(W) {
     });
     secrets.updateSnowmen = (dt) => { for (const s of secrets.snowmen) { if (s.wob >= 0) { s.wob += dt / 0.6; s.obj.rotation.z = Math.sin(s.wob * 18) * 0.12 * (1 - s.wob); s.obj.scale.y = 1 + Math.sin(s.wob * 10) * 0.05 * (1 - s.wob); if (s.wob >= 1) { s.wob = -1; s.obj.rotation.z = 0; s.obj.scale.y = 1; } } } };
     // Bend Stone: a GameBender console shrine behind a drift, with a big banana button that lights
-    const bx = -30, bz = 16;
+    const bx = -30 * SPREAD, bz = 16 * SPREAD;
     toy([
       { g: new THREE.SphereGeometry(2.2, 18, 12), at: [2, -0.6, -1.4], s: [1.3, 0.6, 0.8], color: '#eef3ff', m: 'snow' },
       { g: rbox(2.2, 1.2, 1.3, 0.3), at: [0, 0.6, 0], color: '#2f3043', m: 'plastic' },
@@ -805,14 +826,15 @@ export function buildProps(W) {
     secrets.bend.setLit(false);
     colliders.push({ x: bx, z: bz, r: 1.0 }, { x: bx + 2, z: bz - 1.4, r: 2.0 });
     // the Icefall over the Glitch Cave: a frozen waterfall where the red clip's cable plugs in
-    const fx2 = riverX(-22.2);
+    const cz0 = BOARD.z0 + 24;      // the back edge moved: keep the icefall at its edge
+    const fx2 = riverX(-22.2 + cz0);
     const ip = [];
-    for (let i = 0; i < 11; i++) { const xx = -2 + i * 0.4; const hh = 4.2 + Math.sin(i * 1.3) * 1.4; ip.push({ g: new THREE.CapsuleGeometry(0.32, hh, 4, 10), at: [fx2 + xx, hh / 2 + 0.3, -22.6 + Math.sin(i * 2.1) * 0.25], color: '#bfe9ff', m: 'glossy' }); }
-    ip.push({ g: rbox(4.6, 1.2, 1.4, 0.4), at: [fx2, 6.1, -22.8], color: '#e9f7ff', m: 'snow' });
-    ip.push({ g: new THREE.SphereGeometry(1.1, 16, 10, 0, Math.PI), at: [fx2, -0.1, -22.05], s: [1.1, 1.4, 0.4], color: '#2a1440', m: 'plastic' });
+    for (let i = 0; i < 11; i++) { const xx = -2 + i * 0.4; const hh = 4.2 + Math.sin(i * 1.3) * 1.4; ip.push({ g: new THREE.CapsuleGeometry(0.32, hh, 4, 10), at: [fx2 + xx, hh / 2 + 0.3, -22.6 + cz0 + Math.sin(i * 2.1) * 0.25], color: '#bfe9ff', m: 'glossy' }); }
+    ip.push({ g: rbox(4.6, 1.2, 1.4, 0.4), at: [fx2, 6.1, -22.8 + cz0], color: '#e9f7ff', m: 'snow' });
+    ip.push({ g: new THREE.SphereGeometry(1.1, 16, 10, 0, Math.PI), at: [fx2, -0.1, -22.05 + cz0], s: [1.1, 1.4, 0.4], color: '#2a1440', m: 'plastic' });
     const icefall = toy(ip);
     icefall.traverse((c) => { if (c.material && c.material.isMeshStandardMaterial) { /* glassy */ } });
-    secrets.cave = { x: fx2, z: -20.6 };
+    secrets.cave = { x: fx2, z: -20.6 + cz0, zIn: -20.2 + cz0 };
     // hat rack (after 6 bells): a little candy coat stand with hats
     const rack = toy([
       { g: candy(0.08, 2.2, '#ffffff', '#2ab573', 4), at: [0, 1.1, 0], color: null, m: 'plastic' },
@@ -820,9 +842,9 @@ export function buildProps(W) {
       { g: new THREE.ConeGeometry(0.3, 0.6, 14), at: [0.35, 2.0, 0], rot: [0, 0, -0.6], color: '#ec1b31', m: 'plush' },
       { g: new THREE.ConeGeometry(0.28, 0.55, 14), at: [-0.35, 1.8, 0], rot: [0, 0, 0.6], color: '#f84bf7', m: 'plush' },
       { g: new THREE.SphereGeometry(0.14, 10, 8), at: [0, 2.3, 0], color: '#ffdd17', m: 'plastic' },
-    ], { at: [-10.5, 0, 8.5] });
+    ], { at: [...spread(-10.5, 8.5, 'plaza')].flatMap((v, k) => (k ? [0, v] : [v])) });
     rack.visible = false;
-    secrets.rack = { x: -10.5, z: 8.5, obj: rack };
+    secrets.rack = { x: rack.position.x, z: rack.position.z, obj: rack };
   }
 
   // ───────── ambient actors: elves (3), penguins (4), reindeer (3) ─────────
@@ -860,14 +882,16 @@ export function buildProps(W) {
     const pens = new THREE.InstancedMesh(penG, M.vc('plush'), nP);
     const deer = new THREE.InstancedMesh(deerG, M.vc('plush'), 3);
     for (const im of [elves, pens, deer]) { im.castShadow = true; im.frustumCulled = false; root.add(im); }
+    const npZ = zoneD('north-pole-post')[1];
     const loops = [
-      [[16, 15.6], [13, 14.5], [13, 10], [8.5, 10], [1.5, 10], [-12, 10], [-14.6, 4.8], [-12, 3.8], [-14.6, 4.8], [-12, 10], [1.5, 10], [8.5, 10], [13, 10], [13, 14.5]],
-      [[-18.5, 7.2], [-15.8, 9.5], [-15.8, 5], [-15.8, 9.5]],
-      [[25, 1.2], [21, 2.8], [17.5, 3.4], [21, 2.8]],
+      [[16, 15.6], [13, 14.5], [13, 10], [8.5, 10], [1.5, 10], [-12, 10], [-14.6, 4.8], [-12, 3.8], [-14.6, 4.8], [-12, 10], [1.5, 10], [8.5, 10], [13, 10], [13, 14.5]]
+        .map(([x, z]) => (z > 14 ? [x * SPREAD, z + npZ - (z < 15 ? 1.2 : 0)] : spread(x, z, ''))),
+      [[-18.5, 7.2], [-15.8, 9.5], [-15.8, 5], [-15.8, 9.5]].map(([x, z]) => spread(x, z, 'cocoa-count')),
+      [[25, 1.2], [21, 2.8], [17.5, 3.4], [21, 2.8]].map(([x, z]) => spread(x, z, '')),
     ];
     const elf = loops.slice(0, nE).map((L, i) => ({ L, seg: 0, k: 0, x: L[0][0], z: L[0][1], wave: 0, waveCD: 0, ry: 0, hopT: i }));
     const pen = Array.from({ length: nP }, (_, i) => ({ ph: (i / nP) * TAU, trick: 0, x: 0, z: 0, ry: 0, follow: false }));
-    const deers = [[31, -9], [22.5, -10], [33, 2]].map(([dx, dz], i) => ({ x: dx, z: dz, hop: -1, t: i * 3 }));
+    const deers = [[31, -9], [22.5, -10], [33, 2]].map(([x, z]) => spread(x, z)).map(([dx, dz], i) => ({ x: dx, z: dz, hop: -1, t: i * 3 }));
     const m4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Ev = new THREE.Euler(), Pv = new THREE.Vector3(), Sv = new THREE.Vector3(1, 1, 1);
     const noseB = glowSlot(1);
     actors.penguins = pen;
@@ -924,6 +948,15 @@ export function buildProps(W) {
     [-28, 17, 0.2], [-26, 11, 0], [-5.5, 11.2, 0], [-15, 5.6, 0], [-8.2, 6.6, 0.3],
   ];
   const GELT_SPOTS = [[11, -18.6, 1.2], [20, -18.6, 1.2], [9.5, -11.5, 0], [23, -12, 0], [24.5, 0.6, 0.3], [31.5, -6, 0], [8.5, 12.5, 0], [19.5, 17, 0.2]];
+  // place the authored spots: on the hill / terrace / EARTH strip they keep to those, elsewhere they spread out
+  const placeSpot = ([x, z, y]) => {
+    if (y === 2.4) return [...spread(x, z, 'midnight-launch'), y];
+    if (y === 1.2) return [...spread(x, z, 'terrace'), y];
+    if (y === 0.2) return [Math.max(EARTH.x0 + 1.5, Math.min(EARTH.x1 - 1.5, x * SPREAD)), z + zoneD('north-pole-post')[1], y];
+    return [...spread(x, z), y];
+  };
+  BELL_SPOTS.splice(0, BELL_SPOTS.length, ...BELL_SPOTS.map(placeSpot));
+  GELT_SPOTS.splice(0, GELT_SPOTS.length, ...GELT_SPOTS.map(placeSpot));
   const collect = {};
   {
     // a banana curled into a bell: bell body (banana yellow) + a curled banana handle on top + a clapper

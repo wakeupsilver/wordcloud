@@ -163,7 +163,7 @@ export function createSparks(glows, max = 200) {
 export function createSnow(scene, n0 = 260) {
   const pos = new Float32Array(n0 * 3);
   const fl = [];
-  for (let i = 0; i < n0; i++) fl.push({ x: (Math.random() - 0.5) * 60, y: Math.random() * 30, z: (Math.random() - 0.5) * 40, v: 0.6 + Math.random() * 0.6, ph: Math.random() * 6.3, sw: 0.3 + Math.random() * 0.5 });
+  for (let i = 0; i < n0; i++) fl.push({ x: (Math.random() - 0.5) * 80, y: Math.random() * 30, z: (Math.random() - 0.5) * 56, v: 0.6 + Math.random() * 0.6, ph: Math.random() * 6.3, sw: 0.3 + Math.random() * 0.5 });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.ShaderMaterial({
@@ -187,8 +187,8 @@ export function createSnow(scene, n0 = 260) {
       for (let i = 0; i < n; i++) {
         const f = fl[i];
         f.y -= f.v * sp * dt; f.x += slant * f.v * sp * dt;
-        if (f.y < -1) { f.y += 30; f.x = (Math.random() - 0.5) * 60; }
-        if (f.x > 30) f.x -= 60; if (f.x < -30) f.x += 60;
+        if (f.y < -1) { f.y += 30; f.x = (Math.random() - 0.5) * 80; }
+        if (f.x > 40) f.x -= 80; if (f.x < -40) f.x += 80;
         pos[i * 3] = cx + f.x + Math.sin(t * 0.7 + f.ph) * f.sw; pos[i * 3 + 1] = f.y; pos[i * 3 + 2] = cz + f.z;
       }
       g.setDrawRange(0, n);

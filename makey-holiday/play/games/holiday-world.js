@@ -9,7 +9,7 @@
 
 import { createStage25d } from '../kit/stage25d.js';
 import { THREE, createPipeline, createMaterials } from './holiday-world-render.js';
-import { buildMap, PLACES, PLAZA, NODES, EDGES, PLACE_NODE, routeBetween, nearestNode, surfaceAt, blocked, bridgeAt, riverX, RINK } from './holiday-world-map.js';
+import { buildMap, PLACES, PLAZA, NODES, EDGES, PLACE_NODE, routeBetween, nearestNode, surfaceAt, blocked, bridgeAt, riverX, RINK, SPAWN, BOARD, WALK, BRIDGES, TERRACE, spread } from './holiday-world-map.js';
 import { createGlows, createRipples, createSmoke, createSparks, createSnow, createPrints } from './holiday-world-fx.js';
 import { buildProps } from './holiday-world-props.js';
 import { buildKip } from './holiday-world-kip.js';
@@ -30,10 +30,11 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (k) => { k = clamp01(k); return k * k * (3 - 2 * k); };
 const easeOut = (k) => 1 - Math.pow(1 - clamp01(k), 3);
 const BADGE_ORDER = PLACES.map((p) => p.id);
-const SPAWN = [-15, 4.5];
+const CHOIR = [-5.5 * 1.7, 12.3 * 1.7];
 const MAT_IN = 1.3, MAT_OUT = 1.5;
 const GO_GUARD = 0.35;
 const CAM_FOV = 34;
+const MN = PLACES.find((p) => p.id === 'midnight-launch'), RR = PLACES.find((p) => p.id === 'robo-reindeer');
 
 export function mount(root, ctx) {
   const kit = ctx.kit, keys = kit.keys;
@@ -56,7 +57,7 @@ export function mount(root, ctx) {
     frame: '#ec1b31', frameDark: '#7d0718',
     label: 'Makey Holiday World: a giant snowy Makey Makey board with seven game landmarks, a Christmas tree plaza and Kip the keycap',
     rail: [], quality: tier0 === 'low' ? 'low' : 'high', manualCamera: true, autoTier: false, antialias: false,
-    camera: { fov: CAM_FOV, tilt: 30, target: [-15, 1.2, 4.5], fit: [34, 19], sway: 0 },
+    camera: { fov: CAM_FOV, tilt: 34, target: [SPAWN[0], 1.2, SPAWN[1]], fit: [46, 26], sway: 0 },
   });
   const scene = S.scene, camera = S.camera;
   const pipe = createPipeline(S, { tier: tier0, locked: !!qp });
@@ -78,7 +79,7 @@ export function mount(root, ctx) {
   const capLast = {};
   const CAP = { firework: '[fireworks]', whistle: '[train whistle]', clip: '[clip snaps in]', candle: '[a candle is lit]', choir: '[the snowmen sing]' };
   const music = createMusic(kit, {
-    env: () => (kipRef ? { zones: PLACES.map((p) => ({ id: p.id, d: Math.hypot(kipRef.x - p.mat[0], kipRef.z - p.mat[2]) })), lantern: Math.hypot(kipRef.x - 15, kipRef.z + 16.5) } : null),
+    env: () => (kipRef ? { zones: PLACES.map((p) => ({ id: p.id, d: Math.hypot(kipRef.x - p.mat[0], kipRef.z - p.mat[2]) })), lantern: Math.hypot(kipRef.x - P.terrace.center[0], kipRef.z - P.terrace.center[1]) } : null),
   });
   music.enabled = sget('music', true) !== false;
   function sound(name, arg) {
@@ -90,7 +91,7 @@ export function mount(root, ctx) {
       else if (d > 9) return;
       else a = undefined;
       if (name === 'firework' && a < 0.15) return;
-    } else if (name === 'servo' && kipRef && Math.hypot(kipRef.x - 27, kipRef.z - 0) > 9) return;
+    } else if (name === 'servo' && kipRef && Math.hypot(kipRef.x - RR.lm[0], kipRef.z - RR.lm[2]) > 9) return;
     const cap = music.play(name, a);
     if (cap && sget('captions', false)) {
       const now = S.time;
@@ -105,7 +106,7 @@ export function mount(root, ctx) {
     sound, shout: (text, pos) => ui.shout(text, pos, 40),
     burst: (pos, colors, n) => S.burst(new THREE.Vector3(...pos), { count: n || 24, colors, up: 6, speed: 5 }),
     numberPop: (text, pos) => ui.numberPop(text, pos),
-    letters: (list) => list.forEach(([x, y, z, c], i) => later(i * 160, () => sparks.firework([11, 3.4, 14.8], [x, y, z], c, { dur: 0.55, n: 14, reduced: reduced() }))),
+    letters: (list) => list.forEach(([x, y, z, c], i) => later(i * 160, () => sparks.firework(spread(11, 14.8, 'north-pole-post').flatMap((v, k) => (k ? [3.4, v] : [v])), [x, y, z], c, { dur: 0.55, n: 14, reduced: reduced() }))),
   };
   const P = buildProps(W);
   const LM = P.LM;
@@ -216,38 +217,44 @@ export function mount(root, ctx) {
   let suggest = null;
 
   // ───────────────────────── camera rig ─────────────────────────
-  const cam = { tilt: 30, span: 34, tx: SPAWN[0], ty: 1.2, tz: SPAWN[1], yawOff: 0, rate: 4 };
+  const cam = { tilt: 34, span: 46, tx: SPAWN[0], ty: 1.2, tz: SPAWN[1] - 2, yawOff: 0, rate: 4 };
   const camT = new THREE.Vector3(SPAWN[0], 1.2, SPAWN[1]);
   let viewW = S.size.w, viewH = S.size.h;
   offs.push(S.onResize((w, h) => { viewW = w; viewH = h; glows.setScale(h * S.renderer.getPixelRatio(), CAM_FOV); }));
   glows.setScale(viewH * S.renderer.getPixelRatio(), CAM_FOV);
   let craneT = 0, skyBeat = null, nudge = null, idleT = 0, camOverride = null;
   const lead = { x: 0, z: 0 };
+  // Hero-follow: Kip sits a little below the frame centre, the camera trails him smoothly with a light lead in the
+  // walk direction and stays pulled back so there is open snow round him. Landmarks and clip-ins only lean the frame.
   function desiredCam(dt) {
-    let tilt = 30, span = 34, tx = K.x, ty = 1.2 + Math.max(0, K.y), tz = K.z - 1.2;
-    let rate = 4;
+    let tilt = 34, span = 46, tx = K.x, ty = 1.0 + Math.max(0, K.y), tz = K.z - 2.0;
+    let rate = 3;
     if (!reduced()) {
       const ice = K.surf === 'ice';
-      const lk = ice ? 0.4 : 0.28, lc = ice ? 4 : 3.2;
+      const lk = ice ? 0.22 : 0.16, lc = ice ? 3 : 2.4;
       const lx = clamp(K.vx * lk, -lc, lc), lz = clamp(K.vz * lk, -lc, lc);
-      lead.x += (lx - lead.x) * Math.min(1, dt * 3); lead.z += (lz - lead.z) * Math.min(1, dt * 3);
-      tx += lead.x; tz += lead.z;
+      lead.x += (lx - lead.x) * Math.min(1, dt * 1.6); lead.z += (lz - lead.z) * Math.min(1, dt * 1.6);
+      tx += lead.x; tz += lead.z * 0.8;
     }
-    // back-of-board blend
-    if (K.z < -4) { const k = clamp01((-4 - K.z) / 10); tilt = lerp(30, 22, k); }
-    // near a landmark
-    const nearP = nearestPlace(9);
-    if (nearP && mode !== 'ride') { tilt = 26; span = 30; tz = lerp(tz, nearP.lm[2], 0.35); ty = Math.max(ty, nearP.top * 0.5); }
+    // back-of-board: a touch lower so the Banana Mountains rise behind
+    if (K.z < BOARD.z0 * 0.4) { const k = clamp01((BOARD.z0 * 0.4 - K.z) / 14); tilt = lerp(tilt, 28, k); }
+    // near a landmark: lean the frame a little toward it, never away from Kip
+    const nearP = nearestPlace(10);
+    if (nearP && mode !== 'ride') {
+      const k = smooth(1 - Math.hypot(K.x - nearP.mat[0], K.z - nearP.mat[2]) / 10);
+      tilt = lerp(tilt, 31, k); span = lerp(span, 40, k);
+      tx = lerp(tx, nearP.lm[0], 0.14 * k); tz = lerp(tz, nearP.lm[2], 0.18 * k); ty = Math.max(ty, nearP.top * 0.3 * k);
+    }
     if (mode === 'clip' && clipP) {
-      if (clipP.id === 'midnight-launch') { tilt = 14; span = 28; tx = -21; ty = 7.8; tz = -16.8; }
-      else { tilt = 24; span = 26; tx = (clipP.mat[0] + clipP.lm[0]) / 2; tz = (clipP.mat[2] + clipP.lm[2]) / 2; ty = 0.55 * clipP.top; }
+      if (clipP.id === 'midnight-launch') { tilt = 22; span = 34; tx = lerp(K.x, clipP.lm[0], 0.35); tz = lerp(K.z, clipP.lm[2], 0.4) - 0.5; ty = 4.2; }
+      else { tilt = 29; span = 36; tx = lerp(K.x, clipP.lm[0], 0.3); tz = lerp(K.z, clipP.lm[2], 0.3) - 0.8; ty = Math.max(ty, 0.35 * clipP.top); }
     }
     if (mode === 'ride') { tilt = 18; span = 24; ty = 1.6; }
     if (mode === 'enter' && clipP) { tilt = 22; span = 16; tx = clipP.mat[0]; tz = clipP.mat[2] - 1; ty = clipP.mat[1] + 1.5; rate = 3; }
     if (nudge) { const k = Math.sin(clamp01(nudge.t / 1.2) * Math.PI) * 0.3; tx = lerp(tx, nudge.x, k); tz = lerp(tz, nudge.z, k); }
     const crane = craneT > 0 || skyBeat;
-    if (crane) { tilt = 12; span = 40; if (skyBeat) { tx = skyBeat.x; tz = skyBeat.z; ty = 6; } else { ty = 6; } rate = 2; }
-    tx = clamp(tx, -20, 20); tz = clamp(tz, -16, 15);
+    if (crane) { tilt = 14; span = 52; if (skyBeat) { tx = skyBeat.x; tz = skyBeat.z; ty = 6; } else { ty = 6; } rate = 1.5; }
+    tx = clamp(tx, WALK.x0 + 8, WALK.x1 - 8); tz = clamp(tz, WALK.z0 + 4, WALK.z1 - 2);
     return { tilt, span, tx, ty, tz, rate };
   }
   function placeCam(dt, t, snap) {
@@ -256,7 +263,7 @@ export function mount(root, ctx) {
     else d = desiredCam(dt);
     const k = snap ? 1 : 1 - Math.exp(-dt * (d.rate || 4) * (camBack > 0 ? 2.5 : 1));
     cam.tilt += (d.tilt - cam.tilt) * k; cam.span += (d.span - cam.span) * k;
-    const kt = snap ? 1 : 1 - Math.exp(-dt * (camOverride ? 6 : 5.5));
+    const kt = snap ? 1 : 1 - Math.exp(-dt * (camOverride ? 6 : mode === 'walk' ? 4.2 : 3.2));
     cam.tx += (d.tx - cam.tx) * kt; cam.ty += (d.ty - cam.ty) * kt; cam.tz += (d.tz - cam.tz) * kt;
     const aspect = Math.max(0.5, viewW / Math.max(1, viewH));
     const dist = (cam.span / 2) / (Math.tan(17 * D2R) * aspect);
@@ -330,15 +337,15 @@ export function mount(root, ctx) {
   function startIntro() {
     mode = 'intro'; introT = 0; K.hidden = true;
     try { win.sessionStorage.setItem(sessionKey, '1'); } catch (_) { /* private mode */ }
-    cam.tilt = 6; cam.span = 80; cam.tx = 2; cam.ty = 10; cam.tz = -34;
+    Object.assign(cam, INTRO[0][1]);
     ui.skip(true); ui.rail('hidden');
   }
   const INTRO = [
-    [0.0, { tilt: 6, span: 80, tx: 2, ty: 10, tz: -34 }],
-    [1.6, { tilt: 6, span: 72, tx: 3, ty: 9, tz: -32 }],
-    [2.6, { tilt: 16, span: 52, tx: 4, ty: 4, tz: -14 }],
-    [3.6, { tilt: 28, span: 36, tx: -12, ty: 1.4, tz: 1 }],
-    [4.8, { tilt: 30, span: 34, tx: -15, ty: 1.2, tz: 3.3 }],
+    [0.0, { tilt: 7, span: 118, tx: 3, ty: 12, tz: BOARD.z0 - 16 }],
+    [1.6, { tilt: 8, span: 104, tx: 4, ty: 11, tz: BOARD.z0 - 12 }],
+    [2.6, { tilt: 18, span: 74, tx: 2, ty: 4, tz: BOARD.z0 * 0.4 }],
+    [3.6, { tilt: 30, span: 50, tx: SPAWN[0] + 4, ty: 1.4, tz: SPAWN[1] - 5 }],
+    [4.8, { tilt: 34, span: 46, tx: SPAWN[0], ty: 1.1, tz: SPAWN[1] - 2 }],
   ];
   const introFired = new Set();
   function stepIntro(dt) {
@@ -381,7 +388,7 @@ export function mount(root, ctx) {
     pulse(pts, { speed: 28, k: 3.4, size: 2.4, onEnd: () => {
       if (!thenTrace || !suggest || reduced()) return;
       const pl = suggest;
-      const n0 = nearestNode(plug[0], -20);
+      const n0 = nearestNode(plug[0], BOARD.z0 + 4);
       const rt = routeBetween(n0, PLACE_NODE[pl.id]);
       pulse(to3([[plug[0], -23], ...rt, [pl.mat[0], pl.mat[2]]], 0.1), { speed: 18, onEnd: () => sparks.sparkle(pl.mat[0], pl.mat[1] + 0.6, pl.mat[2], '#ffcf33', 0.6, 1.2, 3) });
     } });
@@ -446,12 +453,12 @@ export function mount(root, ctx) {
   }
   function grandCircuit() {
     sset('finale', true);
-    skyBeat = { x: -15, z: -6, t: 6 };
+    skyBeat = { x: PLAZA.x, z: PLAZA.z - 6, t: 6 };
     P.plaza.topper.press(2);
     music.finale(); sound('finale');
     for (const p of PLACES) { traceMeshes[p.id].visible = true; pulse(to3([...homeRoute[p.id]].reverse(), 0.12), { speed: 16, color: p.color, k: 3.2 }); }
     [0, 1, 2].forEach((i) => later(i * 300, () => cablePulse(i, false)));
-    for (let i = 0; i < 6; i++) later(900 + i * 450, () => { const x = -30 + Math.random() * 20; sparks.firework([-21, 4, -18], [x, 13 + Math.random() * 3, -24], ['#ec1b31', '#ffdd17', '#2ab573', '#f16921', '#2ea8ff', '#ff5fa2'][i], { dur: 1, n: reduced() ? 18 : 46, reduced: reduced(), onBloom: () => sound('firework', [x, 14, -24]) }); });
+    for (let i = 0; i < 6; i++) later(900 + i * 450, () => { const x = MN.lm[0] - 10 + Math.random() * 20; sparks.firework([MN.lm[0], 4, MN.lm[2]], [x, 13 + Math.random() * 3, MN.lm[2] - 6], ['#ec1b31', '#ffdd17', '#2ab573', '#f16921', '#2ea8ff', '#ff5fa2'][i], { dur: 1, n: reduced() ? 18 : 46, reduced: reduced(), onBloom: () => sound('firework', [x, 14, MN.lm[2] - 6]) }); });
     auroraBoost = 8;
     ui.hero("You're an inventor!", 3600);
   }
@@ -585,7 +592,7 @@ export function mount(root, ctx) {
     if (sec.rack.obj.visible && Math.hypot(K.x - sec.rack.x, K.z - sec.rack.z) < 1.6) sp.push({ id: 'rack', click: true, space: totalBells() >= 12, riddle: 'Press CLICK to try on a hat!' });
     if (totalBells() >= 18 && Math.hypot(K.x - P.train.rideSpot[0], K.z - P.train.rideSpot[1]) < 1.4) sp.push({ id: 'train', space: true, riddle: 'Press SPACE to ride the train!' });
     if (Math.hypot(K.x - P.terrace.dreidel.x, K.z - P.terrace.dreidel.z) < 2.2) sp.push({ id: 'dreidel', space: true, riddle: 'Press SPACE to spin the dreidel!' });
-    if (Math.hypot(K.x + 5.5, K.z - 12.2) < 3) sp.push({ id: 'choir', riddle: 'The snowmen like to sing in order…' });
+    if (Math.hypot(K.x - CHOIR[0], K.z - CHOIR[1]) < 3) sp.push({ id: 'choir', riddle: 'The snowmen like to sing in order…' });
     return sp[0] || null;
   }
   const BENDS = [['big', 'BIG SNOW'], ['moon', 'MOON HOPS'], ['tiny', 'TINY KIP'], ['normal', 'NORMAL']];
@@ -649,17 +656,17 @@ export function mount(root, ctx) {
     if (geltGot.size === 8) later(1200, lanternCeremony);
   }
   function lanternCeremony() {
-    skyBeat = { x: 15, z: -16, t: 5 };
+    skyBeat = { x: (TERRACE.x0 + TERRACE.x1) / 2, z: (TERRACE.z0 + TERRACE.z1) / 2, t: 5 };
     sound('lantern');
     for (let i = 1; i <= 12; i++) later(i * 260, () => P.terrace.lanterns.show(i));
     later(400, () => P.terrace.dreidel.spin(16));
     ui.toast('star', 'LANTERNS', { color: '#2ea8ff' });
   }
   function auroraConcert() {
-    skyBeat = { x: -2, z: -10, t: 6 };
+    skyBeat = { x: -2, z: BOARD.z0 * 0.45, t: 6 };
     auroraBoost = 10;
     for (let i = 0; i < 5; i++) fillTarget[i] = 1;
-    for (let i = 0; i < 6; i++) later(600 + i * 500, () => { const x = -32 + Math.random() * 24; sparks.firework([-21, 4, -18], [x, 13 + Math.random() * 3, -24], ['#f16921', '#2ab573', '#ff5fa2', '#ffdd17', '#2ea8ff', '#ec1b31'][i], { dur: 1, n: reduced() ? 18 : 46, reduced: reduced(), onBloom: () => sound('firework', [x, 14, -24]) }); });
+    for (let i = 0; i < 6; i++) later(600 + i * 500, () => { const x = MN.lm[0] - 12 + Math.random() * 24; sparks.firework([MN.lm[0], 4, MN.lm[2]], [x, 13 + Math.random() * 3, MN.lm[2] - 6], ['#f16921', '#2ab573', '#ff5fa2', '#ffdd17', '#2ea8ff', '#ec1b31'][i], { dur: 1, n: reduced() ? 18 : 46, reduced: reduced(), onBloom: () => sound('firework', [x, 14, MN.lm[2] - 6]) }); });
     music.finale();
   }
 
@@ -855,7 +862,7 @@ export function mount(root, ctx) {
     }
     if (mode === 'intro') { K.hidden = true; kip.update(dt, t, groundAt, reduced()); return; }
     if (mode === 'zip') {
-      zip.s += 24 * dt;
+      zip.s += 34 * dt;
       pointAt(zip.segs, zip.s, _pt);
       const px = K.x, pz = K.z;
       K.x = _pt[0]; K.z = _pt[2]; K.y = surfaceAt(K.x, K.z, K.y).y + 0.3;
@@ -886,9 +893,11 @@ export function mount(root, ctx) {
     const surf = surfaceAt(K.x, K.z, K.y);
     const ice = surf.kind === 'ice';
     K.surf = surf.kind;
-    const run = holdT > 1 && !ice;
-    const vmax = (ice ? 13 : run ? 12.5 : 10) * (bend === 'tiny' ? 0.8 : 1);
-    const acc = ice ? 14 : 60, brk = ice ? 1.6 : 70;
+    // a gentle run ramp: 11 u/s at once, easing up to 17 after ~1.5 s of holding (crossing the board ≈ 6–7 s)
+    const runK = ice ? 0 : smooth((holdT - 0.35) / 1.3);
+    const run = runK > 0.5;
+    const vmax = (ice ? 15 : lerp(11, 17, runK)) * (bend === 'tiny' ? 0.8 : 1);
+    const acc = ice ? 16 : 70, brk = ice ? 1.6 : 80;
     if (il) {
       const tx = ix * vmax, tz = iz * vmax;
       const dx = tx - K.vx, dz = tz - K.vz, dl = Math.hypot(dx, dz), step = acc * dt;
@@ -932,7 +941,7 @@ export function mount(root, ctx) {
     }
     const moved = Math.hypot(nx - K.x, nz - K.z);
     K.x = nx; K.z = nz;
-    K.speed = moved / Math.max(dt, 1e-4); K.run = run && K.speed > 8;
+    K.speed = moved / Math.max(dt, 1e-4); K.run = run && K.speed > 12;
     // heading
     if (spin > 0) { spin -= dt; K.yaw += dt * (TAU * 2 / 0.6); }
     else if (K.speed > 0.5 || il) {
@@ -987,10 +996,10 @@ export function mount(root, ctx) {
     if (b && b.id === 'resistor' && s2.kind === 'wood') {
       const pi = clamp(Math.floor((K.x - b.x0) / ((b.x1 - b.x0) / 8)), 0, 7);
       if (pi !== plank) { plank = pi; sound('plank', [65, 67, 69, 70, 72, 74, 76, 77][pi]); if (!plankRun) plankRun = new Set(); plankRun.add(pi); }
-      if (plankRun && plankRun.size === 8 && !pianoDone) { pianoDone = true; sset('piano', true); W.burst([5, 2, -2], ['#ec1b31', '#f16921', '#ffdd17', '#2ab573', '#2ea8ff', '#9a47ff'], 40); ui.toast('note', 'PIANO BRIDGE', { color: '#2ab573' }); sound('unlock'); }
+      if (plankRun && plankRun.size === 8 && !pianoDone) { pianoDone = true; sset('piano', true); W.burst([(BRIDGES[0].x0 + BRIDGES[0].x1) / 2, 2, BRIDGES[0].z], ['#ec1b31', '#f16921', '#ffdd17', '#2ab573', '#2ea8ff', '#9a47ff'], 40); ui.toast('note', 'PIANO BRIDGE', { color: '#2ab573' }); sound('unlock'); }
     } else { plank = -1; plankRun = null; }
     // glitch cave: walk into the icefall
-    if (Math.hypot(K.x - P.secrets.cave.x, K.z - (-20.2)) < 2.2 && glitchT <= 0) {
+    if (Math.hypot(K.x - P.secrets.cave.x, K.z - P.secrets.cave.zIn) < 2.2 && glitchT <= 0) {
       glitchT = 4; sound('glitch');
       if (!caveDone) { caveDone = true; sset('cave', true); later(800, () => { setHat('pink'); ui.toast('invader', 'PINK KEYCAP', { pink: true }); sound('unlock'); }); }
     }
