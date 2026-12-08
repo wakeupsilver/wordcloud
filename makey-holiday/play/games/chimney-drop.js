@@ -29,9 +29,10 @@ export const POOL = 5;                         // houses per street (object pool
 export const VIEW = 22.5;                      // a slot is "on stage" while |X − W| < VIEW (5 slots × 9 = 45)
 export const FLY_Y = 8.0;
 export const FALL = 0.55;                      // seconds a gift falls (spec)
-export const BASE_V = 3.0;                     // u/s → catch window 2 × 1.25 / 3.0 ≈ 830 ms (a house every 3 s)
+export const BASE_V = 5.0;                     // u/s → catch window 2 × 1.25 / 5.0 = 500 ms (a house every ~1.8 s)
 export const CATCH = 1.25;                     // chimney x ± 1.25
-export const DROP_GAP = 0.45;                  // seconds between two drops (L4 stockings)
+export const DROP_GAP = 0.45;
+export const EASE = 0.3;                        // L4: the sleigh eases to 30 % over wish chimneys                  // seconds between two drops (L4 stockings)
 const CHIM_Z = 0.25;                           // our chimney stack sits on the front slope (festive's own is hidden behind the snow ridge)
 export const STACK_H = 2.3;                    // our instanced chimney stack (body height)
 
@@ -54,7 +55,7 @@ export function slotGeo(s, k) {
 export function isGap(s, k) { const x = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x) < 0.17; }
 
 /**
- * Levels. wishes: [slot, street, stockings] relative to the level's first slot. ease: the sleigh eases to 40 % over
+ * Levels. wishes: [slot, street, stockings] relative to the level's first slot. ease: the sleigh eases to 30 % over
  * wish chimneys (L4). guided: the sleigh stops over chimneys (L1). locks: keys that are not in play yet.
  */
 export const LEVELS = [
@@ -96,7 +97,7 @@ export function selfTest() {
     }
   });
   // timing: the catch window at base speed and at WHOA, and the L4 eased window for 3 calm drops
-  const win = (2 * CATCH) / BASE_V, whoa = (2 * CATCH) / (BASE_V * 0.5), eased = (2 * CATCH) / (BASE_V * 0.4);
+  const win = (2 * CATCH) / BASE_V, whoa = (2 * CATCH) / (BASE_V * 0.3), eased = (2 * CATCH) / (BASE_V * EASE);
   if (win < 0.4) errors.push('catch window < 400 ms');
   if (whoa < 1.6) errors.push('WHOA window too short');
   if (eased < 2 * DROP_GAP + 0.6) errors.push('L4 eased window too short for 3 drops');
@@ -342,7 +343,7 @@ export function mount(root, ctx) {
   const GRAV = { FLOATY: 1.05, NORMAL: FALL, HEAVY: 0.36 };
   if (remix) {
     bend = F.bendPanel(S, kit, [
-      { id: 'speed', label: 'SPEED', values: { min: 1, max: 6, step: 1 }, value: 3 },
+      { id: 'speed', label: 'SPEED', values: { min: 1, max: 6, step: 1 }, value: 4 },
       { id: 'size', label: 'CHIMNEY SIZE', values: ['TINY', 'NORMAL', 'HUGE'], value: 'NORMAL' },
       { id: 'gravity', label: 'GRAVITY', values: ['FLOATY', 'NORMAL', 'HEAVY'], value: 'NORMAL' },
       { id: 'snow', label: 'SNOW', values: ['NONE', 'FLURRY', 'BLIZZARD'], value: 'FLURRY', onChange: applySnow },
@@ -627,17 +628,17 @@ export function mount(root, ctx) {
     const cr = catchR(), FT = fallT();
 
     // 1. speed
-    const base = remix ? 0.8 * (bend.get('speed') || 3) : BASE_V;
+    const base = remix ? (BASE_V / 4) * (bend.get('speed') || 4) : BASE_V;
     let tgt = base, label = 'CRUISE';
     if (!play) { tgt = 1.6; label = 'CRUISE'; }
     else {
       const lessonOn = R && R.lessonOpen;
-      if (keys.isDown('left') && (!locked('left') || lessonOn)) { tgt *= 0.5; label = 'WHOA'; }
+      if (keys.isDown('left') && (!locked('left') || lessonOn)) { tgt *= 0.3; label = 'WHOA'; }
       else if (keys.isDown('right') && !locked('right')) { tgt *= 1.5; label = 'ZOOM'; }
       if (R && (R.ease || G.slowmo)) {
         for (const d of pendingWishes()) {
           const p = players[d.owner]; const off = screenX(d) - G.v * FT - p.x;
-          if (off > -cr && off < cr + 2.6) { tgt = Math.min(tgt, base * 0.4); if (label === 'CRUISE') label = 'EASY'; break; }
+          if (off > -cr && off < cr + 2.6) { tgt = Math.min(tgt, base * EASE); if (label === 'CRUISE') label = 'EASY'; break; }
         }
       }
       tgt /= ts();

@@ -101,6 +101,10 @@ const CSS = `
 .ttd-tag.is-done{background:#e9ffd6}
 .ttd-q{font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px;padding:2px 11px 1px}
 .ttd-hintword{font-size:19px;padding:2px 10px 3px}
+.ttd-arrow{font-family:'Fredoka',sans-serif;font-size:64px;line-height:1;color:#ffd84a;-webkit-text-stroke:3px ${INK};paint-order:stroke;filter:drop-shadow(0 0 8px rgba(255,230,120,.9));animation:ttdBob .9s ease-in-out infinite}
+.ttd-arrow--p1{color:#ff8fc4}
+@keyframes ttdBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.ttd-arrow{animation:none}}
 .ttd-bub{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;padding:4px 16px 6px}
 .ttd-rhead{display:none;align-self:center;justify-self:center;padding:2px 10px 1px;border-radius:10px;border:3px solid ${INK};font-family:'Fredoka',sans-serif;font-weight:700;
   font-size:17px;color:${INK};box-shadow:2px 2px 0 ${INK}}
@@ -373,6 +377,10 @@ export function mount(root, ctx) {
   gTitle.show(false);
   const qPins = Array.from({ length: 16 }, (_, i) => S.pin('?', () => slotPos(i, R.n || 8), { cls: 's25-pill s25-pill--ink ttd-q', anchor: 'center' }));
   qPins.forEach((p) => p.show(false));
+  // the next spot: a bobbing arrow over each human player's next hook
+  const arrowPos = [V3(0, 0, 0), V3(0, 0, 0)];
+  const arrows = [0, 1].map((pi) => S.pin('▼', () => arrowPos[pi], { cls: `ttd-arrow ttd-arrow--p${pi}`, anchor: 'bottom' }));
+  arrows.forEach((a) => a.show(false));
   const hintPill = S.pin('', V3(0, 0, 0), { cls: 's25-pill ttd-hintword', anchor: 'top' });
   hintPill.show(false);
 
@@ -808,6 +816,7 @@ export function mount(root, ctx) {
     for (const L of LETTERS) cnt[L] = 0;
     gN = 0;
     const bouncy = !!(bend && bend.get('bouncy'));
+    const arrowOn = [false, false];
     // trees: wiggle (2 cycles / 0.7 s ≈ 2.9 Hz, under 3 Hz) and their ornaments
     for (const pl of P) {
       const tr = trees[pl.i];
@@ -834,7 +843,8 @@ export function mount(root, ctx) {
       // next hook: a soft pulsing ring; ghost of the right ornament after a miss / hint
       if (R.active && isOn(pl) && !pl.done && pl.filled < R.n && spots[pl.filled]) {
         hookWorld(pl.i, pl.filled, _a);
-        addGlow(_a, pl.i ? '#ffd0e6' : '#d0ffff', rm ? 0.7 : 0.45 + 0.35 * Math.sin(t * Math.PI * 2 * 0.9));
+        addGlow(_a, pl.i ? '#ffd0e6' : '#fff2a8', rm ? 1 : 0.75 + 0.25 * Math.sin(t * Math.PI * 2 * 0.9));
+        if (pl.kind === 'human' && G.phase !== 'card') { arrowPos[pl.i].set(_a.x, _a.y + 0.55, _a.z); arrowOn[pl.i] = true; }
         if (pl.ghost && t < pl.ghost.until) {
           const k = rm ? 1 : 0.85 + 0.15 * Math.sin(t * Math.PI * 2 * 1.2);
           put(pl.ghost.L, _a.x, _a.y, _a.z + 0.15, 0.95 * k, 0.95 * k, 0, 0, '#dfe6ff');
@@ -842,6 +852,7 @@ export function mount(root, ctx) {
         } else pl.ghost = null;
       }
     }
+    arrows.forEach((a, i) => a.show(arrowOn[i] && !S.cardOpen));
     // board piles (the ornaments you can grab), with a pop when used
     for (let pi = 0; pi < 2; pi++) for (const L of LETTERS) {
       padWorld(pi, L, _a);
@@ -903,9 +914,13 @@ export function mount(root, ctx) {
       }
       // reveal pop
       const covered = R.covered && i >= R.prefill;
-      if (shown && !covered) put(L, _a.x, _a.y, _a.z, sz, sz, 0, sway);
+      const isNext = R.active && G.phase === 'race' && P.some((p) => p.kind === 'human' && !p.done && p.filled === i);
+      const nz = isNext ? sz * (rm ? 1.3 : 1.25 + 0.08 * Math.sin(t * Math.PI * 2 * 0.9)) : sz;
+      if (shown && !covered) put(L, _a.x, _a.y, _a.z, nz, nz, 0, sway);
       if (covered && sn < 20) { snowInst.set(sn++, _a.x, _a.y + 0.05, _a.z + 0.1, sz * 0.78, sz * 0.7, sz * 0.7); }
       q.show(ask && !covered);
+      // the garland spot you're copying next glows too
+      if (isNext) addGlow(_a, '#fff2a8', rm ? 1 : 0.8 + 0.2 * Math.sin(t * Math.PI * 2 * 0.9));
       // hint 1: a highlight walks the garland, hint 2: the repeating unit glows
       if (R.hintWalk > 0 && Math.floor((t - R.hintWalk) / 0.6) === i && !covered) addGlow(_a, '#ffe680', 1);
       if (R.hintUnit && i < periodOf(R.pattern) && !covered) addGlow(_a, '#ffe680', rm ? 0.9 : 0.6 + 0.3 * Math.sin(t * Math.PI * 2 * 0.5));
