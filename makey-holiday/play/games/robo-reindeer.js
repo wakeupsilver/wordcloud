@@ -130,9 +130,8 @@ export const LEVELS = [
     lines: ['Snap in the glowing block, then RUN.'],
     puzzles: [
       { id: '1a', map: '....../....../....../..RG../....../......', short: 1 },
-      { id: '1b', map: '....../....../...G../...R../....../......', short: 1 },
-      { id: '1c', map: '....../....../.GR.../....../....../......', short: 1 },
-      { id: '1d', map: '....../...G../....../...R../....../......', short: 2 },
+      { id: '1b', map: '....../...G../....../...R../....../......', short: 2 },
+      { id: '1c', map: '....../....../....../.G..R./....../......', short: 3 },
     ] },
   { n: 2, title: 'PLAN A PATH', limit: 10,
     lines: ['Plan the whole path, then RUN.'],
