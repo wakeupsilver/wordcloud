@@ -203,6 +203,24 @@ const CSS = `
 .mmk.world-on .mmk-hud{font-family:'Fredoka',system-ui,sans-serif}
 .mmk.world-on .mmk-hud__title{font-size:0;width:44px;height:44px;flex:none;border-radius:12px;background:#fff center/34px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M6 12h28l-3 20H9z' fill='%23c9cede'/%3E%3Cpath d='M8 8h24l2 6H6z' fill='%23f4f6fb' stroke='%239aa1b2'/%3E%3Cpath d='M12 9c4 4 12 4 16-1' stroke='%23ffdd17' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");box-shadow:0 4px 0 #c9cede}
 .mmk.world-on .mmk-hud__level,.mmk.world-on .mmk-hud__score,.mmk.world-on .mmk-hud__stars{display:none}
+@media (max-height:520px),(max-width:600px){
+  .hw-shell .s25-strip{height:44px;gap:6px}
+  .hw-badge{width:32px;height:32px}
+  .hw-badge>svg{width:19px;height:19px}
+  .hw-badge .hw-padmark{width:14px;height:14px;top:-5px;right:-5px}
+  .hw-badge .hw-padmark svg{width:11px;height:11px}
+  .hw-badge .hw-compass{width:46px;height:46px;margin:-23px 0 0 -23px}
+  .hw-row{gap:5px}
+  .hw-count{font-size:17px;padding:3px 10px 3px 6px}
+  .hw-count svg{width:18px;height:18px}
+  .hw-key{min-width:32px;height:32px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
+  .hw-key svg{width:20px;height:20px}
+  .hw-rail{width:78px;gap:10px;padding:2px 0}
+  .hw-dpad{width:76px;height:76px}
+  .hw-space{width:70px;height:36px;font-size:14px}
+  .hw-rail.is-clip .hw-space{width:76px;height:58px;font-size:22px}
+  .hw-rbtn .lbl{font-size:14px}
+}
 `;
 
 /** createUI(S, kit, { places, press(key, ms), hold(key, on) }) → the DOM API. */

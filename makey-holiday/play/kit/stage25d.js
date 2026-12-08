@@ -296,6 +296,32 @@ const CSS = `
 .mmk.s25-on .mmk-menu__help{color:#5f5a73;font-family:${FONT};font-weight:500}
 .mmk.s25-on .mmk-menu__keys{color:${INK};font-family:${FONT}}
 .mmk.s25-on .keycap{font-family:${FONT};font-weight:600;border:0;border-radius:10px;background:#fff;color:${INK};box-shadow:0 4px 0 #c9cede}
+/* phones: the rail buttons ARE the touch keys (say it once), so the separate key strip goes; the game fills the screen */
+.mmk.s25-on .mmk-touch{display:none!important}
+.mmk.s25-on .mmk-iconbtn--keys{display:none}
+.s25{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media (max-height:520px),(max-width:600px){
+  .mmk.s25-on .mmk-hud{min-height:44px;padding:3px max(8px,env(safe-area-inset-right)) 3px max(10px,env(safe-area-inset-left));gap:8px}
+  .mmk.s25-on .mmk-hud__title{font-size:19px;-webkit-text-stroke:3px rgba(31,26,46,.35)}
+  .mmk.s25-on .mmk-iconbtn{width:36px;height:36px;padding:6px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
+  .mmk.s25-on .mmk-hud__btns{gap:6px}
+  .mmk.s25-on .mmk-hud__label{display:none}
+  .mmk.s25-on .mmk-pip{width:22px;height:22px;font-size:12px}
+  .s25{gap:6px;padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  .s25-frame{border-radius:20px;padding:0 7px 7px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.28),0 4px 0 var(--frame-dark,#7d0718)}
+  .s25-strip{height:40px;gap:6px}
+  .s25-view{border-radius:14px}
+  .s25-count{padding:3px 10px;gap:5px}
+  .s25-count__l{font-size:12px}
+  .s25-count__v{font-size:18px}
+  .s25-tkey{min-width:32px;height:32px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
+  .s25-tkey .s25-ico{width:20px;height:20px}
+  .s25-rail{width:76px;gap:6px;padding:0}
+  .s25-tool{width:76px;min-height:40px;padding:4px 3px 5px;gap:3px;border-radius:14px}
+  .s25-tool__glyph{min-width:30px;height:24px;font-size:15px;border-radius:8px}
+  .s25-tool__glyph.is-word{font-size:10px;padding:0 5px}
+  .s25-tool__label{font-size:13px}
+}
 `;
 
 let cssUsers = 0;
