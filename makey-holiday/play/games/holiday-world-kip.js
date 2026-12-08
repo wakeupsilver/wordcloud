@@ -96,7 +96,7 @@ export function buildKip(M, scene, o = {}) {
   const idx = []; for (let i = 0; i < NP - 1; i++) for (let k = 0; k < RAD; k++) { const a = i * RAD + k, b = i * RAD + ((k + 1) % RAD), c2 = (i + 1) * RAD + k, d = (i + 1) * RAD + ((k + 1) % RAD); idx.push(a, c2, b, b, c2, d); }
   tubeG.setIndex(idx); tubeG.setAttribute('position', new THREE.BufferAttribute(tpos, 3));
   const tube = new THREE.Mesh(tubeG, M.std('#ec1b31', { roughness: 0.4 })); tube.castShadow = true; tube.frustumCulled = false; scene.add(tube); disposables.push(tubeG);
-  const clipP = []; clipParts(clipP, [0, 0, 0], [0, 0, 0], 0.45, '#ec1b31');
+  const clipP = []; clipParts(clipP, [0, 0, 0], [0, 0, 0], 1.8, '#ec1b31');   // big enough to read as an alligator clip at play distance
   const clip = buildToy(clipP, { M }); clip.rotation.order = 'YZX'; scene.add(clip);
   // the white "you" ring under him
   const ringM = M.own(new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -184,7 +184,7 @@ export function buildKip(M, scene, o = {}) {
       tubeG.attributes.position.needsUpdate = true; tubeG.computeVertexNormals(); tubeG.computeBoundingSphere();
       tube.visible = !st.hidden;
       const e = rope[NP - 1].p, e0 = rope[NP - 2].p;
-      clip.position.copy(e); clip.visible = !st.hidden;
+      clip.position.copy(e); if (!pinEnd) clip.position.y += 0.12 * s; clip.visible = !st.hidden;   // lying free: sit on the snow, not in it
       dir.copy(e).sub(e0);
       clip.rotation.set(0, Math.atan2(-dir.z, dir.x) + Math.PI, Math.atan2(-dir.y, Math.hypot(dir.x, dir.z)) * (pinEnd ? 1 : 1));
       clip.scale.setScalar(s);
