@@ -21,7 +21,7 @@
 // so most games need nothing; G (or the pause button) opens the keys-only pause menu where players switch them.
 
 import { createKeys, KEY_NAMES, KEY_LABELS, KEY_SIDE } from '../../shared/keys.js';
-import { createSfx } from '../../shared/sfx.js';
+import { createSfx, audioPrefs } from '../../shared/sfx.js';
 
 export const KIT_VERSION = 1;
 
@@ -500,20 +500,74 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     destroy() { rawKeys.destroy(); },
   };
 
-  const baseSfx = createSfx({ volume: settings.volume === undefined ? 0.8 : settings.volume, muted: !!settings.muted });
+  const baseSfx = createSfx({ volume: settings.volume === undefined ? audioPrefs.sound : settings.volume, muted: !!settings.muted });
   disposers.push(() => baseSfx.destroy());
   // The kit's sfx is the shared one, plus: say() also shows the words as a caption.
   const sfx = Object.create(baseSfx);
   sfx.say = (text, opts) => { hud.caption(String(text == null ? '' : text)); return baseSfx.say(text, opts); };
 
-  function syncSoundButton() {
+  let syncSoundButton = function syncSoundButton() {
     btnSound.innerHTML = baseSfx.muted ? ICON.muted : ICON.sound;
     btnSound.setAttribute('aria-pressed', baseSfx.muted ? 'true' : 'false');
     btnSound.setAttribute('aria-label', baseSfx.muted ? 'Sound is off' : 'Sound is on');
     btnSound.title = baseSfx.muted ? 'Sound is off' : 'Sound is on';
-  }
+  };
   syncSoundButton();
-  listen(btnSound, 'click', () => { baseSfx.mute(); syncSoundButton(); if (!baseSfx.muted) baseSfx.blip(); refocus(); });
+  // The sound button opens a small volume panel: SOUND for everything, MUSIC (only where there is a background bed).
+  const VOL_CSS = `.mmk-vol{position:absolute;top:calc(100% + 8px);z-index:40;display:grid;gap:10px;padding:12px 14px;min-width:210px;
+    background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(20,30,60,.28);font:700 13px/1 Fredoka,var(--font-display,system-ui),sans-serif;color:#2a2f45;pointer-events:auto}
+    .mmk-vol[hidden]{display:none}
+    .mmk-vol__row{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:10px}
+    .mmk-vol__ic{appearance:none;border:0;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#eef1f8;color:#2a2f45;cursor:pointer;padding:6px}
+    .mmk-vol__ic svg{width:22px;height:22px}
+    .mmk-vol__ic.is-off{background:#ffe1e4;color:#d3263a}
+    .mmk-vol__lab{display:block;font-size:11px;letter-spacing:.08em;opacity:.6;margin:0 0 4px}
+    .mmk-vol input[type=range]{width:100%;accent-color:#2ea8ff;margin:0;height:22px;touch-action:none}
+    .mmk-hud__btns{position:relative}`;
+  if (!doc.querySelector('style[data-mmk-vol]')) { const st = doc.createElement('style'); st.dataset.mmkVol = ''; st.textContent = VOL_CSS; doc.head.appendChild(st); }
+  const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg>';
+  const elVol = el('div', 'mmk-vol'); elVol.hidden = true; elVol.setAttribute('data-keys-ignore', ''); elVol.setAttribute('role', 'group'); elVol.setAttribute('aria-label', 'Volume');
+  const volRow = (label, icon, value, onInput, onIcon) => {
+    const row = el('div', 'mmk-vol__row');
+    const ic = el('button', 'mmk-vol__ic'); ic.type = 'button'; ic.innerHTML = icon; ic.setAttribute('aria-label', label + ' on/off');
+    const box = el('label', '');
+    const lab = el('span', 'mmk-vol__lab'); lab.textContent = label;
+    const r = el('input', ''); r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(Math.round(value * 100)); r.setAttribute('aria-label', label + ' volume');
+    r.addEventListener('input', () => onInput(r.value / 100));
+    r.addEventListener('change', () => refocus());
+    ic.addEventListener('click', () => { onIcon(); refocus(); });
+    box.append(lab, r); row.append(ic, box); elVol.appendChild(row);
+    return { row, ic, r };
+  };
+  const soundRow = volRow('SOUND', ICON.sound, baseSfx.volume, (v) => {
+    audioPrefs.set('sound', v); baseSfx.setVolume(v);
+    if (baseSfx.muted && v > 0) { baseSfx.mute(false); syncSoundButton(); }
+  }, () => { baseSfx.mute(); syncSoundButton(); if (!baseSfx.muted) baseSfx.blip(); });
+  let musicOn = audioPrefs.music > 0, musicWas = audioPrefs.music || 0.4;
+  const musicRow = volRow('MUSIC', NOTE, audioPrefs.music, (v) => { audioPrefs.set('music', v); syncMusicIcon(); }, () => {
+    if (audioPrefs.music > 0) { musicWas = audioPrefs.music; audioPrefs.set('music', 0); } else audioPrefs.set('music', musicWas || 0.4);
+    musicRow.r.value = String(Math.round(audioPrefs.music * 100)); syncMusicIcon();
+  });
+  function syncMusicIcon() { musicOn = audioPrefs.music > 0; musicRow.ic.classList.toggle('is-off', !musicOn); }
+  syncMusicIcon();
+  musicRow.row.hidden = true;     // a game with a background bed turns this on (kit.showMusicVolume())
+  elBtns.appendChild(elVol);
+  const syncVolIcon = () => { soundRow.ic.innerHTML = baseSfx.muted ? ICON.muted : ICON.sound; soundRow.ic.classList.toggle('is-off', baseSfx.muted); };
+  const _sync = syncSoundButton;
+  syncSoundButton = () => { _sync(); syncVolIcon(); };
+  syncVolIcon();
+  function placeVol() {   // under the sound button, kept inside the bar (offsets ignore the upright-phone rotation)
+    const right = elBtns.offsetWidth - (btnSound.offsetLeft + btnSound.offsetWidth);
+    elVol.style.right = Math.max(0, right - 6) + 'px';
+  }
+  const closeVol = () => { if (!elVol.hidden) { elVol.hidden = true; btnSound.setAttribute('aria-expanded', 'false'); } };
+  listen(btnSound, 'click', () => {
+    if (elVol.hidden) { placeVol(); elVol.hidden = false; btnSound.setAttribute('aria-expanded', 'true'); }
+    else closeVol();
+    refocus();
+  });
+  listen(doc, 'pointerdown', (e) => { if (!elVol.hidden && !elVol.contains(e.target) && !btnSound.contains(e.target)) closeVol(); }, true);
+  listen(doc, 'keydown', (e) => { if (e.key === 'Escape') closeVol(); });
 
   // Touch buttons: one big button per declared control.
   let touchOn = false;
@@ -2055,6 +2109,9 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     get reducedMotion() { return reducedMotion; },
     /** True when sound is off. Then the caption / visual cue is all the player gets. */
     get muted() { return baseSfx.muted; },
+    /** Show the MUSIC slider in the volume panel (for a game with a background bed). Read the level from audioPrefs. */
+    showMusicVolume() { musicRow.row.hidden = false; },
+    audioPrefs,
     /** True when the machine is slow: draw fewer particles, skip optional glows. */
     get lowPower() { return lowPower; },
     /** Seconds of game time so far (stops while paused). */

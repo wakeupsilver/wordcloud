@@ -116,7 +116,10 @@ export function createMusic(kit, o = {}) {
     schedBeat = Math.ceil(pos / BEAT);
     return true;
   }
-  const busLevel = () => (enabled ? 1 : 0) * duckCard * duckFade * (playMs > 600000 ? 0.71 : 1);
+  // The player's MUSIC slider (kit volume panel); default 40 %: the bed sits under the sound effects.
+  const prefs = kit.audioPrefs || { music: 0.4, on: () => () => {} };
+  const offPrefs = prefs.on(() => setBus(0.15));
+  const busLevel = () => (enabled ? 1 : 0) * prefs.music * duckCard * duckFade * (playMs > 600000 ? 0.71 : 1);
   function setBus(t = 0.3) { if (bus) { try { bus.gain.setTargetAtTime(busLevel(), ctx.currentTime, t / 3); } catch (_) { /* closed */ } } }
 
   // ───────── voices (time t on the audio clock) ─────────
@@ -465,6 +468,7 @@ export function createMusic(kit, o = {}) {
       return null;
     },
     destroy() {
+      offPrefs();
       if (timer) win.clearInterval(timer);
       timer = 0; started = false;
       for (const n of live) { try { n.stop(); n.disconnect(); } catch (_) { /* gone */ } }

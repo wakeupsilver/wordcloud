@@ -109,6 +109,11 @@ async function boot() {
       prevRecord(e);
       if (e.event === 'complete' && mode === 'play') {
         try { const best = worldStore.get('best', {}) || {}; best[gameId] = Math.max(best[gameId] || 0, e.stars || 1); worldStore.set('best', best); } catch { /* storage blocked */ }
+      // Came from the world: all done, so walk back out into it (the world flies the new stars to the badge).
+      if (!e.replay && params.get('from') === 'holiday-world') {
+        const mine = handle;
+        setTimeout(() => { if (handle === mine && !mine.destroyed) window.__mmwGo('index.html?game=holiday-world&from=' + encodeURIComponent(gameId)); }, 1800);
+      }
       }
     };
   }

@@ -22,6 +22,25 @@ const MAX_VOICES = 28;   // low-end Chromebooks choke on big graphs; extra voice
 
 export { midiToHz };
 
+// The player's volume choices, kept for the whole site: SOUND (everything) and MUSIC (the background bed).
+const PREF_KEY = 'mmw-audio';
+const PREF_DEF = { sound: 0.8, music: 0.4 };
+const prefs = (() => {
+  try { const v = JSON.parse(window.localStorage.getItem(PREF_KEY) || '{}'); return { sound: clamp01(v.sound ?? PREF_DEF.sound), music: clamp01(v.music ?? PREF_DEF.music) }; }
+  catch (_) { return { ...PREF_DEF }; }
+})();
+const prefFns = new Set();
+export const audioPrefs = {
+  get sound() { return prefs.sound; },
+  get music() { return prefs.music; },
+  set(k, v) {
+    prefs[k] = clamp01(v);
+    try { window.localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) { /* storage blocked */ }
+    for (const f of prefFns) { try { f(prefs); } catch (_) { /* ignore */ } }
+  },
+  on(fn) { prefFns.add(fn); return () => prefFns.delete(fn); },
+};
+
 /**
  * @param {object} [opts]
  * @param {number} [opts.volume=0.8]  master volume 0..1

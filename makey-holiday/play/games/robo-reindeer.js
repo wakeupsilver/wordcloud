@@ -788,7 +788,7 @@ export function mount(root, ctx) {
       kit.after(2200).then(() => gp.remove());
     }
     if (G.puzzle && G.puzzle.after) say(G.puzzle.after, 2600);
-    await kit.after(G.puzzle && G.puzzle.after ? 2600 : 1700);
+    await kit.after(900);   // the "you did it" jingle, then straight on (an after-line stays up on its own)
     if (!alive) return;
     hush();
     const f = G.onSolved; G.onSolved = null;
@@ -881,9 +881,7 @@ export function mount(root, ctx) {
       ctx.progress(L / LEVELS.length, `level ${L} solved`);
       if (L < LEVELS.length) {
         G.phase = 'card';
-        await S.card({ kicker: 'LEVEL DONE', title: 'NICE CODING!', stars: [stars, 3],
-          lines: [G.levelFailed ? 'Bugs fixed. Bugs help you learn!' : 'Every program ran right the first time!'],
-          keys: [{ key: 'space', label: 'NEXT', primary: true }] });
+        await S.splash({ title: 'NICE CODING!', stars: [stars, 3], ms: 1500 });
         if (!alive) return;
       }
     }
