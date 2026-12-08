@@ -1,7 +1,7 @@
 // MAKEY HOLIDAY — play/games/chimney-drop.js  ·  "Chimney Drop" (docs/GAME-DESIGN.md §3)
 // Fly Santa's sleigh over three snowy streets and drop each gift down the right chimney.
 // The WORLD scrolls (houses move −x), the sleigh stays in the left third. ↑ ↓ change street (0.4 s glide),
-// hold ← WHOA / → ZOOM, SPACE (or CLICK, which has no rail button of its own) drops. A glowing ring rides on the roofline at the gift's landing
+// hold ← WHOA / → ZOOM, SPACE (or CLICK, which has no rail button of its own) drops. A glowing ring right under the sleigh marks the gift's landing
 // point (v · fall-time ahead of the sleigh): drop while it is GOLD and the gift is decided right then, then
 // homes into that chimney. Passed wish houses come back on a LOOP-BACK lap, so every level always finishes.
 // 2P "Twin Sleighs": P2 flies a pink sleigh with W/S = street, D = drop. BEND (remix): "Snow Night Free
@@ -637,7 +637,7 @@ export function mount(root, ctx) {
       else if (keys.isDown('right') && !locked('right')) { tgt *= 1.5; label = 'ZOOM'; }
       if (R && (R.ease || G.slowmo)) {
         for (const d of pendingWishes()) {
-          const p = players[d.owner]; const off = screenX(d) - G.v * FT - p.x;
+          const p = players[d.owner]; const off = screenX(d) - p.x;
           if (off > -cr && off < cr + 2.6) { tgt = Math.min(tgt, base * EASE); if (label === 'CRUISE') label = 'EASY'; break; }
         }
       }
@@ -758,7 +758,7 @@ export function mount(root, ctx) {
     players.forEach((p, i) => {
       const r = p.ring;
       if (!p.g.visible) { glows.set(GL.ring + i, 0, -40, 0, '#000', 0); return; }
-      r.x = p.x + v * FT;
+      r.x = p.x;   // the ring is right under the sleigh: the gift drops straight onto the house below
       let best = null, bo = 1e9;
       for (const d of visible) { if (d.s !== p.street) continue; const o = d.cx - G.W - r.x; if (Math.abs(o) < Math.abs(bo)) { bo = o; best = d; } }
       r.near = best; r.offset = bo;
@@ -776,7 +776,7 @@ export function mount(root, ctx) {
       for (let j = 0; j < 7; j++) {
         const f = (j + 1) / 8;
         const y0 = p.g.position.y + 1.1, y = y0 - (y0 - r.y) * f * f;
-        sparks.set(TRAIL + i * 7 + j, p.x + v * FT * f, y, p.z, r.gold ? '#ffe680' : '#ffffff', play ? (r.gold ? 0.9 : 0.3) : 0);
+        sparks.set(TRAIL + i * 7 + j, 0, -40, 0, '#000', 0); void f; void y;   // no aim arc: the ring says it
       }
       S.rail.glow(p.id ? 'd' : 'space', r.gold && (R && (R.guided || G.slowmo || G.loopPass >= 2)) ? true : false);
     });
@@ -792,7 +792,7 @@ export function mount(root, ctx) {
         const k = Math.min(1, g.t / g.dur);
         g.y = g.umb ? g.y0 - (g.y0 - g.yEnd) * k : g.y0 - (g.y0 - g.yEnd) * k * k;
         if (g.house) { const e = k * k * (3 - 2 * k); g.x = g.p.x + (g.house.cx - G.W - g.p.x) * e; g.z = g.p.z + (g.house.cz - g.p.z) * e; }
-        else if (g.umb) g.x = g.p.x + Math.sin(g.t * 4) * 0.25;
+        else { g.x -= G.v * dt; if (g.umb) g.x += Math.cos(g.t * 4) * dt; }   // a missed gift falls with the street under it
         if (k >= 1) {
           g.t = 0;
           if (g.kind === 'hit') { g.state = 'sink'; deliver(g); }
