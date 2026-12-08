@@ -93,24 +93,16 @@ const PAD_OF = { S: 'up', C: 'down', R: 'left', B: 'right' };
 const NOTE = [0, 2, 4, 5, 7, 9, 11, 12];
 const CSS = `
 .ttd-tag{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px 4px;border-radius:18px;background:#fff;color:${INK};border:3px solid ${INK};
-  box-shadow:3px 3px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.03em;line-height:1.1;white-space:nowrap}
-.ttd-who{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;padding:3px 10px 2px;border-radius:999px;border:3px solid ${INK}}
+  box-shadow:3px 3px 0 ${INK};font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;letter-spacing:.03em;line-height:1.1;white-space:nowrap}
+.ttd-who{font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;padding:3px 10px 2px;border-radius:999px;border:3px solid ${INK}}
 .ttd-tag--p0 .ttd-who{background:${PCOL[0]}} .ttd-tag--p1 .ttd-who{background:${PCOL[1]}}
 .ttd-row{display:inline-flex;align-items:center;gap:6px}
 .ttd-wins{color:#e0a800;font-size:22px;-webkit-text-stroke:1px ${INK};letter-spacing:1px}
-.ttd-lead{font-family:'Bungee','Arial Black',sans-serif;font-size:16px;padding:2px 8px 1px;border-radius:8px;background:#ffcf33;border:2px solid ${INK};transform:rotate(-4deg)}
 .ttd-tag.is-done{background:#e9ffd6}
-.ttd-capw{background:none;border:0;box-shadow:none;padding:0}
-.ttd-capw .s25-key{min-width:38px;height:34px;font-size:17px}
-.ttd-capw--p0 .s25-key{background:#d2fbfb} .ttd-capw--p1 .s25-key{background:#ffd6ec}
-.s25-pill.is-want{background:#ffcf33}
-.ttd-capw.is-want .s25-key{background:#ffcf33;outline:4px solid #fff;outline-offset:1px}
-.ttd-msg{white-space:normal;max-width:min(330px,34vw);text-align:center;justify-content:center;font-size:19px;line-height:1.25;padding:5px 14px 6px}
-.ttd-msg.is-new{animation:s25-pop .3s ease-out}
-.ttd-q{font-family:'Bungee','Arial Black',sans-serif;font-size:22px;padding:2px 11px 1px}
+.ttd-q{font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px;padding:2px 11px 1px}
 .ttd-hintword{font-size:19px;padding:2px 10px 3px}
-.ttd-bub{font-family:'Bungee','Arial Black',sans-serif;font-size:30px;padding:4px 16px 6px}
-.ttd-rhead{display:none;align-self:center;justify-self:center;padding:2px 10px 1px;border-radius:10px;border:3px solid ${INK};font-family:'Bungee','Arial Black',sans-serif;
+.ttd-bub{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;padding:4px 16px 6px}
+.ttd-rhead{display:none;align-self:center;justify-self:center;padding:2px 10px 1px;border-radius:10px;border:3px solid ${INK};font-family:'Fredoka',sans-serif;font-weight:700;
   font-size:17px;color:${INK};box-shadow:2px 2px 0 ${INK}}
 .ttd-2p .s25-rail{width:178px;display:grid;grid-template-columns:84px 84px;column-gap:10px;row-gap:7px;align-content:center;
   background:linear-gradient(90deg,rgba(46,230,230,.22) 0 84px,transparent 84px 94px,rgba(255,95,162,.25) 94px);border-radius:18px;padding:6px 0}
@@ -203,9 +195,7 @@ export function mount(root, ctx) {
       ...(remix ? [{ key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []), ...railP2],
     scanKeys: () => (twoP ? null : ['left', 'up', 'right', 'down', 'space', 'click']),
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: remix
-      ? [{ id: 'round', label: 'LIGHTS', value: 'ON' }, { id: 'p0', label: 'YOU', value: '0/8' }, { id: 'p1', label: 'PIP', value: '0/8' }]
-      : [{ id: 'round', label: 'ROUND', value: '1/1' }, { id: 'p0', label: 'YOU', value: '0/8' }, { id: 'p1', label: 'PIP', value: '0/8' }],
+    hud: [],     // SAY IT ONCE: progress lives on the tree tags, the level on the title-bar pips, the lights on the trees
     camera: { fov: 24, tilt: 20, target: [0, 4.5, 0], fit: [26, 14], sway: 0.2 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -224,7 +214,6 @@ export function mount(root, ctx) {
     else if (i < nP1 + nMid) { b.style.gridColumn = '1 / span 2'; b.style.gridRow = String(6 + i - nP1); }
     else { b.style.gridColumn = '2'; b.style.gridRow = String(i - nP1 - nMid + 2); }
   });
-  const relabel = (idx, txt) => { const l = S.shell.querySelectorAll('.s25-count__l')[idx]; if (l) l.textContent = txt; };
 
   /* ── the set ── */
   F.winterBackdrop(S, { frame: 'xmas3', pines: [[-19, -10, 1.1], [-23.5, -15, 1.3], [-27, -6, 1], [-30, -19, 1.4], [19, -11, 1.15], [24, -16, 1.35], [28, -7, 1], [31, -20, 1.3], [-36, -10, 1.2], [36, -12, 1.2], [-15.5, -20, 0.9], [16, -21, 0.95]] });
@@ -379,45 +368,24 @@ export function mount(root, ctx) {
   pipBubble.show(false);
 
   /* ── DOM labels ── */
-  const capPins = [0, 1].map((pi) => LETTERS.map((L) => {
-    const side = PAD_OF[L];
-    const off = side === 'left' ? [-36, 20] : side === 'right' ? [36, 20] : side === 'up' ? [40, -2] : [40, 2];
-    return S.pin(`<span class="s25-key">${S.keycap(keyOf(pi, L))}</span>`, () => padWorld(pi, L), { html: true, cls: `ttd-capw ttd-capw--p${pi}`, anchor: 'center', offset: off });
-  }));
   const tagPins = [0, 1].map((pi) => S.pin('', () => V3(pi ? 9.0 : -9.0, pi ? 5.0 : 4.6, TREE_Z), { html: true, cls: `ttd-tag ttd-tag--p${pi}`, anchor: pi ? 'bottom-left' : 'bottom-right' }));
-  const hiPin = F.keyPin(S, 'space', remix ? 'LIGHTS' : 'HI-FIVE', V3(0, 3.75, 3.4), { anchor: 'bottom' });
   const gTitle = S.pin('', V3(0, 7.75, GZ), { cls: 's25-pill s25-pill--ink', anchor: 'center' });
   gTitle.show(false);
   const qPins = Array.from({ length: 16 }, (_, i) => S.pin('?', () => slotPos(i, R.n || 8), { cls: 's25-pill s25-pill--ink ttd-q', anchor: 'center' }));
   qPins.forEach((p) => p.show(false));
   const hintPill = S.pin('', V3(0, 0, 0), { cls: 's25-pill ttd-hintword', anchor: 'top' });
-  // in-stage message bubble (between the trees, under the garland): instructions and sound captions live here so they
-  // never cover a board or its keycaps, at any viewport size
-  const msgPin = S.pin('', V3(0, 6.3, 0), { cls: 's25-pill s25-pill--read ttd-msg', anchor: 'center' });
-  msgPin.show(false);
-  let msgTok = 0;
-  function msg(text, ms = 3200) {
-    const my = ++msgTok;
-    msgPin.set(text); msgPin.show(true);
-    msgPin.inner.classList.remove('is-new'); void msgPin.inner.offsetWidth; msgPin.inner.classList.add('is-new');
-    kit.after(ms).then(() => { if (alive && my === msgTok) msgPin.show(false); });
-  }
   hintPill.show(false);
 
 
   function setTags() {
-    const lead = R.active && !R.free && isOn(P[1]) && P[0].filled !== P[1].filled ? (P[0].filled > P[1].filled ? 0 : 1) : -1;
     for (const pl of P) {
       const who = pl.i === 0 ? (twoP ? 'P1' : 'YOU') : twoP ? 'P2' : 'PIP';
       const wins = remix || !pl.lvWins ? '' : `<span class="ttd-wins">${'★'.repeat(pl.lvWins)}</span>`;
-      const ld = lead === pl.i && !pl.done ? '<span class="ttd-lead">LEAD!</span>' : '';
-      const line2 = (wins + ld).trim() ? `<span class="ttd-row">${wins}${ld}</span>` : '';
+      const line2 = wins ? `<span class="ttd-row">${wins}</span>` : '';
       const show = pl.kind === 'off' ? `<span class="ttd-row"><span class="ttd-who">${who}</span> Zzz…</span>` : `<span class="ttd-row"><span class="ttd-who">${who}</span> ${pl.done ? 'DONE!' : pl.filled + '/' + R.n}</span>${line2}`;
       tagPins[pl.i].set(show, true);
       tagPins[pl.i].inner.classList.toggle('is-done', pl.done);
-      S.hud.set('p' + pl.i, pl.kind === 'off' ? 'Zzz' : `${pl.filled}/${R.n}`);
     }
-    capPins[1].forEach((p) => p.show(P[1].kind === 'human'));
   }
 
   /* ── ornament actions ── */
@@ -439,7 +407,6 @@ export function mount(root, ctx) {
         const p = hookWorld(pi, idx);
         S.burst(p, { count: 10, colors: [ORN[L].color, ...F.GOLD_BURST], up: 3, speed: 2.5, size: 0.6, life: 0.6 });
       });
-      S.hud.flash('p' + pl.i);
     }
     setTags();
   }
@@ -452,7 +419,6 @@ export function mount(root, ctx) {
     if (key) S.notYet(key, { right: keyOf(pl.i, want), shout: false });
     else sfx.sweep(520, 190, 0.28, 'sine', 0.1);
     sfx.sweep(300, 640, 0.18, 'triangle', 0.06, 0.12);    // the "boing" of the tree shaking it back
-    msg(`${pl.i === 0 ? (twoP ? 'P1: ' : '') : twoP ? 'P2: ' : 'Pip: '}The tree wants a ${ORN[want].name} there`);
     if (pl.kind === 'pip') { pip.setMood('oops'); kit.after(900).then(() => alive && pip.setMood(R.kind === 'next' ? 'think' : 'happy')); }
   }
 
@@ -501,7 +467,7 @@ export function mount(root, ctx) {
       S.bump(3);
       sfx.win();
       if (!other.done) kit.after(500).then(() => alive && R.active && !other.done && S.shout('KEEP GOING!', trees[other.i].top, { color: '#ffffff', size: 36 }));
-      if (pl.kind === 'pip') { pip.setMood('proud'); pip.hop(0.7, 400); msg('Pip wins this round! Finish your tree.'); }
+      if (pl.kind === 'pip') { pip.setMood('proud'); pip.hop(0.7, 400); }
       else if (other.kind === 'pip') { pip.setMood('oops'); }
     } else {
       S.shout('DONE!', tr.top, { color: '#ffffff', size: 40 });
@@ -526,24 +492,21 @@ export function mount(root, ctx) {
   /* ── garland + hints in the world ── */
   function guideGlow() {
     for (const k of [...meta.controls.slice(0, 4), ...meta.p2Controls]) S.rail.glow(k, false);
-    capPins.forEach((row) => row.forEach((p) => p.inner.classList.remove('is-want')));
     if (!R.active || R.kind !== 'guide') return;
     for (const pl of P) if (pl.kind === 'human' && !pl.done) {
       const L = R.pattern[pl.filled];
       S.rail.glow(keyOf(pl.i, L), true);
-      capPins[pl.i][LETTERS.indexOf(L)].inner.classList.add('is-want');
     }
   }
   function cover(on) {
     R.covered = on;
-    if (on) { sfx.noise(0.4, { filter: 2600, gain: 0.1 }); for (let i = 0; i < R.n; i++) S.burst(slotPos(i, R.n), { count: 4, colors: F.SNOW_BURST, up: 2, speed: 1.5, size: 0.7 }); msg('[whoosh] Snow covers the garland! Trim from memory.'); }
+    if (on) { sfx.noise(0.4, { filter: 2600, gain: 0.1 }); for (let i = 0; i < R.n; i++) S.burst(slotPos(i, R.n), { count: 4, colors: F.SNOW_BURST, up: 2, speed: 1.5, size: 0.7 }); }
   }
   function peek() {
     if (!R.active || R.kind !== 'memory') return false;
-    if (!R.covered) { msg('The garland is still showing. Look!'); return true; }
+    if (!R.covered) return true;
     P[0].peeks++; if (twoP) P[1].peeks++;
     R.covered = false; sfx.sweep(900, 1400, 0.2, 'triangle', 0.08);
-    msg('Peek! The snow melts for 2 seconds.');
     const my = R.id;
     kit.after(2000).then(() => { if (alive && R.id === my && R.active) cover(true); });
     return true;
@@ -552,11 +515,10 @@ export function mount(root, ctx) {
   function onHint() {
     if (!R.active) return;
     if (R.kind === 'memory') { peek(); return; }
-    if (R.free) { msg('Any ornament key adds that ornament!'); return; }
+    if (R.free) { for (const a of meta.controls.slice(0, 4)) S.rail.flash(a); return; }
     const pl = P[0];
     if (R.kind === 'guide') {
       for (const p of P) if (p.kind === 'human' && !p.done) { p.ghost = { L: R.pattern[p.filled], until: nowT() + 2 }; S.rail.flash(keyOf(p.i, R.pattern[p.filled])); }
-      msg('Press the key that glows!');
       return;
     }
     if (!hints) return;
@@ -569,8 +531,7 @@ export function mount(root, ctx) {
         const L = R.pattern[p.filled];
         p.ghost = { L, until: nowT() + 2.2 };
         S.rail.glow(keyOf(p.i, L), true);
-        capPins[p.i][LETTERS.indexOf(L)].inner.classList.add('is-want');
-        kit.after(2200).then(() => { if (!alive) return; S.rail.glow(keyOf(p.i, L), false); capPins[p.i][LETTERS.indexOf(L)].inner.classList.remove('is-want'); });
+        kit.after(2200).then(() => { if (alive) S.rail.glow(keyOf(p.i, L), false); });
       }
     }
   }
@@ -606,9 +567,9 @@ export function mount(root, ctx) {
       pip.setMood(R.kind === 'next' ? 'think' : 'happy');
     }
     hints = kit.hint(R.kind === 'guide' ? ['Look at the garland: which ornament glows?', 'Find that ornament on your board.', 'Press the key that glows!']
-      : R.kind === 'memory' ? ['Press F to peek at the garland for 2 seconds.']
+      : R.kind === 'memory' ? ['Peek at the garland.']
       : R.free ? [] : ['Say the garland out loud: ' + [...R.pattern.slice(0, 4)].map((c) => ORN[c].word.toLowerCase()).join(', ') + '…', 'Find the part that repeats.', 'Look at your tree: a ghost shows the next one.']);
-    gTitle.set(R.free ? 'YOUR GARLAND: DECORATE ANYTHING!' : { guide: 'COPY ONE AT A TIME', copy: 'COPY THE GARLAND!', next: 'WHAT COMES NEXT?', memory: 'REMEMBER IT!' }[R.kind]);
+    gTitle.set(R.free ? 'YOUR GARLAND' : { guide: 'COPY IT', copy: 'COPY IT', next: 'WHAT NEXT?', memory: 'REMEMBER IT' }[R.kind]);
     G.titleOn = true;
     setTags();
     G.phase = 'reveal';
@@ -632,7 +593,7 @@ export function mount(root, ctx) {
       S.shout('GO!', V3(0, 7.2, 0), { color: F.HOLIDAY.berry, size: 58 });
       sfx.chord([60, 64, 67], 0.4);
       sfx.say('Go!');
-    } else if (!R.free) { msg('Press the key that glows!'); }
+    }
     R.active = true; R.startT = nowT();
     G.phase = 'race';
     if (!remix) S.rail.off('space', true);     // SPACE has no job mid-race: grey it so it doesn't look broken
@@ -656,12 +617,10 @@ export function mount(root, ctx) {
     await kit.after(1500);
     if (done) done('done');
   }
-  function highFive(line) {
+  function highFive() {
     G.phase = 'ready';
     S.rail.off('space', false);
     S.rail.glow('space', true);
-    hiPin.inner.classList.add('is-want');
-    msg(line || 'High-five! Both slap the SPACE star to start.');
     return new Promise((res) => { hiDone = res; });
   }
   function doHighFive() {
@@ -682,10 +641,10 @@ export function mount(root, ctx) {
   /* ── levels (PLAY) ── */
   const pipLine = () => (twoP ? '' : ' Beat Pip the elf!');
   const LEVEL_LINES = [
-    () => ['The garland lights one ornament at a time.', 'Press the key that glows on your board!'],
-    () => ['Copy the whole garland onto your tree.', 'First full tree wins the round!' + pipLine()],
-    () => ['Your tree has 4 ornaments already.', 'What comes next? Finish the pattern!'],
-    () => ['Look hard: snow will cover the garland!', 'Trim it from memory. F peeks (2 s).'],
+    () => ['Copy the glowing ornament.'],
+    () => ['First full tree wins!' + pipLine()],
+    () => ['Finish the pattern!'],
+    () => ['Snow will cover the garland. Remember it!'],
   ];
   async function runLevel(li) {
     G.li = li;
@@ -695,13 +654,12 @@ export function mount(root, ctx) {
     G.phase = 'card';
     R.n = L.kind === 'memory' ? 6 : 8;
     setTags();
-    await S.card({ kicker: `LEVEL ${li + 1} OF ${LEVELS.length}`, title: L.name, lines: LEVEL_LINES[li](), keys: [{ key: 'space', label: 'GO', primary: true }] });
+    await S.card({ title: L.name, lines: LEVEL_LINES[li](), keys: [{ key: 'space', label: 'GO', primary: true }] });
     if (!alive) return;
     const pats = roundsFor(li, rnd);
     for (let r = 0; r < L.rounds; r++) {
       G.round = r;
-      S.hud.set('round', `${r + 1}/${L.rounds}`); S.hud.flash('round');
-      await highFive(r === 0 ? 'First, high-five! Slap the SPACE star together.' : 'High-five to start the next round!');
+      await highFive();
       if (!alive) return;
       await playRound({ pattern: pats[r], kind: L.kind, prefill: L.prefill, pipSpeed: L.pip, showMs: L.showMs, first: r === 0, roundsN: L.rounds });
       if (!alive) return;
@@ -717,9 +675,9 @@ export function mount(root, ctx) {
     const lines = L.kind === 'guide'
       ? ['Every ornament found its hook!', 'Next: a real race. Ready?']
       : twoP
-        ? [`P1 ${st(s0)}   P2 ${st(s1)}`, `Rounds won: P1 ${P[0].lvWins} · P2 ${P[1].lvWins}`]
-        : [`Rounds won: YOU ${P[0].lvWins} · PIP ${P[1].lvWins}`, s0 === 3 ? 'Super careful trimming!' : 'Fewer bounced ornaments = more stars.'];
-    await S.card({ kicker: `LEVEL ${li + 1} DONE`, title: P[0].lvWins >= P[1].lvWins || twoP ? 'Trim Champ!' : 'Nice Tree!', stars: [best, 3], lines,
+        ? [`P1 ${st(s0)}   P2 ${st(s1)}`]
+        : [s0 === 3 ? 'Super careful trimming!' : 'Fewer bounces = more stars.'];
+    await S.card({ kicker: 'LEVEL DONE', title: P[0].lvWins >= P[1].lvWins || twoP ? 'Trim Champ!' : 'Nice Tree!', stars: [best, 3], lines,
       keys: [{ key: 'space', label: li + 1 < LEVELS.length ? 'NEXT' : 'FINISH', primary: true }] });
   }
   async function finale() {
@@ -737,7 +695,7 @@ export function mount(root, ctx) {
     const stars = Math.max(1, Math.round(G.levelStars.reduce((a, b) => a + b, 0) / Math.max(1, G.levelStars.length)));
     G.phase = 'card';
     await S.card({ kicker: 'MERRY MAKEY!', title: 'Tree Trim Stars', stars: [stars, 3],
-      lines: [twoP ? `Rounds won: P1 ${P[0].wins} · P2 ${P[1].wins}` : `Rounds won: YOU ${P[0].wins} · PIP ${P[1].wins}`, { text: 'Copy, continue, remember: that is pattern power!', small: true }],
+      lines: ['Copy, continue, remember: pattern power!'],
       keys: [{ key: 'space', label: 'DONE', primary: true }] });
     finish(stars);
   }
@@ -754,7 +712,7 @@ export function mount(root, ctx) {
     const restart = () => { pendingRestart = true; };
     bend = F.bendPanel(S, kit, [
       { id: 'hooks', label: 'HOOKS', values: { min: 4, max: 16, step: 1 }, value: 8, onChange: restart },
-      { id: 'rival', label: 'RIVAL', values: ['OFF', 'SLEEPY', 'NORMAL', 'ZIPPY', 'FRIEND'], value: 'OFF', onChange: restart, format: (v) => (v === 'FRIEND' ? 'P2 W A S D' : v === 'OFF' ? 'OFF' : 'PIP ' + v) },
+      { id: 'rival', label: 'RIVAL', values: ['OFF', 'SLEEPY', 'NORMAL', 'ZIPPY', 'FRIEND'], value: 'OFF', onChange: restart, format: (v) => (v === 'FRIEND' || v === 'OFF' ? v : 'PIP ' + v) },
       { id: 'pattern', label: 'PATTERN', values: ['COPY', 'NEXT', 'MEMORY', 'SURPRISE'], value: 'COPY', onChange: restart },
       { id: 'bouncy', label: 'BOUNCY', values: [false, true], value: false },
       { id: 'shake', label: 'SHAKE TREE', values: ['—', 'SHAKE!'], value: '—', onChange: (v) => { if (v === 'SHAKE!') { bend.set('shake', '—'); shake(); } } },
@@ -775,7 +733,6 @@ export function mount(root, ctx) {
     P[1].kind = rv === 'OFF' ? 'off' : twoP ? 'human' : 'pip';
     pip.obj.visible = true;
     pip.setMood(rv === 'OFF' ? 'sleepy' : 'happy');
-    relabel(2, twoP ? 'P2' : 'PIP'); relabel(1, twoP ? 'P1' : 'YOU');
     setPipH(twoP ? 2.9 : 3.3);
   }
   let firstL = null;
@@ -800,8 +757,8 @@ export function mount(root, ctx) {
       if (!alive) return;
       if (res === 'abort') { R.active = false; roundDone = null; continue; }
       // a finished tree: lights show, then wait for a key (or a BEND change) and start fresh
-      msg('Press any ornament key for a new tree!');
       G.phase = 'toyDone';
+      for (const a of meta.controls.slice(0, 4)) S.rail.glow(a, true);     // any ornament starts a new tree
       await new Promise((res2) => { const off = S.onFrame(() => { if (toyRestart || !alive || G.toyNext) { off(); res2(); } }); });
       firstL = G.toyNext || null;
       G.toyNext = false;
@@ -815,7 +772,6 @@ export function mount(root, ctx) {
     for (const s of strings) s.setAll(on);
     for (const tr of trees) tr.obj.children.forEach((c) => { if (c.isMesh && c.material && c.material.map && c.renderOrder === -1) c.visible = on; });
     G.chase = G.lights === 'CHASE'; G.twinkle = G.lights === 'TWINKLE';
-    S.hud.set('round', G.lights); S.hud.flash('round');
     if (on) { F.playJingle(sfx, 'twinkle'); S.burst(V3(0, 2.4, 3.4), { count: 16, colors: F.BULBS, up: 4 }); } else F.playJingle(sfx, 'off');
     popStar();
   }
@@ -829,21 +785,17 @@ export function mount(root, ctx) {
       const m = letterOf(k); if (!m) return;
       if (m.pi === 1 && P[1].kind !== 'human') return;     // back pins only play in 2P
       if (remix && (G.phase === 'toyDone' || (G.phase === 'roundEnd' && R.free))) { if (m.pi === 0) G.toyNext = m.L; return; }
-      if (G.phase !== 'race') { if (G.phase === 'ready') { S.rail.glow('space', true); msg('High-five first: SPACE!'); } return; }
+      if (G.phase !== 'race') { if (G.phase === 'ready') S.rail.flash('space'); return; }
       attempt(m.pi, m.L, k);
     }),
     keys.on('space', () => {
       if (!ok()) return;
       if (remix) { if (G.phase === 'race' || G.phase === 'toyDone' || G.phase === 'reveal') cycleLights(); return; }
-      if (G.phase === 'ready') { hiPin.inner.classList.remove('is-want'); doHighFive(); return; }
+      if (G.phase === 'ready') { doHighFive(); return; }
       if (G.phase === 'race') {     // a harmless twinkle, never a miss, plus a clear pointer to the arrows
         popStar(); sfx.note(79, 0.08, 'triangle', 0.08);
         const t = nowT();
-        if (!(t - spaceNagT < 2.5)) {
-          spaceNagT = t;
-          msg('Trim with the ARROW keys! SPACE is for high-fives.', 2200);
-          for (const a of ['left', 'up', 'right', 'down']) S.rail.flash(a);
-        }
+        if (!(t - spaceNagT < 2.5)) { spaceNagT = t; for (const a of ['left', 'up', 'right', 'down']) S.rail.flash(a); }
       }
     }),
     keys.on('f', () => { if (alive && !S.cardOpen && (G.phase === 'race')) onHint(); }),
@@ -1020,7 +972,7 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     if (remix) {
       G.phase = 'intro';
-      await S.card({ kicker: 'FREE PLAY · TREE TRIM', title: 'Decorate Anything', lines: ['Arrows add ornaments. SPACE switches the lights.', 'CLICK or ⚙ opens SETTINGS: more hooks, race Pip, bouncy!'],
+      await S.card({ kicker: 'FREE PLAY · TREE TRIM', title: 'Decorate Anything', lines: ['Trim your own tree!'],
         keys: [{ key: 'space', label: 'PLAY', primary: true }] });
       if (!alive) return;
       bend.locked = false;
@@ -1029,14 +981,13 @@ export function mount(root, ctx) {
     }
     G.phase = 'intro';
     const k = await S.card({ kicker: 'TREE TRIM SHOWDOWN', title: 'Trim the Tree!',
-      lines: ['Make it from: foil-backed paper ornaments + a big foil star.', 'Copy the garland onto your tree first!', { text: 'Solo: race Pip the elf. 2 players: P1 arrows, P2 W A S D (both wear an EARTH bracelet).', small: true }],
+      lines: ['Copy the garland onto your tree first!', { text: 'Make it: foil paper ornaments + a big foil star.', small: true }],
       keys: [{ key: 'space', label: 'VS PIP', primary: true }, { key: 'down', label: '2 PLAYERS' }] });
     if (!alive) return;
     if (k === 'down') {
       twoP = true;
       S.shell.classList.add('ttd-2p');
       P[1].kind = 'human';
-      relabel(1, 'P1'); relabel(2, 'P2');
       setPipH(2.9); pip.setMood('cheer');
       G.phase = 'pads2';
       S.shell.classList.add('ttd-p2check');

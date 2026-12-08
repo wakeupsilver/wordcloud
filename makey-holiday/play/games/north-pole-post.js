@@ -3,7 +3,7 @@
 // SORTING GATE, where the word is read aloud. The four arrow pads are four mail sacks standing around the gate in
 // the board's own layout (← left, ↑ back, → right, ↓ front). Pip the elf throws the letter to the sack you touch.
 //   L1 Two Sacks (rhyme, guided) · L2 Rhyme Time (4 families) · L3 Smudged Letters (missing letter) · L4 Word Kinds.
-// SPACE / CLICK = READ IT (say it again). Nothing is timed. F = hint (3 steps), G = menu.
+// SPACE (CLICK too, off the rail) = READ IT (say it again). Nothing is timed. F = hint (3 steps), G = menu.
 // Remix (BEND): "Silly Sentence Machine": each sack drops a word into "The [DESCRIBE] [THING] likes to [ACTION] [PLACE]."
 // Every word is DOM (the big envelope is a pinned card); pictures are tiny canvas stamps.
 
@@ -21,10 +21,10 @@ export { CONTENT, buildLevel, selfTest };
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
 const LEVELS = [
-  { title: 'Two Sacks', lines: ['Listen to the end of each word.', 'Toss it into the sack that rhymes!'], hint1: 'Press READ IT and listen to the end of the word.' },
-  { title: 'Rhyme Time', lines: ['Four sacks now: -OW, -EE, -IGHT, -ELL.', 'Which one rhymes?'], hint1: 'Press READ IT and listen to the end of the word.' },
-  { title: 'Smudged Letters', lines: ['Snow smudged a letter!', 'Each sack holds a letter. Fix the word.'], hint1: 'Try each letter in your head.' },
-  { title: 'Word Kinds', lines: ['Is it a THING, an ACTION', 'or does it DESCRIBE?'], hint1: 'Can you do it, hold it, or does it describe?' },
+  { title: 'Two Sacks', lines: ['Toss each word into the sack that rhymes!'], hint1: 'Listen to the end of the word.' },
+  { title: 'Rhyme Time', lines: ['Four sacks now. Which one rhymes?'], hint1: 'Listen to the end of the word.' },
+  { title: 'Smudged Letters', lines: ['Snow smudged a letter! Fix the word.'], hint1: 'Try each letter in your head.' },
+  { title: 'Word Kinds', lines: ['Is it a THING, an ACTION, or does it DESCRIBE?'], hint1: 'Can you do it, hold it, or does it describe?' },
 ];
 
 /* ───────────────────────────── little canvas pictures (8 stamps) ───────────────────────────── */
@@ -114,14 +114,14 @@ function drawPip(g, W, H, mood) {
 const CSS = `
 .npp-env{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:340px;max-width:640px;min-height:128px;
   padding:24px 32px 18px;background:#fff4dc;color:${INK};border:5px solid ${INK};border-radius:16px;box-shadow:7px 7px 0 ${INK};
-  font-family:'Lexend','Segoe UI',sans-serif;transform-origin:50% 50%;white-space:normal;text-align:center}
+  font-family:'Fredoka',sans-serif;font-weight:600;transform-origin:50% 50%;white-space:normal;text-align:center}
 .npp-env::before{content:'';position:absolute;left:10px;right:10px;top:0;height:46%;pointer-events:none;
   background:linear-gradient(to bottom right,transparent 49%,rgba(31,26,46,.16) 50%,transparent 53%) left/50% 100% no-repeat,
              linear-gradient(to bottom left,transparent 49%,rgba(31,26,46,.16) 50%,transparent 53%) right/50% 100% no-repeat}
 .npp-env::after{content:'';position:absolute;inset:7px;border-radius:9px;pointer-events:none;
   background:repeating-linear-gradient(135deg,#e8112d 0 12px,#fff4dc 12px 22px,#2fa8e8 22px 34px,#fff4dc 34px 44px);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:6px;opacity:.85}
-.npp-env__to{position:absolute;left:22px;top:14px;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.06em;color:#7a2ee8}
+.npp-env__to{position:absolute;left:22px;top:14px;font-family:'Fredoka',sans-serif;font-size:22px;letter-spacing:.06em;color:#7a2ee8}
 .npp-env__stamp{position:absolute;right:-22px;top:-40px;width:74px;height:80px;background:#fff;border:4px dashed ${INK};border-radius:6px;transform:rotate(6deg);
   display:grid;place-items:center;box-shadow:3px 3px 0 ${INK}}
 .npp-env__stamp canvas{width:60px;height:60px}
@@ -130,30 +130,27 @@ const CSS = `
 .npp-env__word.is-silly{font-size:28px;max-width:430px}
 .npp-env__word b{background:#ffcf33;padding:0 10px;border-radius:10px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);font-weight:800}
 .npp-env__word .npp-slot{display:inline-block;min-width:1.6em;padding:0 8px;margin:2px 0;border-radius:10px;border:3px dashed #a89fc0;color:#8c84a6;font-size:.62em;
-  font-family:'Fjalla One','Arial Narrow',sans-serif;letter-spacing:.05em;vertical-align:middle}
-.npp-env__word .npp-slot.is-full{border:3px solid ${INK};color:${INK};font-family:'Lexend','Segoe UI',sans-serif;font-size:1em;font-weight:800;letter-spacing:0;
+  font-family:'Fredoka',sans-serif;letter-spacing:.05em;vertical-align:middle}
+.npp-env__word .npp-slot.is-full{border:3px solid ${INK};color:${INK};font-family:'Fredoka',sans-serif;font-size:1em;font-weight:800;letter-spacing:0;
   background:var(--sc,#ffcf33)}
 .npp-env__word .npp-slot.is-new{animation:npp-pop .35s ease-out}
 .npp-smudge{display:inline-block;width:.62em;height:.9em;margin:0 3px;vertical-align:-.08em;border-radius:45% 55% 50% 40%;
   background:radial-gradient(circle at 40% 40%,#9aa3c8,#6f78a3 60%,rgba(111,120,163,.2) 75%,transparent 78%)}
-.npp-stamp{display:inline-block;margin:0 2px;padding:0 6px;border-radius:8px;color:#fff;background:#1f9e5a;border:4px solid ${INK};font-family:'Bungee','Arial Black',sans-serif;
+.npp-stamp{display:inline-block;margin:0 2px;padding:0 6px;border-radius:8px;color:#fff;background:#1f9e5a;border:4px solid ${INK};font-family:'Fredoka',sans-serif;
   font-size:.86em;line-height:1;transform:rotate(-5deg);animation:npp-stamp .32s cubic-bezier(.3,1.6,.6,1)}
 .npp-stamp.is-off{background:#9a47ff;opacity:.9}
 .npp-stamp.is-peel{animation:npp-peel .5s ease-in forwards}
 .npp-env.is-new{animation:npp-pop .45s ease-out}
-.npp-env__read{position:relative;z-index:1;margin-top:10px;white-space:nowrap;font-size:23px;padding:3px 12px 4px}
-.npp-env__read .s25-key{min-width:30px;height:28px;font-size:14px}
 .npp-sack{display:inline-flex;align-items:center;gap:10px;padding:6px 16px 7px 8px;border-radius:18px;background:#fff;color:${INK};border:4px solid ${INK};
-  box-shadow:4px 4px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:30px;letter-spacing:.04em;line-height:1;transition:transform .2s}
-.npp-sack .s25-key{min-width:44px;height:42px;font-size:22px;background:var(--sc,#fff)}
-.npp-sack small{display:block;font-family:'Lexend','Segoe UI',sans-serif;font-size:22px;letter-spacing:0;font-weight:600;color:#5b4f7a;margin-top:3px}
-.npp-sack.is-letter{font-family:'Bungee','Arial Black',sans-serif;font-size:42px}
+  box-shadow:4px 4px 0 ${INK};border-bottom:8px solid var(--sc,${INK});font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px;letter-spacing:.04em;line-height:1;transition:transform .2s}
+.npp-sack small{display:block;font-family:'Fredoka',sans-serif;font-size:22px;letter-spacing:0;font-weight:600;color:#5b4f7a;margin-top:3px}
+.npp-sack.is-letter{font-family:'Fredoka',sans-serif;font-size:42px}
 .npp-sack.is-glow{animation:npp-glow 1.2s ease-in-out infinite;background:#fff6c2}
 .npp-sack.is-hard{outline:6px solid #ffcf33;outline-offset:3px}
 .npp-sack.is-sleep{opacity:.55;filter:grayscale(.8)}
 .s25[data-motion=reduced] .npp-sack.is-glow{animation:none;outline:6px solid #ffcf33;outline-offset:3px}
 .s25[data-motion=reduced] .npp-env.is-new,.s25[data-motion=reduced] .npp-stamp{animation:none}
-.npp-zzz{font-family:'Bungee','Arial Black',sans-serif;font-size:26px;color:#fff;-webkit-text-stroke:2px ${INK};paint-order:stroke fill;text-shadow:3px 3px 0 ${INK}}
+.npp-zzz{font-family:'Fredoka',sans-serif;font-size:26px;color:#fff;-webkit-text-stroke:2px ${INK};paint-order:stroke fill;text-shadow:3px 3px 0 ${INK}}
 @keyframes npp-pop{0%{transform:scale(.6)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 @keyframes npp-stamp{0%{transform:scale(2.2) rotate(-14deg);opacity:0}100%{transform:scale(1) rotate(-5deg);opacity:1}}
 @keyframes npp-peel{to{transform:translateY(40px) rotate(30deg);opacity:0}}
@@ -170,13 +167,13 @@ export function mount(root, ctx) {
     ...F.stageLook('english'),
     label: 'An elf post office at night: a mail chute, a conveyor belt, four mail sacks around a sorting gate, a Christmas tree and a snowy window',
     rail: [
-      { key: 'left', label: 'LEFT', color: RAIL_COL.left }, { key: 'up', label: 'BACK', color: RAIL_COL.up },
-      { key: 'right', label: 'RIGHT', color: RAIL_COL.right }, { key: 'down', label: 'FRONT', color: RAIL_COL.down },
+      // SAY IT ONCE: the sack shows what is in it; the rail shows the key and its job (TOSS / ADD) in the sack's color
+      ...SACK_KEYS.map((k) => ({ key: k, label: remix ? 'ADD' : 'TOSS', color: RAIL_COL[k] })),
       { key: 'space', label: 'READ IT', color: '#ff8a1e' },
-      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'READ IT', color: '#ff8a1e' },
+      ...(remix ? [{ key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []),     // CLICK also reads in PLAY: one READ IT on the rail
     ],
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: remix ? [{ id: 'mail', label: 'SILLY', value: '0' }] : [{ id: 'mail', label: 'SORTED', value: '0/6' }, { id: 'tries', label: 'TRIES', value: '0' }],
+    hud: remix ? [{ id: 'mail', label: 'SILLY', value: '0' }] : [{ id: 'mail', label: 'SORTED', value: '0/6' }],
     camera: { fov: 24, tilt: 30, target: [0, 3.6, -1.2], fit: [26.5, 15], sway: 0.15 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -337,7 +334,7 @@ export function mount(root, ctx) {
   sackGlow.count(4); sackGlow.commit();
   const glowK = { left: 0, up: 0, right: 0, down: 0 }, glowWant = { left: 0, up: 0, right: 0, down: 0 };
 
-  // sack label pins: [key] LABEL + the sack's example word
+  // sack label pins: LABEL + the sack's example word (the key lives on the rail)
   const PIN_AT = { left: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), up: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z),
     right: (s) => V3(s.base.x, s.base.y + 3.6, s.base.z), down: (s) => V3(s.base.x + 1.9, s.base.y + 2.7, s.base.z) };
   const PIN_ANCHOR = { left: 'bottom-right', up: 'bottom', right: 'bottom-left', down: 'left' };
@@ -360,9 +357,9 @@ export function mount(root, ctx) {
     s.pin.inner.classList.toggle('is-letter', !!(d && d.letter));
     s.zzz.show(!d);
     S.rail.off(k, !d);
-    if (!d) { s.pin.set(`<span class="s25-key">${S.keycap(k)}</span> <span>ZZZ</span>`); setRail(k, '—'); return; }
-    s.pin.set(`<span class="s25-key">${S.keycap(k)}</span><span>${esc(d.label)}${(d.tag || d.ex) && !d.letter ? `<small>${esc(d.tag || d.ex)}</small>` : ''}</span>`);
-    setRail(k, d.label);
+    s.pin.show(!!d);
+    if (!d) return;
+    s.pin.set(`<span>${esc(d.label)}${(d.tag || d.ex) && !d.letter ? `<small>${esc(d.tag || d.ex)}</small>` : ''}</span>`);
   }
   const glowSack = (k, on, hard) => {
     for (const x of SACK_KEYS) {
@@ -380,12 +377,11 @@ export function mount(root, ctx) {
   /* ── the big envelope (DOM) ── */
   const doc = S.view.ownerDocument;
   const envEl = doc.createElement('div'); envEl.className = 'npp-env';
-  const envTo = doc.createElement('div'); envTo.className = 'npp-env__to'; envTo.textContent = 'TO: NORTH POLE';
+  const envTo = doc.createElement('div'); envTo.className = 'npp-env__to'; envTo.textContent = 'TO: SANTA';
   const envStamp = doc.createElement('div'); envStamp.className = 'npp-env__stamp';
   const stampCv = doc.createElement('canvas'); stampCv.width = 120; stampCv.height = 120; envStamp.appendChild(stampCv);
   const envWord = doc.createElement('div'); envWord.className = 'npp-env__word';
-  const envRead = doc.createElement('div'); envRead.className = 'npp-env__read s25-pill';
-  envEl.append(envTo, envStamp, envWord, envRead);
+  envEl.append(envTo, envStamp, envWord);
   const GATE = V3(0, 2.9, 0.9);
   const envPos = GATE.clone();
   const env = S.pin(envEl, () => envPos, { anchor: 'center' });
@@ -401,8 +397,6 @@ export function mount(root, ctx) {
     readBtn.setAttribute('aria-label', `READ IT (${S.keycap(k)})`);
   }
   if (readBtn && remix) readBtn.addEventListener('click', () => { const rk = bend && bend.get('readKey'); if (rk && rk !== 'space') keys.press(rk, 90); });
-  function setReadPin(k) { envRead.innerHTML = `<span class="s25-key">${S.keycap(k)}</span> READ IT`; }
-  setReadPin('space');
   function setPic(name) {
     const g = stampCv.getContext('2d');
     envStamp.style.display = name ? '' : 'none';
@@ -442,7 +436,7 @@ export function mount(root, ctx) {
       { id: 'places', label: 'PLACES', values: ['WINTER', 'SPACE', 'HOME'], value: 'WINTER', onChange: () => { G.sentence.place = null; renderSentence(); } },
       { id: 'frame', label: 'SENTENCE', values: ['LONG', 'SHORT'], value: 'LONG', onChange: () => { applyFrame(); } },
       { id: 'auto', label: 'AUTO READ', values: [true, false], value: true },
-      { id: 'readKey', label: 'READ KEY', type: 'key', values: ['space', 'w', 'a', 's', 'd'], value: 'space', onChange: (v) => { setReadPin(v); setReadRail(v); } },
+      { id: 'readKey', label: 'READ KEY', type: 'key', values: ['space', 'w', 'a', 's', 'd'], value: 'space', onChange: (v) => { setReadRail(v); } },
       { id: 'reset', label: 'RESET', values: ['—', 'RESET!'], value: '—', onChange: (v) => { if (v === 'RESET!') { bend.reset(); bend.set('reset', '—'); } } },
     ], { toggleKey: 'click', closeKey: 'space', locked: true, store: ctx.store, side: 'right' });
   }
@@ -452,7 +446,7 @@ export function mount(root, ctx) {
   function bulbsTo(n) { const lit = Math.round((n / Math.max(1, G.total)) * NB); for (let i = 0; i < NB; i++) bulbs.setLit(i, i < lit); }
 
   function say(text, o) { try { return sfx.say(text, o); } catch (_) { kit.hud.caption(text); return Promise.resolve(false); } }
-  // speak one thing, caption another (L3: the caption must not spell the missing letter)
+  // speak one thing, caption a sound tag (L3: the caption must not spell the missing letter)
   const speakOnly = Object.getPrototypeOf(sfx).say;
   function sayAs(spoken, caption) {
     kit.hud.caption(caption);
@@ -489,7 +483,7 @@ export function mount(root, ctx) {
   function readIt() {
     const it = G.item; if (!it) return;
     if (remix) { readSentence(); return; }
-    if (it.kind === 'smudge') sayAs(it.say, `Listen… ${it.shown.replace('_', ' _ ')}`);
+    if (it.kind === 'smudge') sayAs(it.say, '[reads the word]');
     else say(it.say);
     S.rail.flash('space');
   }
@@ -498,7 +492,7 @@ export function mount(root, ctx) {
     const it = G.item, sack = sackFor(k);
     if (!it || G.busy) return;
     if (!sack) {   // a sleeping sack: it snores, nothing else
-      sacks[k].wig = 0.5; sfx.note(45, 0.25, 'sine', 0.08); kit.hud.caption('Zzz… this sack is asleep.');
+      sacks[k].wig = 0.5; sfx.note(45, 0.25, 'sine', 0.08);
       S.notYet(k, { right: it.answer, shout: false }); S.shout('NOT YET!', sacks[k].top(), { color: '#ffffff', size: 40 }); return;
     }
     const right = k === it.answer;
@@ -521,7 +515,7 @@ export function mount(root, ctx) {
       if (sm) sm.replaceWith(st);
       sfx.drum('snare', 0.25);
       if (!right) {
-        G.misses++; G.itemMisses++; S.hud.set('tries', String(G.misses)); S.hud.flash('tries');
+        G.misses++; G.itemMisses++;
         sacks[k].wig = 1; sfx.sweep(300, 700, 0.15);
         pip.setMood('puzzled');
         await say(wrongLine(it, sack)); await kit.after(1300);
@@ -558,7 +552,7 @@ export function mount(root, ctx) {
       next(my);
     } else {
       // hiccup back to the gate, say the contrast, glow the right sack
-      G.misses++; G.itemMisses++; S.hud.set('tries', String(G.misses)); S.hud.flash('tries');
+      G.misses++; G.itemMisses++;
       sacks[k].wig = 1;
       sfx.sweep(300, 700, 0.15);
       S.burst(to, { count: 8, colors: F.SNOW_BURST, up: 2, speed: 2, size: 0.5 });
@@ -608,13 +602,13 @@ export function mount(root, ctx) {
     const my = ++run;
     G.level = buildLevel(n, rnd);
     G.idx = 0; G.misses = 0; G.sorted = 0; G.correct = 0; G.total = G.level.items.length; G.busy = true;
-    S.hud.set('mail', `0/${G.total}`); S.hud.set('tries', '0');
+    S.hud.set('mail', `0/${G.total}`);
     bulbsTo(0);
     for (const k of SACK_KEYS) setSack(k, (G.level.sacks && G.level.sacks[k]) || (G.level.mode === 'smudge' ? { label: '?', letter: '?' } : null));
     belt.queue = G.total; belt.shift = 0; paintBelt();
     const L = LEVELS[n - 1];
     G.phase = 'card';
-    await S.card({ kicker: `LEVEL ${n} OF 4`, title: L.title, lines: [...L.lines, { text: n === 1 ? 'The glowing sack is the right one. Touch its pad!' : 'Touch a sack pad to throw. SPACE reads it again.', small: true }],
+    await S.card({ title: L.title, lines: [...L.lines, n === 1 ? { text: 'The glowing sack is the right one!', small: true } : null],
       keys: [{ key: 'space', label: 'GO', primary: true }] });
     if (!alive || my !== run) return;
     G.phase = 'play';
@@ -632,8 +626,8 @@ export function mount(root, ctx) {
     if (!alive || my !== run) return;
     G.phase = 'card';
     const last = n >= 4;
-    await S.card({ kicker: `LEVEL ${n} DONE`, title: last ? 'All Sorted!' : kit.praise(), stars: [stars, 3],
-      lines: [`${G.total} letters sorted${n === 1 ? '' : `, ${G.misses} ${G.misses === 1 ? 'bounce' : 'bounces'}`}.`, last ? 'Santa has every letter. Merry Makey!' : 'More mail is coming down the chute!'],
+    await S.card({ kicker: 'LEVEL DONE', title: last ? 'All Sorted!' : kit.praise(), stars: [stars, 3],
+      lines: [last ? 'Santa has every letter. Merry Makey!' : 'More mail is coming down the chute!'],
       keys: [{ key: 'space', label: last ? 'DONE' : 'NEXT', primary: true }] });
     if (!alive || my !== run) return;
     if (last) { finish(); return; }
@@ -701,7 +695,7 @@ export function mount(root, ctx) {
     renderSentence();
   }
   function readSentence() {
-    if (!sentenceFull()) { kit.hud.caption('Fill every blank first: touch the sacks!'); return; }
+    if (!sentenceFull()) { sfx.tick(); for (const k of SACK_KEYS) if (!sacks[k].asleep && !G.sentence[SILLY_SACKS[k].id]) S.rail.flash(k); return; }
     const v = VOICES[(bend && bend.get('voice')) || 'NORMAL'] || VOICES.NORMAL;
     say(sentenceText(), { pitch: v.pitch, rate: v.rate });
     S.rail.flash('space');
@@ -721,7 +715,7 @@ export function mount(root, ctx) {
     await kit.after(1400);
     if (!alive || G.completed) return;
     G.phase = 'card';
-    await S.card({ kicker: 'SILLY SENTENCE MACHINE', title: 'Five Silly Letters!', stars: [3, 3], lines: ['You built 5 sentences from 4 sacks.', { text: 'Keep going, or CLICK to bend the voice and places!', small: true }],
+    await S.card({ kicker: 'SILLY SENTENCE MACHINE', title: 'Silly Mail!', stars: [3, 3], lines: ['Keep going, or change the voice in SETTINGS!'],
       keys: [{ key: 'space', label: 'MORE', primary: true }] });
     if (!alive) return;
     finish();
@@ -729,7 +723,7 @@ export function mount(root, ctx) {
   }
   async function pull(k) {
     const s = sacks[k];
-    if (s.asleep) { s.wig = 0.5; sfx.note(45, 0.25, 'sine', 0.08); kit.hud.caption('Zzz… SHORT sentences skip this sack.'); return; }
+    if (s.asleep) { s.wig = 0.5; sfx.note(45, 0.25, 'sine', 0.08); return; }
     const id = SILLY_SACKS[k].id;
     const list = id === 'place' ? CONTENT.silly.places[(bend && bend.get('places')) || 'WINTER'] : CONTENT.silly[id];
     let w = list[Math.floor(rnd() * list.length)];
@@ -753,12 +747,12 @@ export function mount(root, ctx) {
         if (k === 'click') return;
         const rk = bend.get('readKey');
         if (k === rk) readSentence();
-        else if (k === 'space') { kit.hud.caption(`READ IT is on ${S.keycap(rk)} now.`); sfx.tick(); }
+        else if (k === 'space') { S.rail.flash('space'); sfx.tick(); }
         return;
       }
       if (k === 'space' || k === 'click') { readIt(); pip.squash(0.15); }
     }),
-    keys.on('f', () => { if (!alive || S.cardOpen) return; if (remix) { if (G.phase === 'play') kit.hud.message('Touch each sack, then READ IT!'); return; } hint(); }),
+    keys.on('f', () => { if (!alive || S.cardOpen) return; if (remix) { if (G.phase === 'play') for (const k of SACK_KEYS) S.rail.flash(k); return; } hint(); }),
   ];
 
   /* ── frame ── */
@@ -807,25 +801,22 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     if (remix) {
-      await S.card({ kicker: 'NORTH POLE POST · FREE PLAY', title: 'Silly Sentences', lines: [
-        'Make it from: 4 paper-bag sacks with foil patches.',
+      await S.card({ kicker: 'FREE PLAY', title: 'Silly Sentences', lines: [
         'Each sack drops a word into the letter.',
-        { text: 'SPACE reads it. CLICK bends the voice!', small: true }], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
+        { text: 'Make it: 4 paper-bag sacks with foil patches.', small: true }], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
       if (!alive) return;
       G.total = 5; bulbsTo(0);
       applyFrame();
-      setReadPin(bend.get('readKey')); setReadRail(bend.get('readKey'));
+      setReadRail(bend.get('readKey'));
       envFx.s = 1; env.show(true); envEl.classList.add('is-new');
       setPic(null);
       G.phase = 'play';
       bend.locked = false;
-      kit.hud.message('Touch the 4 sacks! CLICK opens SETTINGS');
       return;
     }
-    await S.card({ kicker: 'NORTH POLE POST', title: 'Sort the Mail!', lines: [
-      'Make it from: 4 paper-bag sacks with a foil patch, one on each arrow.',
+    await S.card({ title: 'Sort the Mail!', lines: [
       'Read each letter, then toss it into the right sack.',
-      { text: 'SPACE (or CLICK) reads it again. Nothing is timed!', small: true }], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
+      { text: 'Make it: 4 paper-bag sacks with foil patches. Nothing is timed!', small: true }], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     startLevel(G.startLevel);
   }

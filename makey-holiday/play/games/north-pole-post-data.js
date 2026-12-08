@@ -22,8 +22,8 @@ export const CONTENT = {
   // teaching moments: the sack's line when right
   moments: {
     ski: 'different spelling, same sound!', key: 'different spelling, same sound!', me: 'different spelling, same sound!',
-    kite: 'the ending sounds the same even when it is spelled differently!', bite: 'the ending sounds the same even when it is spelled differently!',
-    white: 'the ending sounds the same even when it is spelled differently!', write: 'the ending sounds the same even when it is spelled differently!',
+    kite: 'different spelling, same sound!', bite: 'different spelling, same sound!',
+    white: 'different spelling, same sound!', write: 'different spelling, same sound!',
   },
   level1: { sacks: { left: 'ow', right: 'ee' }, words: ['glow', 'bee', 'show', 'see', 'go', 'knee'] },
   level2: { sacks: { left: 'ow', up: 'ee', right: 'ight', down: 'ell' }, perFamily: 3 },
@@ -127,10 +127,10 @@ export function wrongLine(item, sack) {
     const parts = [item.shown.slice(0, i), sack.letter, item.shown.slice(i + 1)].filter(Boolean).join('-');
     return `${parts}… ${w}? That's not a word!`;
   }
-  const w = item.word.toLowerCase(), k = item.kindId, s = sack.kindId;
-  if (s === 'thing') return k === 'action' ? `Can you hold ${w}? You can't hold ${w}. You do it!` : `${cap(w)} is not a thing. It tells what something is like!`;
-  if (s === 'action') return k === 'describe' ? `Can you ${w}? No… it tells what something is LIKE.` : `${cap(w)} is not something you do. It IS a thing!`;
-  return k === 'thing' ? `${cap(w)} doesn't tell what something is like. It IS a thing!` : `${cap(w)} doesn't tell what something is like. You do it!`;
+  const w = item.word.toLowerCase(), k = item.kindId;
+  if (k === 'thing') return `${cap(w)}? You can hold it. It IS a thing!`;
+  if (k === 'action') return `${cap(w)}? You do it!`;
+  return `${cap(w)}? It tells what something is like!`;
 }
 
 /** Node-runnable content check. Returns { ok, errors }. */

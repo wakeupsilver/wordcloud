@@ -127,7 +127,7 @@ export function solveLoop(b, slots, repeat, o = {}, prefix = []) {
 const A = (s) => s.split(' ').map((c) => ({ '↑': 'up', '↓': 'down', '←': 'left', '→': 'right' }[c]));
 export const LEVELS = [
   { n: 1, title: 'FIRST STEPS', guided: true, limit: 0,
-    lines: ['Press the glowing arrow, then RUN.', 'Bolt walks to the gift!'],
+    lines: ['Snap in the glowing block, then RUN.'],
     puzzles: [
       { id: '1a', map: '....../....../....../..RG../....../......', short: 1 },
       { id: '1b', map: '....../....../...G../...R../....../......', short: 1 },
@@ -135,7 +135,7 @@ export const LEVELS = [
       { id: '1d', map: '....../...G../....../...R../....../......', short: 2 },
     ] },
   { n: 2, title: 'PLAN A PATH', limit: 10,
-    lines: ['Plan the whole path, then RUN.', 'Up to 10 blocks. A bump? Fix it!'],
+    lines: ['Plan the whole path, then RUN.'],
     puzzles: [
       { id: '2a', map: '....../....../....../R...G./....../......', short: 4 },
       { id: '2b', map: '....../....G./....../....../.R..../......', short: 6 },
@@ -144,7 +144,7 @@ export const LEVELS = [
       { id: '2e', map: '....../.TTT../.TGT../.T.T../...R../......', short: 3 },
     ] },
   { n: 3, title: 'BUGS AND GIFTS', limit: 10,
-    lines: ['Two gifts, more trees, and a bug!', 'CLICK takes the last block back.'],
+    lines: ['More trees, and a bug to fix!'],
     puzzles: [
       { id: '3a', map: '....../.G..G./....../....../...R../......', short: 7 },
       { id: '3b', map: '....../.TTTG./...T../.T.T../RT..../......', short: 9 },
@@ -152,7 +152,7 @@ export const LEVELS = [
       { id: '3d', map: 'G....G/.TTTT./....../.TTTT./....../R.....', short: 10, after: 'Phew, that is a long program…' },
     ] },
   { n: 4, title: 'LOOP LAB', loop: true,
-    lines: ['Your blocks run again and again!', 'REPEAT ×5 means 5 laps.'],
+    lines: ['REPEAT runs your blocks again and again!'],
     puzzles: [
       { id: '4a', map: '....../....../....../....../....../RGGGGG', slots: 1, repeat: 5, short: 1 },
       { id: '4b', map: '....G./...G../..G.../.G..../R...../......', slots: 2, repeat: 4, short: 2 },
@@ -203,13 +203,12 @@ const CSS = `
 .rr-say[hidden]{display:none}
 .rr-say::after{content:'';position:absolute;right:-16px;top:28px;border:10px solid transparent;border-left:14px solid #1f1a2e}
 .rr-code__kick{position:absolute;top:-20px;left:16px;display:flex;align-items:center;gap:8px;padding:3px 12px 4px;background:#ff8a1e;color:#fff;border:4px solid ${INK};border-radius:10px;
-  transform:rotate(-3deg);font-family:'Bungee','Arial Black',sans-serif;font-size:18px;text-shadow:2px 2px 0 ${INK};box-shadow:3px 3px 0 ${INK};white-space:nowrap}
-.rr-code__count{font-family:'Silkscreen','Courier New',monospace;font-size:18px;padding:0 8px;border-radius:7px;background:${INK};text-shadow:none}
+  transform:rotate(-3deg);font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;text-shadow:2px 2px 0 ${INK};box-shadow:3px 3px 0 ${INK};white-space:nowrap}
 .rr-loop{position:relative;display:flex;align-items:center;gap:0}
 .rr-bracket{position:relative}
 .rr-loop.is-loop .rr-bracket{padding:12px 16px 10px 14px;border:6px solid #9f44fb;border-right:none;border-radius:16px 0 0 16px;background:#f4ecff}
 .rr-loop.is-loop .rr-bracket::after{content:'';position:absolute;right:-2px;top:-6px;width:18px;height:6px;background:#9f44fb;box-shadow:0 calc(100% + 0px) 0 #9f44fb}
-.rr-loop__tag,.rr-loop__lap{display:none;white-space:nowrap;font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1.1;
+.rr-loop__tag,.rr-loop__lap{display:none;white-space:nowrap;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:1.1;
   padding:5px 10px 6px;border-radius:12px;border:3px solid ${INK};text-align:center}
 .rr-loop.is-loop .rr-loop__tag{display:flex;flex-direction:column;align-items:center;margin-right:-4px;z-index:1;background:#9f44fb;color:#fff;text-shadow:2px 2px 0 ${INK};box-shadow:3px 3px 0 ${INK}}
 .rr-loop__tag b{font-size:30px;line-height:1}
@@ -219,11 +218,11 @@ const CSS = `
 .rr-chips{display:flex;gap:9px;align-items:center;min-height:66px}
 .rr-slot,.rr-chip{position:relative;flex:none;width:60px;height:60px;border-radius:15px;display:grid;place-items:center}
 .rr-slot{border:3px dashed #b9b2cc;background:#f3f0fa}
-.rr-chip{border:4px solid ${INK};background:${STEP_C};color:#fff;font-family:'Bungee','Arial Black',sans-serif;font-size:34px;line-height:1;
+.rr-chip{border:4px solid ${INK};background:${STEP_C};color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1;
   text-shadow:0 2px 0 ${INK},2px 0 0 ${INK},-2px 0 0 ${INK},0 -2px 0 ${INK};
   box-shadow:0 5px 0 ${INK},inset 0 -6px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35);transition:transform .18s ease-out,background .18s,opacity .18s}
 .rr-chip__n{position:absolute;top:-13px;left:-11px;min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:${INK};color:#fff;border:2px solid #fff;
-  font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;line-height:22px;text-align:center;text-shadow:none}
+  font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:22px;text-align:center;text-shadow:none}
 .rr-chip.is-new{animation:rr-pop .3s ease-out}
 .rr-chip.is-done{background:#9fd6f5;opacity:.8}
 .rr-chip.is-run{background:#ffcf33;color:#fff;transform:translateY(-12px) scale(1.1);z-index:2;
@@ -231,30 +230,21 @@ const CSS = `
 .rr-chip.is-run::after{content:'▼';position:absolute;top:-34px;left:50%;transform:translateX(-50%);font-size:20px;color:#ff8a1e;text-shadow:0 2px 0 ${INK}}
 .rr-chip.is-bug{outline:5px solid #ff2a36;outline-offset:3px;animation:rr-shake .5s ease-out}
 .rr-chip.is-bug::before{content:'OOPS';position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:8px;background:#ff2a36;color:#fff;
-  border:2px solid ${INK};font-family:'Fjalla One',sans-serif;font-size:18px;line-height:20px;text-shadow:none}
+  border:2px solid ${INK};font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:20px;text-shadow:none}
 .rr-chip.is-ghost{background:rgba(255,207,51,.18);border:4px dashed #e0a800;color:#e0a800;text-shadow:none;box-shadow:none;animation:rr-breathe 1.6s ease-in-out infinite}
 .rr-chip.is-fly{animation:rr-fly .35s ease-in forwards}
-.rr-keys{display:flex;flex-direction:column;gap:8px;padding-left:12px;border-left:3px dashed #d9d3e6}
-.rr-key{display:flex;align-items:center;gap:8px;padding:3px 12px 4px 4px;border-radius:12px;border:3px solid ${INK};background:#fff;
-  font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:20px;letter-spacing:.03em;white-space:nowrap;box-shadow:2px 2px 0 ${INK}}
-.rr-key .s25-key{min-width:30px;height:28px;font-size:14px}
-.rr-key--run.is-ready{background:#8ec640;animation:rr-breathe 1.4s ease-in-out infinite}
-.rr-key--run.is-busy{background:#ffcf33}
 .rr-code.is-edit .rr-chips,.rr-code.is-edit .rr-loop{display:none}
-.rr-edit{display:none;margin-top:8px;font-family:'Lexend','Segoe UI',sans-serif;font-weight:600;font-size:20px;line-height:1.3;max-width:520px}
+.rr-edit{display:none;margin-top:8px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;line-height:1.3;max-width:520px}
 .rr-code.is-edit .rr-edit{display:block}
-.rr-stamp{display:inline-block;padding:0 8px;border-radius:8px;background:#f3f0fa;border:2px solid ${INK};font-family:'Fjalla One',sans-serif;font-size:18px}
+.rr-stamp{display:inline-block;padding:0 8px;border-radius:8px;background:#f3f0fa;border:2px solid ${INK};font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px}
 .rr-stamp.is-on{background:#ffcf33}
 .rr-gear{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 6px;border-radius:999px;background:#ffcf33;color:${INK};border:4px solid ${INK};
-  box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px;animation:rr-pop .4s ease-out}
+  box-shadow:3px 3px 0 ${INK};font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;animation:rr-pop .4s ease-out}
 .rr-gear b{font-size:26px;line-height:1}
 .rr-sm .rr-code{min-width:0;gap:8px;padding:14px 10px 8px 12px;bottom:8px}
 .rr-sm .rr-chips{gap:6px;min-height:50px}
 .rr-sm .rr-slot,.rr-sm .rr-chip{width:44px;height:44px;border-radius:11px;font-size:26px}
 .rr-sm .rr-chip__n{min-width:22px;height:22px;line-height:18px;top:-11px;left:-9px}
-.rr-sm .rr-keys{gap:5px;padding-left:8px}
-.rr-sm .rr-key{font-size:18px;padding:2px 8px 2px 3px}
-.rr-sm .rr-key .s25-key{min-width:26px;height:24px;font-size:12px}
 .rr-sm .rr-loop__tag b{font-size:24px}
 .rr-sm .rr-loop.is-loop .rr-bracket{padding:9px 10px 7px 10px}
 .rr-sm .rr-say{max-width:240px;left:10px;top:20px;font-size:18px;padding:10px 14px 11px}
@@ -263,7 +253,7 @@ const CSS = `
 @keyframes rr-shake{15%{transform:translateX(-6px) rotate(-5deg)}35%{transform:translateX(6px) rotate(4deg)}55%{transform:translateX(-4px) rotate(-2deg)}75%{transform:translateX(2px)}100%{transform:none}}
 @keyframes rr-breathe{50%{transform:translateY(-3px)}}
 @keyframes rr-fly{to{transform:translate(30px,-70px) rotate(25deg);opacity:0}}
-.s25[data-motion=reduced] .rr-chip,.s25[data-motion=reduced] .rr-key,.s25[data-motion=reduced] .rr-gear,.s25[data-motion=reduced] .rr-loop__lap{animation:none!important;transition:none}
+.s25[data-motion=reduced] .rr-chip,.s25[data-motion=reduced] .rr-gear,.s25[data-motion=reduced] .rr-loop__lap{animation:none!important;transition:none}
 .s25[data-motion=reduced] .rr-chip.is-run{transform:none}
 `;
 
@@ -281,9 +271,8 @@ export function mount(root, ctx) {
       ...(remix ? [{ key: 'w', label: 'SETTINGS', color: F.HOLIDAY.bend }] : []),
     ],
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: remix
-      ? [{ id: 'gifts', label: 'GIFTS', value: '0/0' }, { id: 'saved', label: 'SAVED', value: 0 }]
-      : [{ id: 'puzzle', label: 'PUZZLE', value: '1/4' }, { id: 'gifts', label: 'GIFTS', value: '0/1' }, { id: 'gears', label: 'GEARS', value: 0 }],
+    // SAY IT ONCE: the level pips show the level, the gifts (and the bulbs) on the board show what is found
+    hud: remix ? [{ id: 'saved', label: 'SAVED', value: 0 }] : [{ id: 'gears', label: 'GEARS', value: 0 }],
     camera: { fov: 24, tilt: 34, target: [0, 0.4, 1.3], fit: [16.4, 13.4], sway: 0.12 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -382,14 +371,13 @@ export function mount(root, ctx) {
   const code = doc.createElement('div');
   code.className = 'rr-code';
   code.setAttribute('data-keys-ignore', '');
-  code.innerHTML = `<div class="rr-code__kick">BOLT'S CODE <span class="rr-code__count"></span></div>
+  code.innerHTML = `<div class="rr-code__kick">BOLT'S CODE</div>
     <div class="rr-loop"><div class="rr-loop__tag"></div><div class="rr-bracket"><div class="rr-chips"></div></div><div class="rr-loop__lap"></div></div>
-    <div class="rr-edit"></div>
-    <div class="rr-keys"><div class="rr-key rr-key--run"><span class="s25-key">SPACE</span> <span class="rr-key__w">RUN</span></div><div class="rr-key rr-key--undo"><span class="s25-key">CLICK</span> UNDO</div></div>`;
+    <div class="rr-edit"></div>`;
   S.view.appendChild(code);
   const $ = (s) => code.querySelector(s);
-  const chipsEl = $('.rr-chips'), loopEl = $('.rr-loop'), tagEl = $('.rr-loop__tag'), lapEl = $('.rr-loop__lap'), countEl = $('.rr-code__count');
-  const runKey = $('.rr-key--run'), runWord = $('.rr-key__w'), editEl = $('.rr-edit');
+  const chipsEl = $('.rr-chips'), loopEl = $('.rr-loop'), tagEl = $('.rr-loop__tag'), lapEl = $('.rr-loop__lap');
+  const editEl = $('.rr-edit');
   code.hidden = true;
 
   // ── state ──
@@ -420,22 +408,7 @@ export function mount(root, ctx) {
   }
   const ease = (k) => 1 - Math.pow(1 - k, 2.2);
 
-  // ── pins: what each key does, on the board ──
-  const keyHtml = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
   let compact = false;
-  const edgeAt = {
-    up: () => world(V3(compact ? (G.board.w * TS) * 0.3 : 0, TOP, -(G.board.h * TS) / 2 - 1.1)),
-    down: () => world(compact ? V3((G.board.w * TS) / 2 + 0.6, TOP, (G.board.h * TS) / 2 - 0.4) : V3(0, TOP, (G.board.h * TS) / 2 + 0.5)),
-    left: () => world(V3(-(G.board.w * TS) / 2 - 0.55, TOP, 0)),
-    right: () => world(V3((G.board.w * TS) / 2 + 0.55, TOP, 0)),
-  };
-  const edgePins = {};
-  for (const d of ['up', 'down', 'left', 'right']) {
-    edgePins[d] = S.pin(keyHtml(d), edgeAt[d], { html: true, cls: 's25-pill', anchor: d === 'left' ? 'right' : d === 'right' ? 'left' : d === 'up' ? 'bottom' : 'top' });
-    edgePins[d].baseAnchor = edgePins[d].o.anchor;
-    edgePins[d].show(false);
-  }
-  const setEdgeWords = (w) => { for (const d in edgePins) edgePins[d].set(w ? `${keyHtml(d)} ${w}` : keyHtml(d)); };
   // Bolt's speech bubble lives in the top-left corner of the view (always on screen, never over the board)
   const bubble = doc.createElement('div');
   bubble.className = 's25-bubble rr-say';
@@ -451,8 +424,6 @@ export function mount(root, ctx) {
     kit.after(ms * 1.2).then(() => { if (alive && tok === sayTok) bubble.hidden = true; });
   }
   const hush = () => { sayTok++; bubble.hidden = true; };
-  const stampPin = F.keyPin(S, 'space', 'STAMP', () => world(local(G.cx, G.cy, 0.25)), { anchor: 'bottom', offset: [0, -6] });
-  stampPin.show(false);
 
   // ── rail words follow the mode ──
   function railWord(key, word) {
@@ -544,19 +515,15 @@ export function mount(root, ctx) {
       } else el.className = 'rr-slot';
       chipsEl.appendChild(el);
     }
-    countEl.textContent = G.limit ? `${n}/${G.limit}` : String(n);
     const loop = G.repeat > 1;
     loopEl.classList.toggle('is-loop', loop);
     tagEl.innerHTML = `REPEAT<b>×${G.repeat}</b>`;
-    lapEl.textContent = `LAP 1/${G.repeat}`; lapEl.classList.remove('is-bump');
+    lapEl.textContent = 'LAP 1'; lapEl.classList.remove('is-bump');
     updateRunKey();
   }
   const chipEl = (i) => chipsEl.children[i];
   function updateRunKey() {
     const ready = G.phase === 'play' && G.prog.length > 0 && (!G.guided || G.prog.length === G.sol.length);
-    runKey.classList.toggle('is-ready', ready);
-    runKey.classList.toggle('is-busy', G.phase === 'running');
-    runWord.textContent = G.phase === 'running' ? 'RUNNING…' : G.phase === 'returning' ? 'GOING HOME' : G.phase === 'edit' ? 'STAMP' : 'RUN';
     S.rail.glow('space', ready && (G.guided || G.prog.length === (G.limit || 99)));
   }
 
@@ -578,16 +545,16 @@ export function mount(root, ctx) {
   function addBlock(d) {
     if (G.guided) {
       const need = G.sol[G.prog.length];
-      if (!need) { notYet(d, { right: 'space', shout: 'RUN IT!' }); say('My code is ready. Press SPACE to RUN!'); return; }
+      if (!need) { notYet(d, { right: 'space', shout: 'RUN IT!' }); say('My code is ready!'); return; }
       if (d !== need) {
         notYet(d, { right: need }); headPreview(need); bolt.squashV -= 3;
-        say(`The gift is that way: try ${ARROW[need]}!`, 2600);
+        say('The gift is that way!', 2600);
         return;
       }
     }
     if (G.limit && G.prog.length >= G.limit) {
       notYet(d, { right: ['space', 'click'], shout: 'FULL!' });
-      say(`My code line is full! RUN it, or UNDO a block.`);
+      say('My code line is full!');
       return;
     }
     G.prog.push(d);
@@ -600,7 +567,7 @@ export function mount(root, ctx) {
     hush();
   }
   function undo() {
-    if (!G.prog.length) { sfx.tick(); bolt.squashV -= 2; say('No blocks to take back yet.', 1800); return; }
+    if (!G.prog.length) { sfx.tick(); bolt.squashV -= 2; say('No blocks yet!', 1800); return; }
     const i = G.prog.length - 1;
     const el = chipEl(i);
     G.prog.pop();
@@ -618,12 +585,11 @@ export function mount(root, ctx) {
 
   async function runProgram() {
     if (!G.prog.length) {
-      notYet('space', { right: ORDER, shout: 'ADD BLOCKS!' });
-      say('Snap some arrow blocks in first!'); return;
+      notYet('space', { right: ORDER, shout: 'ADD BLOCKS!' }); return;
     }
     if (G.guided && G.prog.length < G.sol.length) {
       const need = G.sol[G.prog.length];
-      notYet('space', { right: need }); say(`One more block: ${ARROW[need]}`); return;
+      notYet('space', { right: need }); say('One more block!'); return;
     }
     const id = ++G.runId;
     G.phase = 'running'; G.ghost = null; G.bug = -1;
@@ -634,7 +600,6 @@ export function mount(root, ctx) {
     const b = G.board, o = runOpts();
     const res = run(b, G.prog, G.repeat, o);
     sfx.sweep(300, 760, 0.16, 'triangle', 0.12);
-    kit.hud.caption('[whirr] Bolt runs your code.', 1400);
     const ms = stepMs();
     let lastLap = 0, i = 0;
     for (const st of res.steps) {
@@ -652,7 +617,7 @@ export function mount(root, ctx) {
     else await solved();
   }
   function tickLap(lap) {
-    lapEl.textContent = `LAP ${lap + 1}/${G.repeat}`;
+    lapEl.textContent = `LAP ${lap + 1}`;
     lapEl.classList.remove('is-tick'); void lapEl.offsetWidth; lapEl.classList.add('is-tick');
     sfx.note(79, 0.1, 'triangle', 0.1);
   }
@@ -703,13 +668,11 @@ export function mount(root, ctx) {
     sfx.good();
     S.burst(world(local(...G.board.gifts[gi], 0.9)), { count: 22, colors: [GIFT_COLS[gi], F.HOLIDAY.gold, '#ffffff'], up: 4, speed: 3, size: 0.6 });
     lightBulbs();
-    S.hud.set('gifts', `${popcount(G.mask)}/${G.board.gifts.length}`); S.hud.flash('gifts');
   }
   async function bonk(bk, ms) {
     G.phase = 'returning';
     G.bug = bk.block;
     updateRunKey();
-    const n = bk.block + 1;
     const dir = G.prog[bk.block];
     await turnTo(dir);
     const from = bolt.g.position.clone();
@@ -725,13 +688,11 @@ export function mount(root, ctx) {
     S.burst(world(bolt.g.position.clone().add(V3(0, 2.1, 0))), { count: 18, colors: F.SNOW_BURST, up: 3, speed: 2, size: 0.5 });
     sfx.noise(0.15, { filter: 3000, gain: 0.08 });
     await anim(rm() ? 1 : 220, (k) => bolt.g.position.lerpVectors(lean, from, ease(k)));
-    const what = bk.why === 'tree' ? 'a tree' : 'the edge of the board';
-    kit.hud.caption(`[bonk] Bolt hit ${what} at block ${n}.`, 2600);
     const el = G.bug === bk.block && bk.block < G.prog.length ? chipEl(bk.block) : null;
     if (el) { el.classList.remove('is-run'); el.classList.add('is-bug'); }
-    if (G.repeat > 1) { lapEl.textContent = `LAP ${bk.lap + 1} BONK!`; lapEl.classList.add('is-bump'); }
+    if (G.repeat > 1) { lapEl.textContent = `LAP ${bk.lap + 1}`; lapEl.classList.add('is-bump'); }
     S.shout('BONK!', world(bolt.g.position.clone().add(V3(0, 2.4, 0))), { color: '#ffffff', size: 44 });
-    say(G.repeat > 1 ? `Lap ${bk.lap + 1}, block ${n} bumped ${what}! Fix the red block.` : `Oof! Block ${n} walked me into ${what}. UNDO back to the red block.`, 4200);
+    say('Oof! Fix the red block.', 3000);
     countFail();
     await kit.after(1500);
     if (!alive) return;
@@ -746,13 +707,11 @@ export function mount(root, ctx) {
     G.phase = 'returning';
     updateRunKey();
     clearChipMarks();
-    const left = G.board.gifts.length - popcount(G.mask);
     sfx.miss();
-    kit.hud.caption(`[shrug] The code ended. ${left} gift${left > 1 ? 's' : ''} left.`, 2600);
     const h0 = bolt.headTo;
     anim(rm() ? 1 : 800, (k) => { bolt.headTo = h0 + Math.sin(k * Math.PI * 4) * 0.5; });
     bolt.squashV -= 4;
-    say(`Hmm, ${left} gift${left > 1 ? 's' : ''} left! My footprints show where your code took me.`, 4200);
+    say('Hmm, gifts left! See my footprints?', 3500);
     const pins = [];
     const leftIdx = G.board.gifts.map((gp, gi) => gi).filter((gi) => !(G.mask & (1 << gi)));
     const dist = (gi) => Math.abs(G.board.gifts[gi][0] - G.bx) + Math.abs(G.board.gifts[gi][1] - G.by);
@@ -793,7 +752,6 @@ export function mount(root, ctx) {
     G.mask = 0;
     gifts.forEach((g, i) => { if (G.board.gifts[i]) { g.close(); g.obj.visible = true; } });
     lightBulbs();
-    S.hud.set('gifts', `0/${b.gifts.length}`);
     clearChipMarks();
     if (G.phase === 'returning') { G.phase = 'play'; glowNeed(); }
   }
@@ -804,7 +762,6 @@ export function mount(root, ctx) {
     for (const el of chipsEl.children) el.classList.add('is-done');
     const short = G.prog.length <= G.sol.length;
     F.playJingle(sfx, 'open');
-    kit.hud.caption('[jingle] Every gift found!', 2200);
     S.shout(CHEERS[(G.cheer++) % CHEERS.length], world(bolt.g.position.clone().add(V3(0, 2.6, 0))), { color: F.HOLIDAY.gold, size: 50 });
     bulbs.setAll(true);
     // spin!
@@ -827,7 +784,7 @@ export function mount(root, ctx) {
     if (short && !G.guided) {
       G.gears++;
       if (!remix) { S.hud.set('gears', G.gears); S.hud.flash('gears'); }
-      const gp = S.pin('<span class="rr-gear"><b>⚙</b> SHORTEST PROGRAM!</span>', () => world(bolt.g.position.clone().add(V3(0, 3.4, 0))), { html: true, cls: '', anchor: 'bottom' });
+      const gp = S.pin('<span class="rr-gear"><b>⚙</b> SHORTEST!</span>', () => world(bolt.g.position.clone().add(V3(0, 3.4, 0))), { html: true, cls: '', anchor: 'bottom' });
       F.playJingle(sfx, 'twinkle');
       kit.after(2200).then(() => gp.remove());
     }
@@ -880,9 +837,9 @@ export function mount(root, ctx) {
     }
     if (rung >= 3) {
       const nb = nextBlock();
-      if (DIRS[nb]) { G.ghost = { i: G.prog.length, d: nb }; renderCode(); S.rail.glow(nb, true); edgePins[nb].set(`${keyHtml(nb)} STEP`); kit.after(2500).then(() => { if (alive && !G.guided) S.rail.glow(nb, false); }); }
-      else if (nb === 'click') { notYet('click', { right: 'click', shout: false }); say('Something is off. UNDO a block or two first.'); }
-      else { S.rail.glow('space', true); say('Your code looks ready. RUN it!'); }
+      if (DIRS[nb]) { G.ghost = { i: G.prog.length, d: nb }; renderCode(); S.rail.glow(nb, true); kit.after(2500).then(() => { if (alive && !G.guided) S.rail.glow(nb, false); }); }
+      else if (nb === 'click') { notYet('click', { right: 'click', shout: false }); say('Something is off!'); }
+      else { S.rail.glow('space', true); say('My code looks ready!'); }
     }
   }
 
@@ -892,18 +849,15 @@ export function mount(root, ctx) {
     G.prog = pre ? pre.slice() : [];
     G.ghost = null;
     loadBoard(b);
-    S.hud.set('gifts', `0/${b.gifts.length}`);
     code.hidden = false; code.classList.remove('is-edit');
     renderCode();
     setHints(repeat > 1);
-    for (const d in edgePins) edgePins[d].show(true);
   }
   function playPuzzle(LV, pi) {
     const P = LV.puzzles[pi];
     G.puzzle = P; G.pi = pi;
     const b = parse(P.map);
     const sol = LV.loop ? solveLoop(b, P.slots, P.repeat) : bfs(b);
-    S.hud.set('puzzle', `${pi + 1}/${LV.puzzles.length}`); S.hud.flash('puzzle');
     setupPuzzle(b, { limit: LV.loop ? P.slots : LV.limit, repeat: P.repeat || 1, guided: !!LV.guided, pre: P.pre, sol });
     // a little pop-in for the new board
     if (!rm()) anim(380, (k) => { board.position.y = -1.2 * (1 - ease(k)); });
@@ -911,9 +865,7 @@ export function mount(root, ctx) {
     G.phase = 'play';
     glowNeed();
     renderCode();
-    if (P.pre) say('This code has a bug! RUN it and watch where I go.', 4500);
-    else if (LV.guided && pi === 0) say(`Press the glowing ${ARROW[sol[0]]} to snap in a block!`, 4000);
-    else if (LV.loop && pi === 0) say(`Only ${P.slots} block${P.slots > 1 ? 's' : ''}, but REPEAT runs ${P.repeat} laps!`, 4000);
+    if (P.pre) say('This code has a bug!', 4000);
     return new Promise((res) => { G.onSolved = res; });
   }
   async function playLevels() {
@@ -921,9 +873,8 @@ export function mount(root, ctx) {
       const LV = LEVELS[L - 1];
       G.level = L; G.levelFailed = 0;
       kit.hud.level(L, LEVELS.length);
-      setEdgeWords(L <= 2 ? 'STEP' : '');
       G.phase = 'card';
-      await S.card({ kicker: `LEVEL ${L} OF ${LEVELS.length}`, title: LV.title, lines: LV.lines, keys: [{ key: 'space', label: 'GO', primary: true }] });
+      await S.card({ title: LV.title, lines: LV.lines, keys: [{ key: 'space', label: 'GO', primary: true }] });
       if (!alive) return;
       for (let p = 0; p < LV.puzzles.length; p++) { await playPuzzle(LV, p); if (!alive) return; }
       const stars = LV.guided ? 3 : kit.rate(G.levelFailed, 1, 4);
@@ -931,9 +882,8 @@ export function mount(root, ctx) {
       ctx.progress(L / LEVELS.length, `level ${L} solved`);
       if (L < LEVELS.length) {
         G.phase = 'card';
-        await S.card({ kicker: `LEVEL ${L} DONE`, title: 'NICE CODING!', stars: [stars, 3],
-          lines: [G.levelFailed ? `${G.levelFailed} bump${G.levelFailed > 1 ? 's' : ''} debugged. Bugs help you learn!` : 'Every program ran right the first time!',
-            { text: `Gold gears so far: ${G.gears}`, small: true }],
+        await S.card({ kicker: 'LEVEL DONE', title: 'NICE CODING!', stars: [stars, 3],
+          lines: [G.levelFailed ? 'Bugs fixed. Bugs help you learn!' : 'Every program ran right the first time!'],
           keys: [{ key: 'space', label: 'NEXT', primary: true }] });
         if (!alive) return;
       }
@@ -942,7 +892,7 @@ export function mount(root, ctx) {
   }
   async function finale() {
     G.phase = 'finale';
-    code.hidden = true; for (const d in edgePins) edgePins[d].show(false);
+    code.hidden = true;
     bulbs.setAll(true);
     F.playJingle(sfx, 'bells');
     S.shout('HO HO HO!', null, { color: F.HOLIDAY.gold, size: 56 });
@@ -957,7 +907,7 @@ export function mount(root, ctx) {
     const stars = G.stars.length ? Math.max(1, Math.round(G.stars.reduce((a, b) => a + b, 0) / G.stars.length)) : 3;
     G.phase = 'card';
     await S.card({ kicker: 'MERRY CODING!', title: 'BOLT IS HOME', stars: [stars, 3],
-      lines: ['You wrote programs, fixed bugs and made loops!', { text: `Gold gears (shortest programs): ${G.gears}`, small: true }],
+      lines: ['You wrote programs, fixed bugs and made loops!'],
       keys: [{ key: 'space', label: 'DONE', primary: true }] });
     finish(stars);
   }
@@ -987,7 +937,6 @@ export function mount(root, ctx) {
     loadBoard({ ...b, start: b.start || [0, 0] });
     pad.visible = padDot.visible = !!b.start;
     bolt.g.visible = !!b.start;
-    S.hud.set('gifts', `0/${b.gifts.length}`);
   }
   function resizeDraft(n) {
     const b = G.draft; if (!b) return;
@@ -1007,10 +956,7 @@ export function mount(root, ctx) {
     G.phase = 'edit';
     loadDraftBoard();
     cursor.visible = true; placeCursor();
-    stampPin.show(true);
     setRail(true);
-    setEdgeWords('MOVE');
-    for (const d in edgePins) edgePins[d].show(true);
     code.hidden = false; code.classList.add('is-edit');
     renderEditInfo();
     S.rail.glow('space', false); for (const d of ORDER) S.rail.glow(d, false);
@@ -1026,10 +972,9 @@ export function mount(root, ctx) {
   }
   function renderEditInfo() {
     const k = tileKind(G.cx, G.cy);
-    editEl.innerHTML = `Make a puzzle! SPACE stamps: ${STAMPS.map((s) => `<span class="rr-stamp${s === k ? ' is-on' : ''}">${s}</span>`).join(' → ')}<br>` +
-      `<span style="font-size:18px;font-weight:500">Then press W, set MODE to TRY IT, and code it.</span>`;
-    $('.rr-code__kick').firstChild.textContent = 'EDIT MODE ';
-    countEl.textContent = `${G.draft.w}×${G.draft.h}`;
+    editEl.innerHTML = `${STAMPS.map((s) => `<span class="rr-stamp${s === k ? ' is-on' : ''}">${s}</span>`).join(' → ')}<br>` +
+      `<span style="font-size:18px;font-weight:500">Then SETTINGS: MODE → TRY IT.</span>`;
+    $('.rr-code__kick').textContent = 'EDIT';
   }
   function stamp() {
     const b = G.draft, x = G.cx, y = G.cy;
@@ -1077,14 +1022,14 @@ export function mount(root, ctx) {
   function enterTry() {
     const b = cloneB(G.draft);
     const fail = (line) => { bend.set('mode', 'EDIT'); enterEdit(); say(line, 4200); notYet('w', { right: 'space', shout: false }); };
-    if (!b.start) return fail('Stamp a BOLT start first: SPACE cycles to it.');
+    if (!b.start) return fail('Stamp a BOLT start first!');
     if (!b.gifts.length) return fail('Stamp a GIFT for Bolt to find!');
     const repeat = bend.get('repeat'), o = runOpts();
     const sol = repeat > 1 ? solveLoop(b, 4, repeat, o) : bfs(b, o, 12);
-    if (!sol) return fail(repeat > 1 ? `No 4-block loop ×${repeat} gets every gift. Move things, or change REPEAT.` : 'I cannot reach every gift in 12 blocks. Move a tree?');
-    cursor.visible = false; stampPin.show(false);
-    setRail(false); setEdgeWords('STEP');
-    $('.rr-code__kick').firstChild.textContent = "BOLT'S CODE ";
+    if (!sol) return fail(repeat > 1 ? 'My loop can’t get every gift. Change REPEAT?' : 'I can’t reach every gift. Move a tree?');
+    cursor.visible = false;
+    setRail(false);
+    $('.rr-code__kick').textContent = "BOLT'S CODE";
     G.puzzle = null;
     G.phase = 'play';
     setupPuzzle(b, { limit: repeat > 1 ? 4 : 12, repeat, guided: false, sol });
@@ -1102,7 +1047,7 @@ export function mount(root, ctx) {
     if (!G.completed) { ctx.progress(1, 'board solved'); finish(3); }
     G.phase = 'card';
     const k = await S.card({ kicker: 'BUILD-A-BOARD', title: 'BOARD SAVED!', stars: [3, 3],
-      lines: ['Bolt solved your board. A friend can try it next!', { text: `Saved boards: ${list.length} (the last 5 are kept)`, small: true }],
+      lines: ['Bolt solved your board. A friend can try it next!'],
       keys: [{ key: 'space', label: 'EDIT', primary: true }, { key: 'down', label: 'PLAY A SAVED BOARD' }] });
     if (!alive) return;
     if (k === 'down') {
@@ -1131,7 +1076,7 @@ export function mount(root, ctx) {
       if (!gate()) return;
       if (G.phase === 'play') runProgram();
       else if (G.phase === 'edit') stamp();
-      else if (G.phase === 'returning') { notYet('space', { shout: 'WAIT!' }); kit.hud.caption('Wait, Bolt is walking home! You can still fix the code.', 2200); }
+      else if (G.phase === 'returning') notYet('space', { shout: 'WAIT!' });
     }),
     keys.on('click', () => {
       if (!gate()) return;
@@ -1147,7 +1092,6 @@ export function mount(root, ctx) {
     if (c !== compact) {
       compact = c;
       S.shell.classList.toggle('rr-sm', c);
-      edgePins.down.o.anchor = c ? 'left' : 'top';
     }
     bolt.g.rotation.y = bolt.face;
     bolt.head.rotation.y += (bolt.headTo - bolt.head.rotation.y) * Math.min(1, dt * 10);
@@ -1178,7 +1122,7 @@ export function mount(root, ctx) {
       S.hud.set('saved', (ctx.store.get('boards', []) || []).length);
       kit.hud.level(0, 0);
       await S.card({ kicker: 'FREE PLAY · BUILD-A-BOARD', title: 'BUILD A BOARD',
-        lines: [{ text: 'Make a puzzle for a friend, then code it yourself.', small: false }, 'Arrows move. SPACE stamps. W bends.'],
+        lines: ['Make a puzzle for a friend, then code it yourself.'],
         keys: [{ key: 'space', label: 'BUILD', primary: true }] });
       if (!alive) return;
       enterEdit();
@@ -1188,7 +1132,7 @@ export function mount(root, ctx) {
     }
     await S.card({ kicker: 'ROBO-REINDEER', title: 'CODE BOLT!',
       lines: [{ text: 'Make it from: 4 foil arrows taped in a plus, a green RUN pad, a red oops pad.', small: true },
-        'Arrows snap blocks into Bolt’s code.', 'SPACE runs it. CLICK takes one back.'],
+        'Snap blocks into Bolt’s code, then RUN!'],
       keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     playLevels();
