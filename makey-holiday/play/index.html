@@ -25,16 +25,17 @@
   /* "← ARCADE" back link: sits in the kit's title bar (before its icon buttons), or bottom-left if there is none. */
   .arcade-back {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px 0 10px; box-sizing: border-box;
-    font: 400 17px/1 'Fjalla One', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
-    color: #1f1a2e; background: #fff; border: 3px solid #1f1a2e; border-radius: 999px; box-shadow: 3px 3px 0 #1f1a2e; white-space: nowrap; flex: none;
+    font: 600 17px/1 'Fredoka', 'Nunito', 'Varela Round', system-ui, sans-serif; letter-spacing: .02em; text-decoration: none;
+    color: #1f1a2e; background: #fff; border: 0; border-radius: 12px; box-shadow: 0 5px 0 #c9cede, 0 8px 14px rgba(11, 18, 64, .3); white-space: nowrap; flex: none;
   }
   .mm .arcade-back, .mm .arcade-back:visited, .mm .arcade-back:hover { color: #1f1a2e; }
-  .arcade-back:hover { background: #ffcf33; }
+  .arcade-back:hover { background: #fff4c2; }
+  .arcade-back:active { background: #ffdd17; transform: translateY(4px); box-shadow: 0 1px 0 #c9cede; }
   .arcade-back:focus-visible { outline: 3px solid #ffcf33; outline-offset: 3px; }
   .arcade-back svg { width: 16px; height: 16px; }
   .gear-btn { padding: 0 12px; cursor: pointer; }
   .gear-btn svg { width: 20px; height: 20px; }
-  .gear-btn.is-on { background: #f84bf7; color: #fff; }
+  .gear-btn.is-on { background: #f84bf7; color: #fff; box-shadow: 0 5px 0 #a3279f, 0 8px 14px rgba(11, 18, 64, .3); }
   .arcade-back--float { position: fixed; left: 10px; bottom: 10px; z-index: 30; }
   /* Makey Holiday World: the host bar is icons only (approved deviation from STYLE §2.1). */
   .arcade-back--grid { padding: 0; width: 44px; justify-content: center; }

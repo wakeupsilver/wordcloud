@@ -16,7 +16,7 @@
 //     scanKeys: ['space', 'click'] or () => [...] | null,   // optional: which rail keys one-switch scanning visits
 //                                                        right now (default: every rail button that is not .is-off)
 //     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],   // keycaps on the top strip
-//     hud: [{ id: 'taps', label: 'TAPS', value: 0 }, …],                       // Silkscreen counters
+//     hud: [{ id: 'taps', label: 'TAPS', value: 0 }, …],                       // Fredoka counter pills
 //     camera: { fov: 24, tilt: 26, target: [0, 4, 0], fit: [28, 14], sway: 0.35 },
 //     sky: ['#7fe3ff', '#ffe1f0'], ground: '#bff3d6',
 //     quality: 'auto' | 'low' | 'high',                 // also ?quality=low|high in the page URL
@@ -25,6 +25,11 @@
 //     manualCamera: true,                               // the stage never places the camera (you do it in onFrame)
 //     autoTier: false,                                  // no automatic HIGH → LOW drop on slow frames
 //     antialias: false,                                 // override the canvas MSAA choice (default: tier === 'high')
+//     // the premium look (ON by default; off when render/manualCamera is given): soft PCF shadows from the key light
+//     // (every lit opaque mesh casts + receives; mark userData.noCast = true to only receive), Neutral tone mapping,
+//     // and on HIGH an HDR composer: gentle bloom (threshold above lit white: only glows bloom) + SMAA. LOW: none.
+//     premium: false,                                   // the old flat render
+//     exposure: 1.12, bloom: 0.42, post: false,         // tone-mapping exposure, bloom strength, no composer (shadows only)
 //   });
 //
 // THE STAGE (S)
@@ -60,15 +65,18 @@
 //   S.burst(pos, { count, colors, speed, up, size, life })   3D confetti/particle burst (instanced)
 //   S.bump(px = 3)          screen bump (off with reduced motion)
 //   S.hitPause(ms = 90)     freeze game motion for a beat (render keeps going)
-//   S.shout(text, pos?, { color, size })   a big Bungee word that pops and floats (DOM, ≤ 1 s)
+//   S.shout(text, pos?, { color, size })   a big Fredoka word that pops and floats (DOM, ≤ 1 s)
 //
 // DOM ON TOP OF 3D (every word is DOM, never canvas text)
 //   S.pin(content, target, { cls, anchor, offset:[dx,dy], html }) → { el, set(text|html), show(on), remove() }
 //     target: an Object3D, a Vector3, [x,y,z] or a function returning a Vector3. anchor: center|top|bottom|left|right.
 //     Ready-made classes: s25-pill, s25-pill--big, s25-pill--ink, s25-key (keycap), s25-digit, s25-bubble
-//   S.keycap(name) → the glyph text for a key name ('right' → '→', 'space' → 'SPACE')
+//   S.keycap(name) → the glyph text for a key name ('right' → '→', 'space' → 'SPACE'); S.keyFace(name) → keycap HTML
+//     (a vector arrow or the board word). Text arrows put into a .s25-key or rail glyph become vector icons by themselves.
+//   SAY IT ONCE (kit rules): a pin or card kicker/title that repeats the game's name (the host title bar) is hidden;
+//     a card shows ONE button (its primary key; other keys still work); F / G are icon keycaps (bulb, dots).
 //   S.card({ kicker, title, lines, stars:[n, max], body, keys:[{ key, label, primary }] }) → Promise<keyName>
-//     a brand card (white, ink outline, hard shadow, red ribbon). S.cardOpen is true while one is up;
+//     a brand card (soft white panel, ribbon kicker, one lime GO button). S.cardOpen is true while one is up;
 //     S.closeCard(key) closes it from code (tests, win()).
 //     Cards keep three playtest rules by themselves: a card ignores keys for 600 ms × timeScale after it appears
 //     (so a mashed pad never closes it unread); a card asked for right after another one closed waits a short
@@ -78,7 +86,7 @@
 //   S.notYet(key, { right, line, pos, shout }) → a wrong press in a guided step still answers: a boing, the pressed
 //     rail button wobbles, the right one (key name or list) flashes and glows; `line` goes to opts.say(line) if the
 //     game passed one. Returns how many not-yets so far (S.notYet.reset() starts over, e.g. on a new step).
-//   S.hud.set(id, value), S.hud.flash(id), S.hud.mark(id, on)   the Silkscreen counters on the top strip
+//   S.hud.set(id, value), S.hud.flash(id), S.hud.mark(id, on)   the counter pills on the top strip
 //   S.rail.glow(key, on), S.rail.flash(key)   tool buttons light up with their keys by themselves
 //
 // EASIER CONTROLS (kit.settings, README): the rail is the one-switch scan rail (a lit ring walks down the buttons;
@@ -94,123 +102,200 @@ import { drawTo as drawCast } from '../../shared/cast.js';
 
 const KEYCAP = { up: '↑', down: '↓', left: '←', right: '→', space: 'SPACE', click: 'CLICK', w: 'W', a: 'A', s: 'S', d: 'D', f: 'F', g: 'G' };
 const INK = '#1f1a2e';
+const FONT = "'Fredoka','Nunito','Varela Round',system-ui,sans-serif";
+const FONT_URL = new URL('../../fonts/Fredoka-var.woff2', import.meta.url).href;
 
+// ── vector key icons (40 × 40, currentColor; WORLD-DESIGN §1A.4): never a text glyph as an icon ──
+const ARROW_PATH = 'M20 5.5L34 20.5H25.5V33a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 14.5 33V20.5H6z';
+const ROT = { up: 0, right: 90, down: 180, left: 270 };
+const GLYPH_DIR = { '↑': 'up', '↓': 'down', '←': 'left', '→': 'right' };
+const ICONS = {
+  bulb: '<path d="M20 4.5a11 11 0 0 0-6.6 19.8c1.3 1 2.1 2.4 2.1 4V29h9v-.7c0-1.6.8-3 2.1-4A11 11 0 0 0 20 4.5z"/><rect x="15.5" y="31" width="9" height="3.6" rx="1.8"/><rect x="17.2" y="35.6" width="5.6" height="2.6" rx="1.3"/>',
+  dots: '<circle cx="9.5" cy="20" r="4.2"/><circle cx="20" cy="20" r="4.2"/><circle cx="30.5" cy="20" r="4.2"/>',
+  star: '<path d="M20 4l4.8 10 10.9 1.3-8 7.5 2.1 10.8L20 28.3l-9.8 5.3 2.1-10.8-8-7.5L15.2 14z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>',
+};
+/** SVG markup for a key arrow (dir: up|down|left|right). */
+export function arrowSvg(dir, cls = 's25-ico') {
+  return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true"><path d="${ARROW_PATH}" transform="rotate(${ROT[dir] || 0} 20 20)" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+}
+export const iconSvg = (name, cls = 's25-ico') => `<svg class="${cls}" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+/** The inner HTML of a keycap: a vector arrow, or the word printed on the board (SPACE, CLICK, W …). */
+export function keyFace(name) {
+  const dir = ROT[name] != null ? name : GLYPH_DIR[name];
+  if (dir) return arrowSvg(dir);
+  const t = String(KEYCAP[name] || name).replace(/[&<>]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+  return t;
+}
+/** Upgrade text arrows ('→') inside keycaps / rail glyphs to the vector icons (game code may still set text). */
+function upgradeKeys(rootEl) {
+  const list = rootEl.matches && rootEl.matches('.s25-key,.s25-tool__glyph') ? [rootEl] : [];
+  if (rootEl.querySelectorAll) list.push(...rootEl.querySelectorAll('.s25-key,.s25-tool__glyph'));
+  for (const el of list) {
+    if (el.firstElementChild) continue;
+    const t = el.textContent.trim();
+    const dir = GLYPH_DIR[t];
+    if (dir) { el.innerHTML = arrowSvg(dir); el.classList.add('is-icon'); el.classList.remove('is-word'); }
+    else { el.classList.remove('is-icon'); el.classList.toggle('is-word', t.length > 2); }
+  }
+}
+
+// One family (Fredoka), soft plush-toy surfaces (no ink outlines, no hard offset shadows), vector key icons.
 const CSS = `
+@font-face{font-family:'Fredoka';src:url(${FONT_URL}) format('woff2');font-weight:300 700;font-display:swap}
 .s25{position:absolute;inset:0;display:flex;gap:12px;padding:10px 10px 12px 14px;box-sizing:border-box;background:#14121c;
   background-image:radial-gradient(circle at 20% 10%,rgba(232,17,45,.18),transparent 45%),radial-gradient(circle at 90% 90%,rgba(46,230,230,.12),transparent 40%);
-  font-family:'Lexend','Segoe UI',Roboto,Arial,sans-serif;color:${INK};user-select:none;-webkit-user-select:none}
+  font-family:${FONT};font-weight:500;color:${INK};user-select:none;-webkit-user-select:none}
 .s25 *{box-sizing:border-box}
-.s25-rail{flex:none;order:2;width:84px;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:4px 0}
-.s25-tool{appearance:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  width:84px;min-height:64px;flex:1 1 0;max-height:92px;padding:6px 4px;border:4px solid ${INK};border-radius:18px;cursor:pointer;
-  background:var(--c,#2ee6e6);color:#fff;box-shadow:0 5px 0 ${INK},inset 0 -6px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35);
+.s25 .s25-ico{display:block;width:1.3em;height:1.3em;overflow:visible}
+/* rail: one style, plush candy buttons; a white keycap (vector icon or board word) + one Fredoka word */
+.s25-rail{flex:none;order:2;width:92px;display:flex;flex-direction:column;gap:10px;justify-content:center;padding:4px 0}
+.s25-tool{appearance:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  width:92px;min-height:64px;flex:1 1 0;max-height:96px;padding:8px 4px 9px;border:0;border-radius:20px;cursor:pointer;font-family:${FONT};
+  background:var(--c,#2ee6e6);color:#fff;
+  box-shadow:0 5px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 10px 18px rgba(11,18,64,.4),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(0,0,0,.1);
   transition:transform .08s,box-shadow .08s,filter .15s}
-.s25-tool__glyph{font-family:'Bungee','Arial Black',sans-serif;font-size:26px;line-height:1;text-shadow:0 2px 0 ${INK},2px 0 0 ${INK},-2px 0 0 ${INK},0 -2px 0 ${INK}}
-.s25-tool__glyph.is-word{font-size:15px}
-.s25-tool__label{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:17px;letter-spacing:.03em;color:#fff;text-shadow:0 1.5px 0 ${INK},1.5px 0 0 ${INK},-1.5px 0 0 ${INK},0 -1.5px 0 ${INK};white-space:nowrap}
-.s25-tool.is-lit{transform:translateY(4px);box-shadow:0 1px 0 ${INK},inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 4px #fff,0 0 22px 4px var(--c)}
+.s25-tool:focus-visible{outline:3px solid #ffcf33;outline-offset:3px}
+.s25-tool__glyph{display:grid;place-items:center;min-width:40px;height:32px;padding:0 7px;border-radius:10px;background:#fff;color:${INK};
+  font-weight:600;font-size:20px;line-height:1;box-shadow:0 3px 0 rgba(31,26,46,.22)}
+.s25-tool__glyph.is-word{font-size:13px;letter-spacing:.02em;padding:0 8px}
+.s25-tool__glyph .s25-ico{width:22px;height:22px}
+.s25-tool__label{font-weight:600;font-size:17px;line-height:1.05;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 1.5px 0 rgba(31,26,46,.35)}
+.s25-tool.is-light .s25-tool__label{color:${INK};text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.s25-tool.is-lit{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 0 0 4px #fff,0 0 22px 4px var(--c)}
+.s25-tool.is-lit .s25-tool__glyph{background:#ffdd17}
 .s25-tool.is-glow{animation:s25-glow 1s ease-in-out infinite}
 .s25-tool.is-off{filter:grayscale(.85) brightness(.6)}
 .s25-tool.is-nope{animation:s25-nope .42s ease-out}
 .s25[data-motion=reduced] .s25-tool.is-nope{animation:none;outline:4px dashed #fff;outline-offset:2px}
 @keyframes s25-nope{20%{transform:translateX(-7px) rotate(-4deg)}45%{transform:translateX(6px) rotate(3deg)}70%{transform:translateX(-3px)}100%{transform:none}}
-.s25-tool.is-right{animation:s25-glow .5s ease-in-out 3;box-shadow:0 5px 0 ${INK},0 0 0 5px #fff,0 0 26px 8px var(--c)}
-.s25-tool.is-scan{z-index:2;outline:6px solid #fff;outline-offset:3px;box-shadow:0 5px 0 ${INK},0 0 0 13px ${INK},0 0 30px 12px var(--c)}
-.s25-tool.is-scan::after{content:'◀ SPACE';position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:3px 9px 4px;border-radius:10px;
-  background:#ffcf33;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:14px;white-space:nowrap;pointer-events:none}
+.s25-tool.is-right{animation:s25-glow .5s ease-in-out 3;box-shadow:0 5px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 0 0 5px #fff,0 0 26px 8px var(--c)}
+.s25-tool.is-scan{z-index:2;outline:5px solid #ffcf33;outline-offset:4px;box-shadow:0 5px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 0 30px 10px var(--c)}
+.s25-tool.is-scan::after{content:'SPACE';position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:5px 12px;border-radius:12px;
+  background:#fff;color:${INK};box-shadow:0 4px 0 #c9cede,0 6px 12px rgba(11,18,64,.3);font-family:${FONT};font-weight:600;font-size:14px;white-space:nowrap;pointer-events:none}
 .s25-tool.is-latched{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px)}
-.s25-tool.is-latched::before{content:'HELD';position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:1px 7px 2px;border-radius:8px;
-  background:#fff;color:${INK};border:3px solid ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:12px;line-height:1.1;pointer-events:none}
+.s25-tool.is-latched::before{content:'HELD';position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:2px 9px;border-radius:999px;
+  background:#fff;color:${INK};box-shadow:0 3px 8px rgba(11,18,64,.3);font-family:${FONT};font-weight:600;font-size:12px;line-height:1.1;pointer-events:none}
 .s25-rail.is-scanning .s25-tool:not(.is-scan){filter:saturate(.55) brightness(.82)}
 .s25-rail.is-scanning .s25-tool.is-off{filter:grayscale(.85) brightness(.6)}
-@keyframes s25-glow{50%{box-shadow:0 5px 0 ${INK},0 0 0 5px #fff,0 0 26px 8px var(--c)}}
+@keyframes s25-glow{50%{box-shadow:0 5px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 0 0 5px #fff,0 0 26px 8px var(--c)}}
 .s25-frame{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;border-radius:34px;padding:0 14px 14px;
-  background:var(--frame,#e8112d);box-shadow:inset 0 -8px 0 rgba(0,0,0,.22),inset 0 6px 0 rgba(255,255,255,.28),0 8px 0 var(--frame-dark,#7d0718),0 18px 40px -10px #000}
-.s25-strip{flex:none;display:flex;align-items:center;gap:10px;height:50px;padding:0 4px}
-.s25-hud{display:flex;gap:8px;align-items:center;min-width:0}
-.s25-count{display:flex;align-items:baseline;gap:6px;padding:3px 12px 4px;border-radius:12px;background:${INK};color:#fff;border:3px solid rgba(0,0,0,.35);
-  font-family:'Silkscreen','Courier New',monospace;white-space:nowrap;transition:transform .15s}
-.s25-count__l{font-size:17px;color:#ffcf33;letter-spacing:.05em}
-.s25-count__v{font-size:22px;font-weight:700;color:#fff}
+  background:var(--frame,#e8112d);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),inset 0 6px 0 rgba(255,255,255,.28),0 8px 0 var(--frame-dark,#7d0718),0 18px 40px -10px #000}
+.s25-strip{flex:none;display:flex;align-items:center;gap:10px;height:56px;padding:0 4px}
+.s25-hud{display:flex;gap:10px;align-items:center;min-width:0}
+/* HUD counters: soft white pills, Fredoka 600 (t-count) */
+.s25-count{display:flex;align-items:center;gap:8px;padding:5px 16px 5px 14px;border-radius:999px;background:#fff;color:${INK};
+  box-shadow:0 5px 14px rgba(11,18,64,.3),inset 0 -3px 0 rgba(31,26,46,.08);font-family:${FONT};white-space:nowrap;transition:transform .15s}
+.s25-count__l{font-weight:600;font-size:15px;letter-spacing:.03em;color:#6b6684}
+.s25-count__l:empty{display:none}
+.s25-count__v{font-weight:600;font-size:24px;line-height:1;color:${INK};font-variant-numeric:tabular-nums}
 .s25-count.is-flash{animation:s25-pop .35s ease-out}
-.s25-count.is-mark{background:transparent;border:3px dashed #fff}
+.s25-count.is-mark{background:#fff4c2;box-shadow:0 0 0 3px #ffcf33,0 5px 14px rgba(11,18,64,.3)}
 .s25-grow{flex:1}
-.s25-transport{display:flex;gap:8px;align-items:center}
-.s25-tkey{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:12px;background:rgba(0,0,0,.22);color:#fff;
-  font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:17px;letter-spacing:.03em;white-space:nowrap}
-.s25-tkey.is-flash .s25-key{background:#ffcf33}
+/* transport (F / G): icon-only keycaps, the overworld's hw-key */
+.s25-transport{display:flex;gap:10px;align-items:center}
+.s25-tkey{appearance:none;border:0;display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:12px;background:#fff;color:${INK};cursor:pointer;
+  font-family:${FONT};font-weight:600;font-size:15px;line-height:1;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.3);transition:transform .08s,box-shadow .08s,background .12s}
+.s25-tkey .s25-ico{width:24px;height:24px}
+.s25-tkey:focus-visible{outline:3px solid #ffcf33;outline-offset:3px}
+.s25-tkey.is-flash,.s25-tkey:active{background:#ffdd17;transform:translateY(4px);box-shadow:0 1px 0 #c9cede,0 3px 8px rgba(11,18,64,.3)}
 .s25-view{position:relative;flex:1;min-height:0;border-radius:22px;overflow:hidden;background:#9fe7ff;
-  box-shadow:inset 0 0 0 5px rgba(0,0,0,.55),0 0 0 3px var(--frame-dark,#7d0718)}
+  box-shadow:inset 0 0 0 4px rgba(0,0,0,.35),0 0 0 3px var(--frame-dark,#7d0718)}
 .s25-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .s25-pins,.s25-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.s25-view::after{content:'';position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 5px ${INK},inset 0 10px 24px -8px rgba(0,0,0,.45);pointer-events:none}
+.s25-view::after{content:'';position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 4px rgba(31,26,46,.9),inset 0 14px 30px -10px rgba(0,0,0,.5);pointer-events:none}
 .s25-pin{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap}
-.s25-pill{display:inline-flex;align-items:center;gap:8px;padding:4px 14px 5px;border-radius:999px;background:#fff;color:${INK};
-  border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.03em;line-height:1.1}
-.s25-pill--big{font-size:28px;padding:6px 18px 7px}
-.s25-pill--ink{background:${INK};color:#fff;border-color:#fff;box-shadow:3px 3px 0 rgba(0,0,0,.4)}
-.s25-pill--read{font-family:'Lexend','Segoe UI',sans-serif;font-weight:700;letter-spacing:0}
-.s25-key{display:inline-grid;place-items:center;min-width:34px;height:32px;padding:0 8px;border-radius:9px;background:#fff;color:${INK};
-  border:3px solid ${INK};box-shadow:0 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:16px;line-height:1}
-.s25-digit{display:grid;place-items:center;width:78px;height:92px;border-radius:16px;background:#2a2340;color:#5a5275;border:4px solid ${INK};
-  font-family:'Bungee','Arial Black',sans-serif;font-size:64px;line-height:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 4px 0 ${INK};transition:color .2s,background .2s}
+.s25-pin.is-dup{display:none!important}
+.s25-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 16px 6px;border-radius:999px;background:#fff;color:${INK};
+  box-shadow:0 5px 14px rgba(11,18,64,.3),inset 0 -3px 0 rgba(31,26,46,.08);font-family:${FONT};font-weight:600;font-size:21px;letter-spacing:.01em;line-height:1.1}
+.s25-pill--big{font-size:27px;padding:7px 20px 8px}
+.s25-pill--ink{background:rgba(31,26,46,.88);color:#fff;box-shadow:0 5px 14px rgba(11,18,64,.35)}
+.s25-pill--read{font-weight:600;letter-spacing:0}
+/* keycap (§1A.3): white top, grey lip, a vector arrow or the board word */
+.s25-key{display:inline-grid;place-items:center;min-width:34px;height:32px;padding:0 8px;border-radius:10px;background:#fff;color:${INK};border:0;
+  box-shadow:0 4px 0 #c9cede,0 5px 10px rgba(11,18,64,.22);font-family:${FONT};font-weight:600;font-size:15px;line-height:1;letter-spacing:.02em;vertical-align:middle}
+.s25-key .s25-ico{width:1.35em;height:1.35em}
+.s25-digit{display:grid;place-items:center;width:78px;height:92px;border-radius:18px;background:#2a2340;color:#5a5275;
+  font-family:${FONT};font-weight:700;font-size:64px;line-height:1;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 6px 16px rgba(11,18,64,.4);transition:color .2s,background .2s}
 .s25-digit.is-lit{color:#ffcf33;background:#3a1f4f;text-shadow:0 0 18px rgba(255,207,51,.8)}
-.s25-bubble{position:relative;max-width:340px;white-space:normal;padding:12px 18px 14px;border-radius:22px;background:#fff;color:${INK};
-  border:4px solid ${INK};box-shadow:5px 5px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;font-weight:600;font-size:24px;line-height:1.3}
-.s25-bubble b{color:#c40e26}
-.s25-bubble__who{position:absolute;top:-16px;left:14px;padding:1px 10px 2px;border-radius:999px;background:#2ee6e6;border:3px solid ${INK};
-  font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:16px;letter-spacing:.06em}
+.s25-bubble{position:relative;max-width:340px;white-space:normal;padding:12px 18px 13px;border-radius:22px;background:#fff;color:${INK};
+  box-shadow:0 10px 28px rgba(11,18,64,.35),inset 0 2px 0 rgba(255,255,255,.9),inset 0 -4px 0 rgba(31,26,46,.08);font-family:${FONT};font-weight:500;font-size:23px;line-height:1.3}
+.s25-bubble b{color:#c40e26;font-weight:700}
+.s25-bubble__who{position:absolute;top:-15px;left:14px;padding:2px 12px 3px;border-radius:999px;background:#2ee6e6;color:${INK};box-shadow:0 3px 8px rgba(11,18,64,.3);
+  font-family:${FONT};font-weight:600;font-size:15px;letter-spacing:.03em}
 .s25-bubble.is-new{animation:s25-pop .3s ease-out}
-.s25-shout{position:absolute;left:0;top:0;font-family:'Bungee','Arial Black',sans-serif;font-size:var(--sz,56px);color:var(--col,#ffcf33);white-space:nowrap;
-  -webkit-text-stroke:3px ${INK};paint-order:stroke fill;animation:s25-shout 1s ease-out forwards;
-  text-shadow:3px 0 0 ${INK},-3px 0 0 ${INK},0 3px 0 ${INK},0 -3px 0 ${INK},2px 2px 0 ${INK},-2px 2px 0 ${INK},2px -2px 0 ${INK},-2px -2px 0 ${INK},6px 6px 0 ${INK}}
-.s25-shout--pill{padding:2px 22px 6px;border-radius:999px;background:#fff;border:5px solid ${INK};box-shadow:5px 5px 0 ${INK};-webkit-text-stroke:2px ${INK};
-  text-shadow:2px 0 0 ${INK},-2px 0 0 ${INK},0 2px 0 ${INK},0 -2px 0 ${INK},3px 3px 0 ${INK}}
-.mmk.s25-on .mmk-toast{top:72px;z-index:5;color:${INK};background:#ffcf33;border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif}
-.mmk.s25-on .mmk-body:has(.mmk-hintbox:not([hidden])) .mmk-toast{left:138px;transform:none;max-width:calc(100% - min(360px,46%) - 200px);white-space:normal;font-size:18px}
-.mmk.s25-on .mmk-hintbox{top:74px;right:42px;z-index:5;width:min(360px,46%);padding:12px 16px 4px;background:#fff;color:${INK};border:4px solid ${INK};border-radius:18px;
-  box-shadow:5px 5px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;font-weight:600;font-size:20px;line-height:1.3}
-.mmk.s25-on .mmk-hintbox__kicker{display:inline-block;padding:2px 10px 3px;border-radius:8px;background:#8ec640;color:#173300;border:3px solid ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:14px;letter-spacing:.04em}
+/* shouts: the soft "logo" text style (§1A.2) */
+.s25-shout{position:absolute;left:0;top:0;font-family:${FONT};font-weight:700;font-size:var(--sz,52px);color:var(--col,#ffcf33);white-space:nowrap;
+  -webkit-text-stroke:7px var(--shout-ink,#1f1a2e);paint-order:stroke fill;animation:s25-shout 1s ease-out forwards;
+  text-shadow:0 4px 0 rgba(31,26,46,.45),0 10px 22px rgba(11,18,64,.4)}
+.s25-shout--pill{padding:4px 24px 8px;border-radius:999px;background:#fff;-webkit-text-stroke:0;color:var(--col,#ff5fa2);text-shadow:none;
+  box-shadow:0 10px 28px rgba(11,18,64,.4),inset 0 -4px 0 rgba(31,26,46,.08)}
+.mmk.s25-on .mmk-toast{top:78px;z-index:5;color:${INK};background:#fff;border:0;border-radius:999px;padding:8px 22px;box-shadow:0 6px 18px rgba(11,18,64,.35);
+  font-family:${FONT};font-weight:600;font-size:22px}
+.mmk.s25-on .mmk-body:has(.mmk-hintbox:not([hidden])) .mmk-toast{left:138px;transform:none;max-width:calc(100% - min(360px,46%) - 200px);white-space:normal;font-size:19px}
+.mmk.s25-on .mmk-hintbox{top:80px;right:42px;z-index:5;width:min(360px,46%);padding:12px 16px 4px;background:#fff;color:${INK};border:0;border-radius:22px;
+  box-shadow:0 10px 28px rgba(11,18,64,.35),inset 0 -4px 0 rgba(31,26,46,.08);font-family:${FONT};font-weight:500;font-size:20px;line-height:1.35}
+.mmk.s25-on .mmk-hintbox__kicker{display:inline-block;padding:3px 12px;border-radius:999px;background:#8ec640;color:#fff;font-family:${FONT};font-weight:600;font-size:14px;letter-spacing:.03em}
+.mmk.s25-on.s25-hasF .mmk-iconbtn--hint{display:none}
 @keyframes s25-shout{0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}
   35%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1}100%{transform:translate(-50%,-110%) scale(1) rotate(0);opacity:0}}
 .s25[data-motion=reduced] .s25-shout{animation:s25-fade 1s ease-out forwards;transform:translate(-50%,-50%)}
 @keyframes s25-fade{0%,80%{opacity:1}100%{opacity:0}}
 @keyframes s25-pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
-.s25-cardwrap{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:rgba(20,18,28,.45)}
-.s25-card{position:relative;width:min(620px,92%);padding:34px 34px 24px;border-radius:24px;background:#fff;color:${INK};text-align:center;
-  border:6px solid ${INK};box-shadow:8px 8px 0 ${INK};animation:s25-cardin .35s cubic-bezier(.3,1.5,.6,1) both}
+/* cards: the soft white panel (§1A.3), a ribbon kicker, one primary button */
+.s25-cardwrap{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:rgba(11,18,64,.42)}
+.s25-card{position:relative;width:min(620px,92%);padding:34px 34px 26px;border-radius:26px;background:#fff;color:${INK};text-align:center;font-family:${FONT};
+  box-shadow:0 14px 36px rgba(11,18,64,.45),inset 0 2px 0 rgba(255,255,255,.9),inset 0 -5px 0 rgba(31,26,46,.07);animation:s25-cardin .35s cubic-bezier(.3,1.5,.6,1) both}
 .s25[data-motion=reduced] .s25-card{animation:none}
 @keyframes s25-cardin{0%{transform:translateY(30px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
-.s25-card__kicker{position:absolute;top:-22px;left:24px;padding:6px 18px 7px;background:#e8112d;color:#fff;border:4px solid ${INK};border-radius:10px;
-  transform:rotate(-4deg);font-family:'Bungee','Arial Black',sans-serif;font-size:18px;letter-spacing:.02em;box-shadow:3px 3px 0 ${INK}}
-.s25-card__title{margin:2px 0 8px;background:none;-webkit-text-fill-color:currentColor;font-family:'Bungee','Arial Black',sans-serif;font-size:40px;line-height:1.05;color:#e8112d;text-transform:uppercase}
-.s25-card__lines p{margin:6px 0;font-family:'Lexend','Segoe UI',sans-serif;font-weight:500;font-size:24px;line-height:1.35}
-.s25-card__lines p.is-small{font-size:20px;color:#5f5f6b}
-.s25-card__stars{font-size:46px;letter-spacing:6px;line-height:1;margin:4px 0 6px;color:#d9d3e6;-webkit-text-stroke:2px ${INK}}
-.s25-card__stars .on{color:#ffcf33;display:inline-block;animation:s25-pop .5s ease-out both}
-.s25-card__keys{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.s25-go{appearance:none;display:inline-flex;align-items:center;gap:10px;padding:8px 20px 9px 10px;border-radius:16px;cursor:pointer;
-  border:4px solid ${INK};box-shadow:0 5px 0 ${INK};background:#fff;color:${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px}
-.s25-go--primary{background:#8ec640;color:#173300;animation:s25-breathe 1.4s ease-in-out infinite}
+.s25-card__kicker{position:absolute;top:-20px;left:24px;padding:6px 22px 8px 18px;background:#e8112d;color:#fff;border:0;border-radius:4px;
+  clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,4% 50%);transform:rotate(-3deg);font-family:${FONT};font-weight:600;font-size:19px;letter-spacing:.02em;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);filter:drop-shadow(0 4px 6px rgba(11,18,64,.3))}
+.s25-card__title{margin:4px 0 8px;background:none;-webkit-text-fill-color:currentColor;font-family:${FONT};font-weight:700;font-size:38px;line-height:1.1;color:#e8112d}
+.s25-card__lines p{margin:6px 0;font-family:${FONT};font-weight:500;font-size:23px;line-height:1.35}
+.s25-card__lines p.is-small{font-size:20px;color:#5f5a73}
+.s25-card__stars{display:flex;justify-content:center;gap:8px;margin:6px 0 8px;line-height:1}
+.s25-card__stars span{display:inline-block;width:50px;height:50px;color:#e3e5ee}
+.s25-card__stars span .s25-ico{width:100%;height:100%}
+.s25-card__stars .on{color:#ffdd17;filter:drop-shadow(0 2px 0 #b07a00);animation:s25-pop .5s ease-out both}
+.s25-card__keys{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.s25-go{appearance:none;display:inline-flex;align-items:center;gap:12px;padding:8px 22px 8px 8px;border:0;border-radius:18px;cursor:pointer;
+  background:#fff;color:${INK};box-shadow:0 6px 0 #c9cede,0 10px 18px rgba(11,18,64,.3);font-family:${FONT};font-weight:700;font-size:26px}
+.s25-go .s25-key{height:38px;min-width:44px;font-size:15px;box-shadow:0 4px 0 #c9cede}
+.s25-go--primary{background:linear-gradient(#8ec640,#6fae2a);color:#fff;-webkit-text-stroke:2px #3f6e12;paint-order:stroke fill;
+  box-shadow:0 6px 0 #4f8a1a,0 10px 18px rgba(11,18,64,.3);animation:s25-breathe 1.4s ease-in-out infinite}
+.s25-go--primary .s25-key{-webkit-text-stroke:0}
 .s25[data-motion=reduced] .s25-go--primary{animation:none}
-@keyframes s25-breathe{50%{transform:translateY(-3px);box-shadow:0 8px 0 ${INK}}}
-.mmk.s25-on .mmk-hud{background:#e8112d;border-bottom:4px solid #7d0718;box-shadow:none;min-height:54px}
-.mmk.s25-on .mmk-hud__title{font-family:'Bungee','Arial Black',sans-serif;color:#fff;font-size:22px;text-shadow:2px 2px 0 #7d0718}
-.mmk.s25-on .mmk-hud__label{color:#fff;font-family:'Fjalla One',sans-serif;font-size:15px}
-.mmk.s25-on .mmk-pip{background:rgba(255,255,255,.25);border:3px solid #fff;color:#fff;font-family:'Bungee',sans-serif;width:30px;height:30px}
-.mmk.s25-on .mmk-pip.is-done{background:#8ec640;color:#173300;border-color:${INK}}
-.mmk.s25-on .mmk-pip.is-current{background:#fff;color:#e8112d;border-color:${INK};box-shadow:0 3px 0 ${INK}}
-.mmk.s25-on .mmk-iconbtn{background:#fff;color:${INK};border:3px solid ${INK};box-shadow:0 3px 0 ${INK}}
-.mmk.s25-on .mmk-iconbtn[aria-pressed='true']{background:#ffcf33}
-.mmk.s25-on .mmk-caption{font-family:'Lexend',sans-serif;font-weight:600;font-size:20px;background:${INK};color:#fff;border:3px solid #fff;border-radius:14px;bottom:24px}
-.mmk.s25-on .mmk-cards{background:rgba(20,18,28,.55)}
-.mmk.s25-on .mmk-card{background:#fff;color:${INK};border:6px solid ${INK};border-radius:24px;box-shadow:8px 8px 0 ${INK}}
-.mmk.s25-on .mmk-card__kicker{display:inline-block;padding:4px 14px;background:#e8112d;color:#fff;border:3px solid ${INK};border-radius:10px;transform:rotate(-3deg);font-family:'Bungee',sans-serif}
-.mmk.s25-on .mmk-card__title{font-family:'Bungee',sans-serif;color:#e8112d;font-size:38px;text-transform:uppercase}
-.mmk.s25-on .mmk-card__lines p{font-family:'Lexend',sans-serif;font-weight:500;font-size:22px;color:${INK}}
-.mmk.s25-on .mmk-card__score .mmk-hud__num{color:${INK};font-family:'Bungee',sans-serif}.mmk.s25-on .mmk-card__score .mmk-hud__label{color:#5f5f6b}
-.mmk.s25-on .mmk-prompt{font-family:'Lexend',sans-serif;color:${INK}}
-.mmk.s25-on .mmk-card .star{color:#d9d3e6}.mmk.s25-on .mmk-card .star.is-on{color:#ffcf33;-webkit-text-stroke:2px ${INK}}
+@keyframes s25-breathe{50%{transform:translateY(-3px)}}
+/* the host title bar inside a stage game: Fredoka, soft keycap buttons (the overworld's host bar) */
+.mmk.s25-on .mmk-hud{background:var(--s25-bar,#e8112d);border-bottom:0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.14);min-height:58px;font-family:${FONT}}
+.mmk.s25-on .mmk-hud__title{font-family:${FONT};font-weight:700;color:#fff;font-size:25px;letter-spacing:.01em;-webkit-text-stroke:4px rgba(31,26,46,.35);paint-order:stroke fill;text-shadow:0 3px 8px rgba(11,18,64,.3)}
+.mmk.s25-on .mmk-hud .mmk-hud__label{color:rgba(255,255,255,.85);font-family:${FONT};font-weight:600;font-size:15px;letter-spacing:.03em}
+.mmk.s25-on .mmk-pip{background:rgba(255,255,255,.28);border:0;color:#fff;font-family:${FONT};font-weight:600;font-size:15px;width:30px;height:30px}
+.mmk.s25-on .mmk-pip.is-done{background:#8ec640;color:#fff}
+.mmk.s25-on .mmk-pip.is-current{background:#fff;color:${INK};box-shadow:0 3px 0 #c9cede}
+.mmk.s25-on .mmk-hud__num{font-family:${FONT};font-weight:600}
+.mmk.s25-on .mmk-iconbtn{background:#fff;color:${INK};border:0;border-radius:12px;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.3);font-family:${FONT};font-weight:600}
+.mmk.s25-on .mmk-iconbtn[aria-pressed='true']{background:#ffdd17}
+.mmk.s25-on .mmk-caption{font-family:${FONT};font-weight:500;font-size:20px;background:rgba(31,26,46,.86);color:#fff;border:0;border-radius:999px;padding:7px 20px;bottom:24px;box-shadow:0 6px 18px rgba(11,18,64,.35)}
+.mmk.s25-on .mmk-cards{background:rgba(11,18,64,.45)}
+.mmk.s25-on .mmk-card{background:#fff;color:${INK};border:0;border-radius:26px;box-shadow:0 14px 36px rgba(11,18,64,.45);font-family:${FONT}}
+.mmk.s25-on .mmk-card__kicker{display:inline-block;padding:4px 16px;background:#e8112d;color:#fff;border:0;border-radius:999px;transform:rotate(-3deg);font-family:${FONT};font-weight:600}
+.mmk.s25-on .mmk-card__title{font-family:${FONT};font-weight:700;color:#e8112d;font-size:36px;text-shadow:none}
+.mmk.s25-on .mmk-card__lines p{font-family:${FONT};font-weight:500;font-size:22px;color:${INK}}
+.mmk.s25-on .mmk-card__score .mmk-hud__num{color:${INK};font-family:${FONT};font-weight:700}.mmk.s25-on .mmk-card__score .mmk-hud__label{color:#5f5a73}
+.mmk.s25-on .mmk-prompt{font-family:${FONT};font-weight:600;color:${INK}}
+.mmk.s25-on .mmk-card .star{color:#e3e5ee}.mmk.s25-on .mmk-card .star.is-on{color:#ffdd17}
+.mmk.s25-on .mmk-veil{background:rgba(11,18,64,.45)}
+.mmk.s25-on .mmk-veil__box{background:#fff;color:${INK};border:0;border-radius:26px;box-shadow:0 14px 36px rgba(11,18,64,.45);font-family:${FONT}}
+.mmk.s25-on .mmk-veil__title{font-family:${FONT};font-weight:700;color:#e8112d;text-shadow:none;text-transform:none;font-size:34px}
+.mmk.s25-on .mmk-menu__kicker{display:inline-block;padding:3px 14px;margin-bottom:6px;color:#fff;background:#e8112d;border:0;border-radius:999px;transform:rotate(-3deg);font-family:${FONT};font-weight:600}
+.mmk.s25-on .mmk-menu__item{color:${INK};background:#fff;border:0;border-radius:16px;box-shadow:0 4px 0 #dfe1ea,0 6px 14px rgba(11,18,64,.15);font-family:${FONT};font-weight:600}
+.mmk.s25-on .mmk-menu__item.is-sel{outline:0;background:#fff4c2;box-shadow:inset 0 0 0 3px #ffcf33,0 4px 0 #e8d48a}
+.mmk.s25-on .mmk-menu__val{color:#5f5a73;background:#eef0f6;border:0;border-radius:999px;font-family:${FONT};font-weight:600}
+.mmk.s25-on .mmk-menu__val.is-on{color:#fff;background:#8ec640}
+.mmk.s25-on .mmk-menu__help{color:#5f5a73;font-family:${FONT};font-weight:500}
+.mmk.s25-on .mmk-menu__keys{color:${INK};font-family:${FONT}}
+.mmk.s25-on .keycap{font-family:${FONT};font-weight:600;border:0;border-radius:10px;background:#fff;color:${INK};box-shadow:0 4px 0 #c9cede}
 `;
 
 let cssUsers = 0;
@@ -231,6 +316,16 @@ function releaseCss(doc) {
   cssUsers = Math.max(0, cssUsers - 1);
   if (!cssUsers) { const st = doc.querySelector('style[data-s25]'); if (st) st.remove(); }
 }
+
+/** True for light candy colors (yellow, cyan …): the rail word is ink there, white elsewhere. */
+function isLight(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.62;
+}
+/** 'Cocoa Count Café' → 'COCOACOUNTCAFE': compare words, not accents, emoji or punctuation. */
+const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function h(doc, tag, cls, text) {
   const n = doc.createElement(tag);
@@ -260,9 +355,11 @@ export function createStage25d(root, kit, opts = {}) {
   if (!root || root.nodeType !== 1) throw new TypeError('createStage25d: root must be an element');
   const doc = root.ownerDocument, win = doc.defaultView;
   ensureCss(doc);
+  try { if (doc.fonts && doc.fonts.load) { doc.fonts.load('600 20px Fredoka').catch(() => {}); doc.fonts.load('700 20px Fredoka').catch(() => {}); } } catch (_) { /* no FontFace API */ }
   let reducedMotion = !!kit.reducedMotion;      // live: the pause menu's "Less motion" changes it
   const params = new URLSearchParams(win.location.search);
   let tier = opts.quality === 'low' || opts.quality === 'high' ? opts.quality : (params.get('quality') || 'auto');
+  const tierLocked = params.get('quality') === 'low' || params.get('quality') === 'high';   // a tier asked for in the URL stays
   if (tier !== 'low' && tier !== 'high') {
     const cores = (win.navigator && win.navigator.hardwareConcurrency) || 4;
     const mem = (win.navigator && win.navigator.deviceMemory) || 8;
@@ -295,6 +392,21 @@ export function createStage25d(root, kit, opts = {}) {
   root.appendChild(shell);
 
   const offs = [];
+  // Text arrows set by game code ('→' in a .s25-key or a rail glyph) become the vector icons.
+  if (typeof win.MutationObserver === 'function') {
+    const mo = new win.MutationObserver((recs) => {
+      for (const r of recs) {
+        const n = r.type === 'characterData' ? r.target.parentElement : r.target;
+        if (n && n.nodeType === 1) { upgradeKeys(n); if (n.closest) { const k = n.closest('.s25-key,.s25-tool__glyph'); if (k && k !== n) upgradeKeys(k); } }
+      }
+    });
+    mo.observe(shell, { childList: true, subtree: true, characterData: true });
+    offs.push(() => mo.disconnect());
+  }
+  // The game's name lives in the host title bar only: a pin, card kicker or card title that repeats it is dropped.
+  const gameTitle = () => { const t = kit.el && kit.el.querySelector('.mmk-hud__title'); return norm(t && t.textContent); };
+  const isTitle = (text) => { const g = gameTitle(); return g.length >= 4 && norm(text) === g; };
+  const dropTitle = (text) => (text == null ? text : String(text).split('·').map((x) => x.trim()).filter((x) => x && !isTitle(x)).join(' · '));
   const railBtns = {};
   // A rail button is the key itself: it skips the one-switch scanner (older kits have no pressDirect).
   const press = (key, ms) => (kit.keys.pressDirect ? kit.keys.pressDirect(key, ms) : kit.keys.press(key, ms));
@@ -304,7 +416,10 @@ export function createStage25d(root, kit, opts = {}) {
     b.type = 'button';
     b.style.setProperty('--c', t.color || '#2ee6e6');
     const glyph = t.glyph || KEYCAP[t.key] || t.key;
-    b.append(h(doc, 'span', 's25-tool__glyph' + (String(glyph).length > 2 ? ' is-word' : ''), glyph), h(doc, 'span', 's25-tool__label', t.label || ''));
+    const gEl = h(doc, 'span', 's25-tool__glyph' + (String(glyph).length > 2 ? ' is-word' : ''), glyph);
+    b.append(gEl, h(doc, 'span', 's25-tool__label', t.label || ''));
+    upgradeKeys(gEl);
+    if (isLight(t.color || '#2ee6e6')) b.classList.add('is-light');
     b.setAttribute('aria-label', `${t.label || ''} (${KEYCAP[t.key] || t.key})`);
     if (t.hold) {
       // Hold buttons: the key stays down while the pointer does (a mouse/touch stand-in for holding a pad).
@@ -346,12 +461,19 @@ export function createStage25d(root, kit, opts = {}) {
     }));
   }
   const tkeys = {};
+  // F / G: icon-only keycaps (a hint bulb, a menu of dots), the overworld's host-bar look. The word is the tooltip.
+  const T_ICON = { f: 'bulb', g: 'dots' };
   for (const t of opts.transport || []) {
-    const k = h(doc, 'div', 's25-tkey');
-    k.append(h(doc, 'span', 's25-key', KEYCAP[t.key] || t.key), t.label || '');
+    const k = h(doc, 'button', 's25-tkey');
+    k.type = 'button';
+    const word = t.label ? t.label.charAt(0) + t.label.slice(1).toLowerCase() : (KEYCAP[t.key] || t.key);
+    k.setAttribute('aria-label', `${word} (${KEYCAP[t.key] || t.key})`); k.title = `${word} (${KEYCAP[t.key] || t.key})`;
+    if (T_ICON[t.key]) k.innerHTML = iconSvg(T_ICON[t.key]); else k.textContent = t.label || KEYCAP[t.key] || t.key;
+    k.addEventListener('click', () => { press(t.key, 90); kit.focus && kit.focus(); });
     transport.appendChild(k);
     tkeys[t.key] = k;
   }
+  if (tkeys.f && kit.el) kit.el.classList.add('s25-hasF');      // the host bar's "?" is the same hint: say it once
   const counts = {};
   for (const c of opts.hud || []) {
     const box = h(doc, 'div', 's25-count');
@@ -398,6 +520,73 @@ export function createStage25d(root, kit, opts = {}) {
   const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(-8, 16, 10);
   scene.add(hemi, sun);
+
+  // ── premium look (default for games; an overworld with its own pipeline opts out by passing render/manualCamera):
+  // soft PCF shadows from the key light, Neutral tone mapping, and on HIGH an HDR composer
+  // (RenderPass → gentle UnrealBloom, threshold above lit white so only glows bloom → Output → SMAA). LOW: none of it.
+  const premium = opts.premium !== false && !opts.manualCamera && !opts.render;
+  const SUN_DIR = new THREE.Vector3(-8, 16, 10).normalize();
+  if (premium) {
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = opts.exposure || 1.12;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = tier !== 'low';
+    sun.castShadow = tier !== 'low';
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+    scene.add(sun.target);
+  }
+  function aimSun() {
+    // the shadow box covers the framed play area (camera fit) around the camera target
+    const half = Math.max(10, Math.max(camO.fit[0], camO.fit[1] * 1.6) * 0.62);
+    const sc = sun.shadow.camera;
+    if (sc.right !== half) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = 140; sc.updateProjectionMatrix(); }
+    sun.target.position.set(camTarget.x, 0, camTarget.z);
+    sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 60);
+    sun.target.updateMatrixWorld();
+  }
+  // Every lit, opaque mesh casts and receives (games build with S.box/S.mat, so this covers them); things marked
+  // userData.noCast (ground, far hills, clouds) only receive; Basic/unlit, transparent, points and sprites stay out.
+  const shadowSeen = new WeakSet();
+  function scanShadows() {
+    scene.traverse((o) => {
+      if (shadowSeen.has(o)) return;
+      shadowSeen.add(o);
+      if (!o.isMesh) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!m || m.isMeshBasicMaterial || m.isShadowMaterial || m.isShaderMaterial || m.isRawShaderMaterial) return;
+      o.receiveShadow = true;
+      if (!m.transparent && !o.userData.noCast) o.castShadow = true;
+    });
+  }
+  let post = null, postMods = null, mainCalls = 0;
+  function buildPost() {
+    if (post) { try { post.composer.dispose(); } catch (_) { /* gone */ } post = null; }
+    if (!premium || !postMods || tier === 'low' || !alive || opts.post === false) return;
+    const { EffectComposer, RenderPass, UnrealBloomPass, OutputPass, SMAAPass } = postMods;
+    const pr = renderer.getPixelRatio();
+    const composer = new EffectComposer(renderer);       // HalfFloat targets: HDR into the bloom
+    composer.setPixelRatio(pr); composer.setSize(vw, vh);
+    const rp = new RenderPass(scene, camera);
+    const r0 = rp.render.bind(rp);
+    rp.render = (...a) => { const c0 = renderer.info.render.calls; r0(...a); mainCalls = renderer.info.render.calls - c0; };
+    composer.addPass(rp);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(Math.max(2, vw / 2), Math.max(2, vh / 2)), opts.bloom == null ? 0.42 : opts.bloom, 0.5, 1.08);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+    composer.addPass(new SMAAPass(vw * pr, vh * pr));
+    post = { composer, bloom };
+  }
+  if (premium && opts.post !== false) {
+    Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+      import('three/addons/postprocessing/SMAAPass.js'),
+    ]).then((m) => {
+      postMods = Object.assign({}, ...m);
+      buildPost();
+    }).catch(() => { /* no import map on this page: shadows + tone mapping only */ });
+  }
 
   // Toon ramp: three soft steps, bright, so candy colors stay candy.
   const ramp = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
@@ -596,6 +785,7 @@ export function createStage25d(root, kit, opts = {}) {
   function backdrop(o = {}) {
     const groundCol = opts.ground || '#bff3d6';
     const ground = new THREE.Mesh(own(new THREE.CircleGeometry(90, 40).rotateX(-Math.PI / 2)), mat(groundCol));
+    ground.userData.noCast = true;
     scene.add(ground);
     // far hills (one instanced draw)
     const hills = o.hills || ['#8ee6b8', '#7fd6f0', '#b6a6ff', '#ffb3d6'];
@@ -604,7 +794,7 @@ export function createStage25d(root, kit, opts = {}) {
       const x = -70 + i * 13 + (i % 2) * 4, s = 9 + ((i * 7) % 5) * 2.2;
       hIns.set(i, x, -s * 0.35, -48 - (i % 3) * 6, s * 1.5, s * 0.55, s * 0.6, 0, hills[i % hills.length]);
     }
-    hIns.count(12); hIns.commit();
+    hIns.count(12); hIns.commit(); hIns.mesh.userData.noCast = true;
     // trees (two instanced draws)
     if (o.trees !== false) {
       const spots = o.trees || [[-19, -10], [-23, -16], [20, -12], [25, -18], [-29, -6], [30, -6], [-14, -20], [15, -22]];
@@ -635,6 +825,7 @@ export function createStage25d(root, kit, opts = {}) {
     const nC = o.clouds == null ? 5 : o.clouds;
     if (nC) {
       cloudIns = instanced(geo.sphere(1, 9), mat('#ffffff'), nC * 3);
+      cloudIns.mesh.userData.noCast = true;
       for (let i = 0; i < nC; i++) clouds.push({ x: -40 + i * 19, y: 15 + (i % 3) * 2.5, z: -36 - (i % 2) * 6, s: 1.6 + (i % 3) * 0.5, v: 0.5 + (i % 3) * 0.25 });
       cloudIns.count(nC * 3);
     }
@@ -673,13 +864,15 @@ export function createStage25d(root, kit, opts = {}) {
     if (!(content && content.nodeType === 1)) { if (o.html) inner.innerHTML = content; else inner.textContent = content == null ? '' : String(content); }
     el.appendChild(inner);
     pinsEl.appendChild(el);
+    const dup = () => el.classList.toggle('is-dup', isTitle(inner.textContent));
     const rec = { el, inner, target, o, last: '', shown: true, pt: { x: 0, y: 0 },
-      set(v, html) { if (html || o.html) inner.innerHTML = v; else inner.textContent = v == null ? '' : String(v); return rec; },
+      set(v, html) { if (html || o.html) inner.innerHTML = v; else inner.textContent = v == null ? '' : String(v); dup(); return rec; },
       show(on = true) { rec.shown = !!on; el.style.display = on ? '' : 'none'; return rec; },
       remove() { el.remove(); const i = pins.indexOf(rec); if (i >= 0) pins.splice(i, 1); },
       retarget(t) { rec.target = t; return rec; },
     };
     pins.push(rec);
+    dup(); upgradeKeys(el);
     placePin(rec);
     return rec;
   }
@@ -732,13 +925,14 @@ export function createStage25d(root, kit, opts = {}) {
       wrap.setAttribute('data-keys-ignore', '');
       const c = h(doc, 'div', 's25-card');
       c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'true');
-      if (o.kicker) c.appendChild(h(doc, 'div', 's25-card__kicker', o.kicker));
-      if (o.title) { const t = h(doc, 'div', 's25-card__title', o.title); t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '2'); c.appendChild(t); }
+      const kicker = dropTitle(o.kicker);
+      if (kicker) c.appendChild(h(doc, 'div', 's25-card__kicker', kicker));
+      if (o.title && !isTitle(o.title)) { const t = h(doc, 'div', 's25-card__title', o.title); t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '2'); c.appendChild(t); }
       if (o.stars) {
         const s = h(doc, 'div', 's25-card__stars');
         const [n, max] = o.stars;
         s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} of ${max} stars`);
-        for (let k = 1; k <= max; k++) { const st = h(doc, 'span', k <= n ? 'on' : '', '★'); st.style.animationDelay = `${k * 0.15}s`; s.appendChild(st); }
+        for (let k = 1; k <= max; k++) { const st = h(doc, 'span', k <= n ? 'on' : ''); st.innerHTML = iconSvg('star'); st.style.animationDelay = `${k * 0.15}s`; s.appendChild(st); }
         c.appendChild(s);
       }
       if (o.lines && o.lines.length) {
@@ -762,12 +956,18 @@ export function createStage25d(root, kit, opts = {}) {
         if (key) { try { kit.sfx.blip(); } catch (_) { /* muted */ } }
         resolve(key);
       };
+      // Say it once: the card shows ONE button (the primary key, else the first). Its other keys still work.
+      const shown = ks.find((k) => k.primary) || ks[0];
       for (const k of ks) {
-        const b = h(doc, 'button', 's25-go' + (k.primary ? ' s25-go--primary' : ''));
-        b.type = 'button';
-        b.append(h(doc, 'span', 's25-key', KEYCAP[k.key] || k.key), k.label);
-        b.addEventListener('click', () => close(k.key));
-        row.appendChild(b);
+        if (k === shown) {
+          const b = h(doc, 'button', 's25-go s25-go--primary');
+          b.type = 'button';
+          const cap = h(doc, 'span', 's25-key'); cap.innerHTML = keyFace(k.key);
+          b.append(cap, k.label || '');
+          b.setAttribute('aria-label', `${k.label || ''} (${KEYCAP[k.key] || k.key})`);
+          b.addEventListener('click', () => close(k.key));
+          row.appendChild(b);
+        }
         const keysFor = k.key === 'space' ? ['space', 'click'] : [k.key];
         handlers.push(kit.keys.on(keysFor, () => { if (win.performance.now() - shownAt >= (CARD_GUARD_MS * tScale()) / Math.max(1, kit.speed || 1)) close(k.key); }));
       }
@@ -804,6 +1004,7 @@ export function createStage25d(root, kit, opts = {}) {
     const [fw, fh] = camO.fit;
     camDist = Math.max((fh / 2) / t, (fw / 2) / (t * camera.aspect)) * 1.02;
     camera.updateProjectionMatrix();
+    if (post) { const pr = renderer.getPixelRatio(); post.composer.setPixelRatio(pr); post.composer.setSize(vw, vh); }
     if (!opts.manualCamera) placeCamera(0);
     for (const fn of resizeFns) { try { fn(vw, vh); } catch (err) { console.error('[stage25d] onResize', err); } }
   }
@@ -824,6 +1025,7 @@ export function createStage25d(root, kit, opts = {}) {
   // ── the loop ──
   const fns = [];
   let railScanning = false;
+  let frameN = 0;
   let raf = 0, alive = true, lastKT = kit.time, lastRender = 0, fps = 60, fpsN = 0, fpsT = 0, slowFrames = 0, gameT = 0;
   function loop(now) {
     if (!alive) return;
@@ -832,7 +1034,7 @@ export function createStage25d(root, kit, opts = {}) {
     const realDt = lastRender ? Math.min(0.1, (now - lastRender) / 1000) : 1 / 60;
     lastRender = now;
     fpsN++; fpsT += realDt;
-    if (fpsT >= 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; if (fps < 26 && tier === 'high' && opts.autoTier !== false) { if (++slowFrames >= 3) setTier('low'); } else slowFrames = 0; }
+    if (fpsT >= 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; if (fps < 26 && tier === 'high' && opts.autoTier !== false && !tierLocked) { if (++slowFrames >= 3) setTier('low'); } else slowFrames = 0; }
     let dt = Math.max(0, Math.min(0.1, kit.time - lastKT));
     lastKT = kit.time;
     if (hitT > 0) { hitT -= dt; dt = 0; }
@@ -850,13 +1052,25 @@ export function createStage25d(root, kit, opts = {}) {
     for (const p of pins) placePin(p);
     const scanning = !!(kit.scan && kit.settings && kit.settings.oneSwitch && kit.scan.on);
     if (scanning !== railScanning) { railScanning = scanning; rail.classList.toggle('is-scanning', scanning); }
-    if (renderHook) renderHook(renderer, scene, camera, realDt); else renderer.render(scene, camera);
+    if (renderHook) renderHook(renderer, scene, camera, realDt);
+    else if (premium) {
+      if (tier !== 'low') { if ((frameN++ % 20) === 0) scanShadows(); aimSun(); }
+      renderer.info.reset();
+      if (post) post.composer.render(realDt);
+      else { renderer.render(scene, camera); mainCalls = renderer.info.render.calls; }
+    } else renderer.render(scene, camera);
   }
   function setTier(t) {
     tier = t; shell.dataset.tier = t;
     renderer.setPixelRatio(Math.min(win.devicePixelRatio || 1, maxPR()));
+    if (premium) {
+      renderer.shadowMap.enabled = t !== 'low'; sun.castShadow = t !== 'low';
+      scene.traverse((x) => { if (x.material) for (const m of [].concat(x.material)) m.needsUpdate = true; });
+      buildPost();
+    }
     layout();
   }
+  if (premium) renderer.info.autoReset = false;
   layout();
   raf = win.requestAnimationFrame(loop);
 
@@ -884,6 +1098,8 @@ export function createStage25d(root, kit, opts = {}) {
     mat, geo, box, cyl, sphere, cone, group, instanced, blob, blobs, mat2d, sprite, backdrop,
     burst, bump, hitPause, shout, pin, project, card,
     keycap: (n) => KEYCAP[n] || String(n).toUpperCase(),
+    /** Keycap inner HTML: a vector arrow or the board word ('space' → SPACE). Put it in a .s25-key. */
+    keyFace,
     colors: CANDY,
     hud: {
       set(id, v) { const c = counts[id]; if (c) { const s = v == null ? '' : String(v); if (c.v.textContent !== s) c.v.textContent = s; c.box.hidden = v == null; } },
@@ -896,7 +1112,7 @@ export function createStage25d(root, kit, opts = {}) {
       flash(key) { const b = railBtns[key]; if (!b) return; b.classList.add('is-lit'); win.setTimeout(() => b.classList.remove('is-lit'), 160); },
     },
     strip: { flash: flashT },
-    stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), tier }; },
+    stats() { return { calls: premium ? mainCalls : renderer.info.render.calls, triangles: renderer.info.render.triangles, fps: Math.round(fps), tier, post: !!post, shadows: premium && tier !== 'low' }; },
     destroy() {
       if (!alive) return;
       alive = false;
@@ -904,12 +1120,13 @@ export function createStage25d(root, kit, opts = {}) {
       if (ro) ro.disconnect();
       for (const off of offs) { try { off(); } catch (_) { /* gone */ } }
       if (cardOpen) cardOpen.close(null);
+      if (post) { try { post.composer.dispose(); } catch (_) { /* gone */ } post = null; }
       scene.traverse((o) => { if (o.geometry) owned.add(o.geometry); if (o.material) owned.add(o.material); });
       for (const x of owned) { try { x.dispose(); } catch (_) { /* already gone */ } }
       owned.clear(); matCache.clear(); geoCache.clear();
       try { renderer.dispose(); renderer.forceContextLoss(); } catch (_) { /* lost */ }
       shell.remove();
-      if (kit.el) kit.el.classList.remove('s25-on');
+      if (kit.el) kit.el.classList.remove('s25-on', 's25-hasF');
       releaseCss(doc);
       fns.length = 0; resizeFns.length = 0; renderHook = null; pins.length = 0; sprites.length = 0; parts.length = 0;
     },

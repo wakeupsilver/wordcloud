@@ -302,6 +302,7 @@ export function snowyGround(S, o = {}) {
   const T = S.THREE;
   const col = o.color || HOLIDAY.snow;
   const ground = new T.Mesh(new T.CircleGeometry(o.r || 90, 48).rotateX(-Math.PI / 2), S.mat(col));
+  ground.userData.noCast = true;                     // receives the key light's shadows, never casts
   S.scene.add(ground);
   const spots = o.drifts || [[-17, -9, 3.2], [-12, -12, 2.4], [15, -10, 3], [20, -6, 2.6], [-22, -3, 2.8], [23, 1, 2.2], [-5, -14, 2.2], [7, -15, 2.6], [-19, 5, 2], [19, 7, 2.3]];
   const d = S.instanced(S.geo.sphere(1, 14), S.mat('#ffffff'), spots.length, { colors: true });
@@ -330,7 +331,7 @@ export function winterBackdrop(S, o = {}) {
     const x = -72 + i * 13 + (i % 2) * 4, s = 9 + ((i * 7) % 5) * 2.2;
     hIns.set(i, x, -s * 0.3, -46 - (i % 3) * 6, s * 1.5, s * 0.55, s * 0.6, 0, hills[i % hills.length]);
   }
-  hIns.count(12); hIns.commit();
+  hIns.count(12); hIns.commit(); hIns.mesh.userData.noCast = true;
   // mountains (rock + snow cap)
   if (o.mountains !== false) {
     const rock = night ? ['#5d6cb8', '#4b5aa6', '#6a78c2'] : ['#8fb3e8', '#7aa3df', '#a2c1ee'];
@@ -342,6 +343,7 @@ export function winterBackdrop(S, o = {}) {
       mc.set(i, x, h - 2 - h * 0.17 + 0.02, z, r * 0.35 * 1.02, h * 0.35, r * 0.35 * 1.02, i * 0.4, '#ffffff');
     });
     mr.count(M.length); mc.count(M.length); mr.commit(); mc.commit();
+    mr.mesh.userData.noCast = mc.mesh.userData.noCast = true;
   }
   // pine forest: trunk + 3 green tiers + 3 snow caps per tree, 3 draws for the lot
   let pines = null;
@@ -886,15 +888,22 @@ export function firework(S, o = {}) {
 /* ───────────────────────────── labels on the stage ───────────────────────────── */
 
 /**
- * A keycap + word pinned to a 3D spot: "[→] OPEN". The way every holiday game tells kids what a key does.
+ * A word pinned to a 3D spot: "OPEN" on the drawer the key opens. SAY IT ONCE: the key → action pair lives on the
+ * rail only, so the pin shows just the word (or an icon), no keycap. Pass { key: true } for the rare spot that
+ * really must show the key (a pad-test, a two-player legend); the rail is the place for it everywhere else.
  * keyPin(S, 'space', 'LIGHTS', tree.top, { anchor: 'bottom' }) → the S.pin record (set, show, remove)
+ * A keycap that later game code puts into this pin (rec.set('<span class="s25-key">…')) stays hidden too.
  */
 export function keyPin(S, key, label, target, o = {}) {
+  ensureCss(S);
   const esc = (x) => String(x).replace(/[&<>]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
-  const html = `<span class="s25-key">${esc(S.keycap(key))}</span>${label ? ' ' + esc(label) : ''}`;
-  return S.pin(html, target, { html: true, cls: 's25-pill' + (o.ink ? ' s25-pill--ink' : '') + (o.cls ? ' ' + o.cls : ''), anchor: o.anchor || 'bottom', offset: o.offset });
+  const face = S.keyFace ? S.keyFace(key) : esc(S.keycap(key));
+  const html = o.key || !label ? `<span class="s25-key">${face}</span>${label ? ' ' + esc(label) : ''}` : esc(label);
+  return S.pin(html, target, { html: true, cls: 's25-pill' + (o.key || !label ? '' : ' fx-keypin') + (o.ink ? ' s25-pill--ink' : '') + (o.cls ? ' ' + o.cls : ''), anchor: o.anchor || 'bottom', offset: o.offset });
 }
 
+const FONT = "'Fredoka','Nunito','Varela Round',system-ui,sans-serif";
+// Soft plush panels, one family (Fredoka), vector keycaps (the stage turns text arrows into icons).
 const CSS = `
 .fx-dress .s25-frame::before{content:'';position:absolute;left:26px;right:26px;top:-7px;height:22px;pointer-events:none;z-index:0;
   background:radial-gradient(circle at 50% 0,#fff 0 10px,transparent 11px) 0 4px/30px 18px repeat-x,
@@ -903,41 +912,42 @@ const CSS = `
 .fx-dress .s25-strip{position:relative;z-index:1}
 .fx-dress .s25-card__kicker{background:var(--fx-kicker,#e8112d)}
 .fx-dress .s25-card__title{color:var(--fx-title,#e8112d)}
+.fx-keypin .s25-key{display:none}
 .fx-bend{position:absolute;top:22px;right:16px;max-height:calc(100% - 38px);z-index:6;width:min(400px,48%);display:flex;flex-direction:column;gap:6px;padding:30px 14px 12px;
-  background:#fff;color:${INK};border:5px solid ${INK};border-radius:22px;box-shadow:7px 7px 0 ${INK};font-family:'Lexend','Segoe UI',sans-serif;
+  background:#fff;color:${INK};border-radius:24px;box-shadow:0 14px 36px rgba(11,18,64,.45),inset 0 -4px 0 rgba(31,26,46,.07);font-family:${FONT};
   transform:translateX(calc(100% + 40px));transition:transform .3s cubic-bezier(.3,1.35,.6,1);pointer-events:none}
 .fx-bend.is-open{transform:none}
 .fx-bend--left{right:auto;left:16px;transform:translateX(calc(-100% - 40px))}
-.fx-pads{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:30px 22px 14px;background:#fff;color:${INK};
-  border:5px solid ${INK};border-radius:22px;box-shadow:7px 7px 0 ${INK};text-align:center;font-family:'Lexend','Segoe UI',sans-serif;pointer-events:none}
-.fx-pads__kick{position:absolute;top:-20px;left:18px;padding:5px 16px 6px;background:#8ec640;color:${INK};border:4px solid ${INK};border-radius:10px;
-  transform:rotate(-3deg);box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px}
-.fx-pads__grid{display:grid;grid-template-columns:repeat(3,auto);gap:8px;justify-content:center;margin:4px 0 10px}
-.fx-pads__cap.s25-key{min-width:64px;height:52px;font-size:18px;opacity:.45}
-.fx-pads__cap.is-on{opacity:1;background:#8ec640}
-.fx-pads__cap.is-on::after{content:' ✓'}
+.fx-pads{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:32px 26px 16px;background:#fff;color:${INK};
+  border-radius:24px;box-shadow:0 14px 36px rgba(11,18,64,.45),inset 0 -4px 0 rgba(31,26,46,.07);text-align:center;font-family:${FONT};pointer-events:none}
+.fx-pads__kick,.fx-bend__kick{position:absolute;top:-19px;left:20px;padding:6px 22px 8px 18px;background:#2ab573;color:#fff;border-radius:4px;
+  clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,4% 50%);transform:rotate(-3deg);font-family:${FONT};font-weight:600;font-size:19px;letter-spacing:.02em;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);filter:drop-shadow(0 4px 6px rgba(11,18,64,.3))}
+.fx-bend__kick{background:${HOLIDAY.bend}}
+.fx-pads__grid{display:grid;grid-template-columns:repeat(3,auto);gap:10px;justify-content:center;margin:6px 0 12px}
+.fx-pads__cap.s25-key{min-width:64px;height:52px;font-size:17px;opacity:.45;border-radius:14px;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.2)}
+.fx-pads__cap.s25-key .s25-ico{width:28px;height:28px}
+.fx-pads__cap.is-on{opacity:1;background:#8ec640;color:#fff;box-shadow:0 5px 0 #4f8a1a,0 8px 14px rgba(11,18,64,.2)}
 .fx-pads__cap.is-nudge{opacity:1;outline:4px solid #ffcf33;outline-offset:3px;animation:fx-nudge 1.4s ease-in-out infinite}
 .s25[data-motion=reduced] .fx-pads__cap.is-nudge{animation:none}
 @keyframes fx-nudge{50%{transform:scale(1.12)}}
-.fx-pads__line{font-size:20px;font-weight:600}
+.fx-pads__line{font-size:21px;font-weight:600}
 .s25[data-motion=reduced] .fx-bend{transition:none}
-.fx-bend__kick{position:absolute;top:-20px;left:18px;padding:5px 16px 6px;background:${HOLIDAY.bend};color:#fff;border:4px solid ${INK};border-radius:10px;
-  transform:rotate(-3deg);box-shadow:3px 3px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:20px;text-shadow:2px 2px 0 ${INK}}
-.fx-bend__rows{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:2px 6px 6px 0}
-.fx-bend__row{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 8px 4px 12px;border-radius:14px;border:3px solid transparent}
-.fx-bend__row.is-sel{background:#ffcf33;border-color:${INK};box-shadow:3px 3px 0 ${INK}}
-.fx-bend__label{flex:1;min-width:0;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:22px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fx-bend__val{display:inline-flex;align-items:center;justify-content:center;min-width:92px;padding:3px 12px 4px;border-radius:999px;background:${INK};color:#fff;
-  font-family:'Bungee','Arial Black',sans-serif;font-size:19px;line-height:1.1;white-space:nowrap}
-.fx-bend__val .s25-key{min-width:30px;height:28px;font-size:15px;margin:-2px 0}
+.fx-bend__rows{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:2px 2px 6px 0}
+.fx-bend__row{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 8px 4px 14px;border-radius:16px}
+.fx-bend__row.is-sel{background:#fff4c2;box-shadow:inset 0 0 0 3px #ffcf33}
+.fx-bend__label{flex:1;min-width:0;font-weight:600;font-size:20px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-bend__val{display:inline-flex;align-items:center;justify-content:center;min-width:92px;padding:5px 14px;border-radius:999px;background:${INK};color:#fff;
+  font-weight:600;font-size:18px;line-height:1.1;white-space:nowrap}
+.fx-bend__val .s25-key{min-width:30px;height:26px;font-size:13px;margin:-2px 0;box-shadow:0 3px 0 #c9cede}
 .fx-bend__val.is-bump{animation:s25-pop .3s ease-out}
 .fx-bend__arrow{visibility:hidden}
 .fx-bend__row.is-sel .fx-bend__arrow{visibility:visible}
-.fx-bend__arrow.s25-key{min-width:30px;height:30px;font-size:15px}
-.fx-bend__foot{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;padding-top:6px;border-top:3px dashed #d9d3e6;
-  font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;letter-spacing:.03em}
+.fx-bend__arrow.s25-key{min-width:30px;height:30px;padding:0 4px}
+.fx-bend__foot{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;padding-top:8px;border-top:2px solid #eceef4;
+  font-weight:600;font-size:16px;letter-spacing:.02em;color:#5f5a73}
 .fx-bend__foot span{display:inline-flex;align-items:center;gap:5px}
-.fx-bend__foot .s25-key{min-width:28px;height:26px;font-size:13px;padding:0 6px}
+.fx-bend__foot .s25-key{min-width:28px;height:26px;font-size:12px;padding:0 6px;box-shadow:0 3px 0 #c9cede}
 `;
 function ensureCss(S) {
   const r = reg(S);
@@ -989,7 +999,7 @@ export function bendPanel(S, kit, rows, o = {}) {
   const list = doc.createElement('div'); list.className = 'fx-bend__rows';
   const foot = doc.createElement('div'); foot.className = 'fx-bend__foot';
   const closeKey = o.closeKey || 'space';
-  const key = (k) => `<span class="s25-key">${S.keycap(k)}</span>`;
+  const key = (k) => `<span class="s25-key">${S.keyFace ? S.keyFace(k) : S.keycap(k)}</span>`;
   foot.innerHTML = `<span>${key('up')}${key('down')} PICK</span><span>${key('left')}${key('right')} CHANGE</span><span>${key(closeKey)} DONE</span>`;
   el.append(kick, list, foot);
   S.view.appendChild(el);
@@ -999,9 +1009,9 @@ export function bendPanel(S, kit, rows, o = {}) {
     r.def = r.value;
     const line = doc.createElement('div'); line.className = 'fx-bend__row';
     const lab = doc.createElement('span'); lab.className = 'fx-bend__label'; lab.textContent = r.label || r.id;
-    const la = doc.createElement('span'); la.className = 's25-key fx-bend__arrow'; la.textContent = '←';
+    const la = doc.createElement('span'); la.className = 's25-key fx-bend__arrow'; la.innerHTML = S.keyFace ? S.keyFace('left') : '←';
     const val = doc.createElement('span'); val.className = 'fx-bend__val';
-    const ra = doc.createElement('span'); ra.className = 's25-key fx-bend__arrow'; ra.textContent = '→';
+    const ra = doc.createElement('span'); ra.className = 's25-key fx-bend__arrow'; ra.innerHTML = S.keyFace ? S.keyFace('right') : '→';
     line.append(lab, la, val, ra);
     list.appendChild(line);
     r.el = line; r.valEl = val;
@@ -1094,7 +1104,7 @@ export function padCheck(S, kit, o = {}) {
   const gridEl = doc.createElement('div'); gridEl.className = 'fx-pads__grid';
   for (const k of PAD_GRID) {                       // always the board's 3×3; keys the game doesn't use are blank cells
     const c = doc.createElement('span');
-    if (keys.includes(k)) { c.className = 's25-key fx-pads__cap'; c.textContent = S.keycap(k); caps[k] = c; } else c.style.visibility = 'hidden';
+    if (keys.includes(k)) { c.className = 's25-key fx-pads__cap'; if (S.keyFace) c.innerHTML = S.keyFace(k); else c.textContent = S.keycap(k); caps[k] = c; } else c.style.visibility = 'hidden';
     gridEl.appendChild(c);
   }
   if (keys.includes('click')) { const c = doc.createElement('span'); c.className = 's25-key fx-pads__cap'; c.textContent = S.keycap('click'); c.style.gridColumn = '1 / -1'; caps.click = c; gridEl.appendChild(c); }
@@ -1125,7 +1135,7 @@ export function padCheck(S, kit, o = {}) {
     if (S.time - nudgeT > (o.nudgeS || 8)) {
       nudgeT = S.time;
       const k = keys.find((x) => !on.has(x));
-      if (k) { caps[k].classList.add('is-nudge'); kit.hud.caption(`Is the ${S.keycap(k)} clip on? Touch it!`); }
+      if (k) { caps[k].classList.add('is-nudge'); kit.hud.caption(`Is the ${KEY_WORD[k].replace(/^[^A-Z]+/, '')} clip on? Touch it!`); }
     }
   }));
   reg(S).offs.push(() => finish({ tested: [...on], all: false }));

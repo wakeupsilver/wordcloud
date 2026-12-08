@@ -123,18 +123,8 @@
 .mmk-menu__keys { animation: none; }
 .mmk-menu__keys .keycap { font-size: 12px; margin: 0 2px; }
 
-/* brand v3 look inside a stage25d game (white card, ink outline, hard shadow) */
-.mmk.s25-on .mmk-veil { background: rgba(20, 18, 28, .55); }
-.mmk.s25-on .mmk-veil__box { background: #fff; color: #1f1a2e; border: 6px solid #1f1a2e; border-radius: 24px; box-shadow: 8px 8px 0 #1f1a2e; }
-.mmk.s25-on .mmk-veil__title { font-family: 'Bungee', 'Arial Black', sans-serif; color: #e8112d; text-shadow: none; text-transform: uppercase; font-size: 34px; }
-.mmk.s25-on .mmk-menu--easy .mmk-veil__title { font-size: 30px; }
-.mmk.s25-on .mmk-menu__kicker { display: inline-block; padding: 3px 12px; margin-bottom: 6px; color: #fff; background: #e8112d; border: 3px solid #1f1a2e; border-radius: 10px; transform: rotate(-3deg); font-family: 'Bungee', sans-serif; }
-.mmk.s25-on .mmk-menu__item { color: #1f1a2e; background: #fff; border: 4px solid #1f1a2e; box-shadow: 0 4px 0 #1f1a2e; font-family: 'Fjalla One', 'Arial Narrow', sans-serif; }
-.mmk.s25-on .mmk-menu__item.is-sel { outline: 5px solid #9a47ff; outline-offset: 3px; background: #fff7d6; }
-.mmk.s25-on .mmk-menu__val { color: #5f5f6b; background: #efeaf7; border: 3px solid #1f1a2e; font-family: 'Bungee', sans-serif; }
-.mmk.s25-on .mmk-menu__val.is-on { color: #173300; background: #8ec640; }
-.mmk.s25-on .mmk-menu__help { color: #4a4458; font-family: 'Lexend', 'Segoe UI', sans-serif; }
-.mmk.s25-on .mmk-menu__keys { color: #1f1a2e; font-family: 'Lexend', sans-serif; }
+/* Inside a stage25d game (.mmk.s25-on) the pause menu, cards and title bar take the stage's Fredoka look:
+   see the CSS in play/kit/stage25d.js (one family, soft panels, no ink outlines). */
 
 @keyframes mmk-breathe { 50% { opacity: .55; } }
 @keyframes mmk-star { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
