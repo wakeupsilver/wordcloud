@@ -227,11 +227,13 @@ export function mount(root, ctx) {
   // Hero-follow: Kip sits a little below the frame centre, the camera trails him smoothly with a light lead in the
   // walk direction and stays pulled back so there is open snow round him. Landmarks and clip-ins only lean the frame.
   function desiredCam(dt) {
-    let tilt = 34, span = 40, tx = K.x, ty = 1.0 + Math.max(0, K.y), tz = K.z - 2.0;
+    const phone = viewH < 480;
+    // phones: Kip at the middle of the small frame (not low in it, where thumbs and the browser bar sit)
+    let tilt = 34, span = 40, tx = K.x, ty = 1.0 + Math.max(0, K.y), tz = K.z - (phone ? 0.6 : 2.0);
     let rate = 3;
     if (!reduced()) {
       const ice = K.surf === 'ice';
-      const lk = ice ? 0.22 : 0.16, lc = ice ? 3 : 2.4;
+      const lk = (ice ? 0.22 : 0.16) * (phone ? 0.5 : 1), lc = (ice ? 3 : 2.4) * (phone ? 0.5 : 1);
       const lx = clamp(K.vx * lk, -lc, lc), lz = clamp(K.vz * lk, -lc, lc);
       lead.x += (lx - lead.x) * Math.min(1, dt * 1.6); lead.z += (lz - lead.z) * Math.min(1, dt * 1.6);
       tx += lead.x; tz += lead.z * 0.8;
@@ -280,8 +282,21 @@ export function mount(root, ctx) {
     camT.set(cam.tx + sway, cam.ty, cam.tz);
     camera.position.set(camT.x + ox, camT.y + Math.sin(tr) * dist, camT.z + oz);
     camera.lookAt(camT);
+    // hard rule while walking: Kip never leaves the middle of the frame, whatever the leans and clamps want
+    if (!snap && !camOverride && mode === 'walk' && !(craneT > 0 || skyBeat)) {
+      const v = kipV.set(K.x, K.y + 0.8, K.z).project(camera);
+      const lim = viewH < 480 ? 0.3 : 0.5, out = Math.max(Math.abs(v.x), Math.abs(v.y)) - lim;
+      if (out > 0) {
+        const f = Math.min(1, out / (1 - lim) * 2 + dt * 3);
+        cam.tx += (K.x - cam.tx) * f; cam.tz += (K.z - (viewH < 480 ? 0.6 : 2) - cam.tz) * f;
+        camT.set(cam.tx + sway, cam.ty, cam.tz);
+        camera.position.set(camT.x + ox, camT.y + Math.sin(tr) * dist, camT.z + oz);
+        camera.lookAt(camT);
+      }
+    }
     pipe.followShadow(camT, cam.span * 1.25);
   }
+  const kipV = new THREE.Vector3();
   let camBack = 0;
   function nearestPlace(r) {
     let b = null, bd = r;
@@ -1131,7 +1146,7 @@ export function mount(root, ctx) {
   // ───────────────────────── test hooks ─────────────────────────
   window.__game = {
     level: 1,
-    state: () => ({ x: +K.x.toFixed(2), y: +K.y.toFixed(2), z: +K.z.toFixed(2), mode, clipped: clipP && clipP.id, goLive: mode === 'clip' && goArmed && S.time - clipT >= GO_GUARD, suggested: suggest && suggest.id, bells: totalBells(), gelt: geltGot.size, played: PLACES.filter((p) => isPlayed(p.id)).map((p) => p.id), stats: pipe.stats() }),
+    state: () => ({ scr: (() => { const v = new THREE.Vector3(K.x, K.y + 0.8, K.z).project(camera); return [+v.x.toFixed(2), +v.y.toFixed(2)]; })(), x: +K.x.toFixed(2), y: +K.y.toFixed(2), z: +K.z.toFixed(2), mode, clipped: clipP && clipP.id, goLive: mode === 'clip' && goArmed && S.time - clipT >= GO_GUARD, suggested: suggest && suggest.id, bells: totalBells(), gelt: geltGot.size, played: PLACES.filter((p) => isPlayed(p.id)).map((p) => p.id), stats: pipe.stats() }),
     stats: () => pipe.stats(),
     win: () => { ctx.complete({ stars: 3 }); },
     /** Walks Kip onto the nearest mat with held arrows (like a kid), waits for the GO guard, presses SPACE. */
