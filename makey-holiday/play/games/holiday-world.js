@@ -483,7 +483,8 @@ export function mount(root, ctx) {
     music.sing(p.id);
     ui.goShow(p, starsOf(p.id), { wait: true });
     ui.rail('clip', { wait: true });
-    ui.sign(null);
+    // say it once: no GO box over the scene. The world's name rides on its sign; the rail's big GO button is the action.
+    ui.sign(null); ui.sign(p, starsOf(p.id), [p.lm[0], p.top + 0.6, p.lm[2]]);
     ui.walkPin(null);
     if (!everClipped) { everClipped = true; }
     if (!onboarded) { onboarded = true; sset('onboarded', true); }
@@ -904,7 +905,8 @@ export function mount(root, ctx) {
     // a gentle run ramp: brisk at once, easing up to a fast run after ~1.5 s of holding (crossing the board ≈ 7 s)
     const runK = ice ? 0 : smooth((holdT - 0.35) / 1.3);
     const run = runK > 0.5;
-    const vmax = (ice ? 19 : lerp(13, 21, runK)) * (bend === 'tiny' ? 0.8 : 1);
+    // phones: the camera is closer, so the same speed reads as a blur; walk a bit slower there
+    const vmax = (ice ? 19 : lerp(13, 21, runK)) * (bend === 'tiny' ? 0.8 : 1) * (viewH < 480 ? 0.72 : 1);
     const acc = ice ? 18 : 80, brk = ice ? 1.6 : 90;
     if (il) {
       const tx = ix * vmax, tz = iz * vmax;

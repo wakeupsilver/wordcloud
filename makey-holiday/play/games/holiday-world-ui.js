@@ -120,7 +120,7 @@ const CSS = `
 .hw-rbtn.is-lit .hw-ripple{animation:hw-ripple .45s ease-out}
 @keyframes hw-ripple{0%{transform:scale(1);opacity:1}100%{transform:scale(11);opacity:0}}
 /* (2) GO prompt */
-.hw-go{position:absolute;left:50%;bottom:22px;display:flex;flex-direction:column;gap:6px;padding:14px 18px 12px 16px;border-radius:22px;background:#fff;color:${INK};
+.hw-go{display:none!important;position:absolute;left:50%;bottom:22px;display:flex;flex-direction:column;gap:6px;padding:14px 18px 12px 16px;border-radius:22px;background:#fff;color:${INK};
   box-shadow:0 10px 28px rgba(11,18,64,.35),inset 0 2px 0 rgba(255,255,255,.9),inset 0 -4px 0 rgba(31,26,46,.08);
   transform:translate(-50%,140%);opacity:0;transition:transform .22s cubic-bezier(.3,1.4,.5,1),opacity .15s;pointer-events:none;z-index:4}
 .hw-go.is-on{transform:translate(-50%,0);opacity:1}
@@ -266,6 +266,9 @@ export function createUI(S, kit, o) {
   const bClick = mk('button', 'hw-rbtn', `<span class="hw-ripple"></span><div class="hw-click">CLICK<span class="chev">${svg(PAD.right)}</span></div>`);
   bClick.type = 'button'; bClick.setAttribute('aria-label', 'CLICK: next world');
   rail.append(bDpad, bSpace, bClick);
+  rail.setAttribute('data-keys-ignore', '');   // a touch on the rail is never also a CLICK on the scene
+  // touchscreens: a finger on the scene is not CLICK (it zipped Kip away by accident); the rail's CLICK button is
+  try { if (S.view && win.matchMedia && win.matchMedia('(pointer: coarse)').matches) S.view.setAttribute('data-keys-ignore', ''); } catch (_) { /* old browser */ }
   S.shell.insertBefore(rail, S.shell.firstChild);
   const arms = {}; bDpad.querySelectorAll('.hw-dpad__arm').forEach((a) => { arms[a.dataset.k] = a; });
   // D-pad: the WHOLE pad is the touch area (a thumb rarely lands on the small arrow shapes). The direction comes from
