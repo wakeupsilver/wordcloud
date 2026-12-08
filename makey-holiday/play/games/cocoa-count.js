@@ -141,49 +141,47 @@ const CAST = [
 const CSS = `
 .cc-count{display:flex;flex-direction:row;align-items:center;gap:10px;padding:3px 16px 5px;border-radius:20px;background:${INK};color:#fff;
   border:4px solid #fff;box-shadow:4px 4px 0 rgba(0,0,0,.35);position:relative}
-.cc-count small.cc-sc{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);background:${INK};color:#fff;padding:3px 10px;border-radius:10px;border:3px solid #fff}
-.cc-count small{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:19px;letter-spacing:.05em;color:#ffcf33;line-height:1.05;white-space:nowrap}
-.cc-count b{font-family:'Bungee','Arial Black',sans-serif;font-size:50px;line-height:1;font-weight:400}
+.cc-count b{font-family:'Fredoka',sans-serif;font-weight:700;font-size:50px;line-height:1}
 .cc-count.is-pop{animation:s25-pop .3s ease-out}
 .cc-count.is-over b{color:#ffab5e}
 .cc-count.is-exact b{color:#9df06b}
 .cc-sent{display:inline-flex;align-items:center;gap:7px;padding:6px 18px 7px;border-radius:999px;background:#fff;color:${INK};border:4px solid ${INK};
-  box-shadow:4px 4px 0 ${INK};font-family:'Bungee','Arial Black',sans-serif;font-size:26px;line-height:1.1}
+  box-shadow:4px 4px 0 ${INK};font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;line-height:1.1}
 .cc-sent .t{display:inline-grid;place-items:center;min-width:40px;padding:1px 7px 2px;border-radius:11px;background:#fffaf2;border:3px solid ${INK}}
 .cc-sent .t.p{background:#ff9cc6}
 .cc-sent i{font-style:normal;color:#6b6280}
-.cc-sent b{font-weight:400;color:#c40e26}
-.cc-sent small{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;color:#5f5f6b;margin-left:4px}
+.cc-sent b{color:#c40e26}
+.cc-sent small{font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;color:#5f5f6b;margin-left:4px}
 .cc-sent.is-best{background:#ffcf33;animation:s25-pop .4s ease-out}
 .cc-sent.is-best b{color:${INK}}
 .cc-dial{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:#fff;color:${INK};border:5px solid ${INK};
   box-shadow:0 5px 0 ${INK},inset 0 -6px 0 rgba(0,0,0,.08);text-align:center;line-height:1}
-.cc-dial small{display:block;font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:18px;letter-spacing:.06em;color:#0090b8;margin-top:6px}
-.cc-dial b{display:block;font-family:'Bungee','Arial Black',sans-serif;font-weight:400;font-size:46px;margin-top:-4px}
+.cc-dial small{display:block;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;letter-spacing:.06em;color:#0090b8;margin-top:6px}
+.cc-dial b{display:block;font-family:'Fredoka',sans-serif;font-weight:700;font-size:46px;margin-top:-4px}
 .cc-dial.is-turn{animation:cc-turn .35s ease-out}
 .cc-dial.is-wob{animation:cc-wob .5s ease-out}
 .cc-dial.is-lock{background:#e9e4f2}
 .s25[data-motion=reduced] .cc-dial.is-wob,.s25[data-motion=reduced] .cc-dial.is-turn{animation:none;outline:4px dashed #ffcf33;outline-offset:3px}
 @keyframes cc-turn{0%{transform:rotate(-40deg) scale(.9)}70%{transform:rotate(8deg) scale(1.05)}100%{transform:none}}
 @keyframes cc-wob{20%{transform:rotate(-14deg)}45%{transform:rotate(11deg)}70%{transform:rotate(-6deg)}100%{transform:none}}
-.cc-tick{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;padding:1px 6px 2px;border-radius:8px;background:rgba(31,26,46,.72);color:#fff;border:2px solid #fff}
+.cc-tick{font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;line-height:1;padding:1px 6px 2px;border-radius:8px;background:rgba(31,26,46,.72);color:#fff;border:2px solid #fff}
 .cc-tick.is-lit{background:#ffcf33;color:${INK};border-color:${INK}}
-.cc-star{font-family:'Bungee','Arial Black',sans-serif;font-size:20px;line-height:1;padding:2px 8px 3px;border-radius:12px;background:#ffcf33;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK}}
+.cc-star{font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;line-height:1;padding:2px 8px 3px;border-radius:12px;background:#ffcf33;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK}}
 .cc-star.is-pop{animation:s25-pop .35s ease-out}
-.cc-gap{font-family:'Bungee','Arial Black',sans-serif;font-size:21px;line-height:1;padding:5px 12px 6px;border-radius:12px;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};animation:s25-pop .35s ease-out}
+.cc-gap{font-family:'Fredoka',sans-serif;font-weight:700;font-size:21px;line-height:1;padding:5px 12px 6px;border-radius:12px;color:${INK};border:3px solid ${INK};box-shadow:3px 3px 0 ${INK};animation:s25-pop .35s ease-out}
 .cc-gap.over{background:#ffab5e}.cc-gap.under{background:#8ef0d0}
 .cc-order{max-width:300px}
 .cc-order.cc-narrow{max-width:250px}.cc-order.cc-narrow .big{font-size:33px}.cc-order.cc-narrow .sm{font-size:19px}
-.cc-vpin{flex-direction:column;gap:3px;padding:5px 9px 6px;font-size:19px;border-radius:16px}
-.cc-order .big{display:block;font-family:'Bungee','Arial Black',sans-serif;font-size:40px;line-height:1.05;color:#c40e26;white-space:nowrap;letter-spacing:.01em}
+.cc-order .big{display:block;font-family:'Fredoka',sans-serif;font-weight:700;font-size:40px;line-height:1.05;color:#c40e26;white-space:nowrap;letter-spacing:.01em}
 .cc-order .sm{display:block;font-size:21px;margin-top:2px}
 .cc-order .s25-bubble__who{background:#ffcf33}
 .cc-heart{font-size:44px;line-height:1;color:#ff5fa2;-webkit-text-stroke:2px ${INK};animation:cc-heart 1.3s ease-out forwards}
 .s25[data-motion=reduced] .cc-heart{animation:s25-fade 1.3s ease-out forwards}
 @keyframes cc-heart{0%{transform:translateY(0) scale(.4);opacity:0}20%{transform:translateY(-14px) scale(1.15);opacity:1}100%{transform:translateY(-110px) scale(.9);opacity:0}}
-.cc-big3{font-family:'Bungee','Arial Black',sans-serif;font-size:34px;line-height:1.1;padding:8px 18px 9px;border-radius:16px;background:#fff;color:${INK};border:4px solid ${INK};box-shadow:5px 5px 0 ${INK};animation:s25-pop .4s ease-out}
-.cc-mark{font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;padding:2px 6px 3px;border-radius:8px;background:#fff;color:${INK};border:2px solid ${INK}}
-.cc-scoopn{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:24px;letter-spacing:.04em}
+.cc-big3{font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;line-height:1.1;padding:8px 18px 9px;border-radius:16px;background:#fff;color:${INK};border:4px solid ${INK};box-shadow:5px 5px 0 ${INK};animation:s25-pop .4s ease-out}
+.cc-mark{font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;line-height:1;padding:2px 6px 3px;border-radius:8px;background:#fff;color:${INK};border:2px solid ${INK}}
+.s25-tool__glyph.cc-two{display:flex;gap:3px;padding:0 6px;font-size:12px;letter-spacing:.02em}
+.s25-tool__glyph.cc-two .s25-ico{width:18px;height:18px}
 .cc-nline{position:absolute;left:5%;right:5%;bottom:10px;height:90px;z-index:3;border-radius:18px;background:rgba(255,255,255,.94);border:4px solid ${INK};box-shadow:4px 4px 0 ${INK};pointer-events:none}
 .cc-nline__in{position:absolute;left:24px;right:24px;top:0;bottom:0}
 .cc-nline svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
@@ -191,7 +189,7 @@ const CSS = `
 .cc-nline__goal{position:absolute;top:2px;transform:translateX(-50%);font-size:24px;line-height:1;color:#e0a800;-webkit-text-stroke:1.5px ${INK}}
 .cc-sent--tab{position:absolute;left:50%;top:-34px;transform:translateX(-50%);white-space:nowrap}
 .cc-sent--tab.is-best{animation:none}
-.cc-nline__lab{position:absolute;top:60px;transform:translateX(-50%);font-family:'Bungee','Arial Black',sans-serif;font-size:18px;line-height:1;color:#6b6280}
+.cc-nline__lab{position:absolute;top:60px;transform:translateX(-50%);font-family:'Fredoka',sans-serif;font-weight:700;font-size:18px;line-height:1;color:#6b6280}
 .cc-nline__lab.is-lit{color:${INK}}
 `;
 
@@ -205,16 +203,23 @@ export function mount(root, ctx) {
       { key: 'left', label: 'SMALLER', color: '#ff5fa2' }, { key: 'right', label: 'BIGGER', color: '#ff5fa2' },
       { key: 'up', label: remix ? 'DRINK' : 'SERVE', color: '#1f9e5a' }, { key: 'down', label: 'SPOON', color: '#2fa8e8' },
       { key: 'space', label: 'POUR', color: '#e0a800', hold: true },
-      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : { key: 'click', label: 'SERVE', color: '#1f9e5a' },
-    ],
+      remix ? { key: 'click', label: 'SETTINGS', color: F.HOLIDAY.bend } : null,
+    ].filter(Boolean),
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: remix ? [{ id: 'cups', label: 'DRINKS', value: '0' }, { id: 'scoop', label: 'SCOOP', value: '2' }]
-      : [{ id: 'cups', label: 'CUPS', value: '0/2' }, { id: 'scoop', label: 'SCOOP', value: '1' }, { id: 'bonus', label: 'BONUS', value: null }],
+    hud: remix ? [{ id: 'cups', label: 'DRINKS', value: '0' }]
+      : [{ id: 'cups', label: 'CUPS', value: '0/2' }, { id: 'bonus', label: 'BONUS', value: null }],
     camera: { fov: 24, tilt: 15, target: [0, 5.7, 0], fit: [24, 13.4], sway: 0.18 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
   F.dressBezel(S, { kicker: F.HOLIDAY.berry });
   const style = document.createElement('style'); style.textContent = CSS; S.shell.appendChild(style);
+  // SAY IT ONCE: CLICK serves too, so it shares the ↑ SERVE rail button (one SERVE, two keycaps) instead of a second one.
+  const serveBtn = remix ? null : [...S.shell.querySelectorAll('.s25-tool')].find((b) => /^SERVE /.test(b.getAttribute('aria-label') || ''));
+  if (serveBtn) {
+    const g = serveBtn.querySelector('.s25-tool__glyph');
+    g.innerHTML = `${S.keyFace('up')}<span>CLICK</span>`; g.classList.remove('is-word'); g.classList.add('cc-two');
+    serveBtn.setAttribute('aria-label', 'SERVE (↑ or CLICK)');
+  }
   const ownGeo = [];                                  // geometries not always in the scene (topping swaps): freed in destroy
 
   /* ───────────── state ───────────── */
@@ -224,6 +229,9 @@ export function mount(root, ctx) {
     bonus: 0, drinks: 0, overShown: false, hideTarget: false, custSeq: [], serves: 0,
   };
   const L = () => LEVELS[G.li];
+  // Spoken words that are already on screen (counts, the order, the sentence): no caption line repeating them.
+  const voice = Object.getPrototypeOf(sfx);
+  const speak = (text) => (voice && voice.say ? voice.say(text, { interrupt: true }) : sfx.say(text, { interrupt: true }));
   const curSize = () => G.sizes[Math.max(0, Math.min(G.sizes.length - 1, G.sizeIdx))];
   const MM = [];                                          // marshmallows in the mug: { x,y,z, color, t0, dur, fx,fy,fz, spin, ry }
   const FLY = [];                                         // spooned-out ones flying to the spoon
@@ -272,7 +280,6 @@ export function mount(root, ctx) {
   const tree = F.xmasTree(S, { at: [14.2, 0, -5.8], h: 7.8, ornaments: 12, lit: true });
   const lights = F.stringLights(S, { points: [[-15, 10.6, -6.8], [-8, 11.4, -6.6], [0, 10.8, -6.6], [8, 11.4, -6.6], [15, 10.6, -6.8]], sag: 1.4 });
   F.giftPile(S, { at: [12.2, 0, -3.4], items: [[-0.8, 0.4, 0.8, F.HOLIDAY.berry, 0.3], [0.5, 0.6, 0.7, F.HOLIDAY.gold, -0.2]] });
-  const signPin = S.pin('<span class="cc-scoopn">☕ COCOA COUNT CAFÉ</span>', V3(-8.2, 11.4, WALL_Z + 0.3), { html: true, cls: 's25-pill s25-pill--big' });
 
   /* ───────────── the mug: a tall glass of cocoa ───────────── */
   const mugG = S.group({ at: MUG_HOME });
@@ -396,24 +403,17 @@ export function mount(root, ctx) {
   function setBulb(c) { machState.bulb = c; bulb.set(0, MUG_X, machState.y + 2.72, -0.1, c, 0.9); bulb.commit(); }
   const chuteWorld = () => V3(MUG_X, machState.y + CHUTE_Y, 0);
 
-  // dial + key pins on the machine
+  // the scoop dial on the machine (the scoop size lives here only)
   const dialEl = document.createElement('div'); dialEl.className = 'cc-dial'; dialEl.innerHTML = '<div><small>SCOOP</small><b>1</b></div>';
   const dialNum = dialEl.querySelector('b');
   const dialPin = S.pin(dialEl, () => V3(MUG_X, machState.y + 0.02, 1.2), { anchor: 'center' });
-  const vpin = (k, w) => `<span class="s25-key">${S.keycap(k)}</span><span>${w}</span>`;
-  // wide view: ← left of the dial, → right of it. When the order bubble needs the left side: ← then → both right of the dial.
-  const offL = [0, 0];
-  let narrow = false, smallView = false;
-  const pinL = S.pin(vpin('left', 'SMALLER'), () => (narrow ? V3(MUG_X + 2.45, machState.y + 0.05, 0.6) : V3(MUG_X - 2.45, machState.y + 0.05, 0.6)), { html: true, cls: 's25-pill cc-vpin', anchor: 'left', offset: offL });
-  const pinR = S.pin(vpin('right', 'BIGGER'), () => V3(MUG_X + (narrow ? 5.5 : 2.45), machState.y + 0.05, 0.6), { html: true, cls: 's25-pill cc-vpin', anchor: 'left' });
-  const pinPour = F.keyPin(S, 'space', 'POUR', () => V3(MUG_X + 3.7, machState.y + 1.95, 0.2), { anchor: 'left' });
+  let smallView = false;
 
   /* ───────────── spoon, tip jar, café reindeer ───────────── */
   const spoonG = S.group({ at: SPOON_AT });
   F.toy(S, [{ g: new T.CylinderGeometry(0.95, 0.7, 0.18, 20), at: [0, 0.09, 0], color: '#ffffff' }, { g: new T.CylinderGeometry(0.8, 0.8, 0.04, 20), at: [0, 0.19, 0], color: '#9fe0ff' }], { parent: spoonG });
   const spoonArm = S.group({ parent: spoonG, at: [0, 0.3, 0] });
   F.toy(S, [{ g: new T.BoxGeometry(1.9, 0.12, 0.22), at: [0.55, 0.16, 0], rot: [0, 0, 0.18], color: '#c9d3e3' }, { g: new T.SphereGeometry(0.42, 12, 8), at: [-0.55, 0, 0], s: [1, 0.35, 0.8], color: '#e2e8f2' }], { parent: spoonArm });
-  const pinSpoon = F.keyPin(S, 'down', 'SPOON', () => V3(SPOON_AT[0], SPOON_AT[1] - 0.15, SPOON_AT[2] + 0.8), { anchor: 'top' });
   const jarG = S.group({ at: JAR_AT });
   const jar = S.cyl(0.95, 0.85, 2.0, { seg: 18, parent: jarG, at: [0, 1.0, 0], mat: S.mat('#d8f3ff', { transparent: true, opacity: 0.28 }) }); jar.renderOrder = 4;
   S.cyl(1.0, 1.0, 0.16, { color: '#e8112d', parent: jarG, at: [0, 2.0, 0] });
@@ -432,7 +432,6 @@ export function mount(root, ctx) {
       });
     }
   }
-  const pinServe = F.keyPin(S, 'up', remix ? 'DRINK' : 'SERVE', () => V3(-9.9, COUNTER_TOP - 0.1, 1.75), { anchor: 'top' });
   // the café reindeer pup who slurps spills
   const pup = S.sprite({ draw: DRAW.reindeer, w: 256, h2: 320, height: 3.4, at: [15, -2.2, -1.2], mood: 'happy' });
   const puddle = S.sphere(1, { seg: 16, color: '#fff1dc', at: [MUG_X - 2.6, COUNTER_TOP + 0.02, 1.35], sy: 0.12 });
@@ -455,8 +454,8 @@ export function mount(root, ctx) {
   }
 
   /* ───────────── DOM models on the mug: count, sentence, ruler, order line, gap ───────────── */
-  const countEl = document.createElement('div'); countEl.className = 'cc-count'; countEl.innerHTML = '<small>IN THE<br>MUG</small><b>0</b><small class="cc-sc"></small>';
-  const countNum = countEl.querySelector('b'), countSc = countEl.querySelector('.cc-sc');
+  const countEl = document.createElement('div'); countEl.className = 'cc-count'; countEl.innerHTML = '<b>0</b>';
+  const countNum = countEl.querySelector('b');
   const countPin = S.pin(countEl, () => (remix ? V3(mugG.position.x - MUG_R - 0.6, 3.2, 0.6) : V3(mugG.position.x, 0.86, 1.9)), { anchor: remix ? 'right' : 'center' });
   const sentEl = document.createElement('div'); sentEl.className = 'cc-sent';
   const sentOff = [0, 0];
@@ -478,7 +477,7 @@ export function mount(root, ctx) {
     const n = G.order && !G.hideTarget ? G.order.n : -1;
     const starRow = n > 0 ? Math.floor((n - 1) / 10) : -1;
     ruler.forEach((r, i) => { r.el.classList.toggle('is-lit', G.total >= (i + 1) * 10); r.pin.show(i !== starRow); });
-    if (n > 0) { starEl.textContent = `★ ${n}`; starPin.show(true); } else starPin.show(false);
+    if (n > 0) { starEl.textContent = '★'; starPin.show(true); } else starPin.show(false);
   }
   const gapEl = document.createElement('div'); gapEl.className = 'cc-gap';
   // play: beside the mug (left), never under the count badge where the frame edge clips it
@@ -560,21 +559,22 @@ export function mount(root, ctx) {
   }
 
   /* ───────────── models: paint ───────────── */
+  // SAY IT ONCE: while pouring, the pill shows only the scoops (5 + 5 + 5); the total lives on the count badge.
+  // When a cup is served, the finished sentence (3 × 5 = 15) takes the badge's place. Level 1 (all 1s) needs no pill.
   function sentPaint(best) {
     sentEl.classList.toggle('is-best', !!best);
-    if (best) { sentEl.innerHTML = `<b>${best}</b>`; return; }
+    countPin.show(!best);
     const sc = G.scoops;
-    if (!sc.length) { sentEl.innerHTML = '<b>0</b> <small>EMPTY MUG</small>'; return; }
+    sentEl.style.visibility = best || (sc.length && (remix || L().id > 1)) ? '' : 'hidden';
+    if (best) { sentEl.innerHTML = `<b>${best}</b>`; return; }
+    if (!sc.length) { sentEl.innerHTML = ''; return; }
     let terms = sc.map((s, i) => `<span class="t${i % 2 ? ' p' : ''}">${s}</span>`);
-    let more = '';
-    if (remix) {
-      if (terms.length > 8) { terms = [terms[0], terms[1], '<i>…</i>', ...terms.slice(-3)]; more = `<small>(${sc.length} SCOOPS)</small>`; }
-    } else if (terms.length > (smallView ? 3 : 5)) {
-      // long sums in the counter pill: equal scoops read as n × s, mixed ones as first + … + last
-      if (sc.every((v) => v === sc[0])) { sentEl.innerHTML = `<span class="t">${sc.length}</span><i>×</i><span class="t p">${sc[0]}</span><i>=</i><b>${G.total}</b>`; return; }
+    if (terms.length > (remix ? 8 : smallView ? 3 : 5)) {
+      // long sums: equal scoops read as n × s, mixed ones as first + … + last
+      if (sc.every((v) => v === sc[0])) { sentEl.innerHTML = `<span class="t">${sc.length}</span><i>×</i><span class="t p">${sc[0]}</span>`; return; }
       terms = smallView ? [terms[0], '<i>…</i>', terms[terms.length - 1]] : [terms[0], terms[1], '<i>…</i>', ...terms.slice(-2)];
     }
-    sentEl.innerHTML = terms.join('<i>+</i>') + `<i>=</i><b>${G.total}</b>${more}`;
+    sentEl.innerHTML = terms.join('<i>+</i>');
   }
   function countPaint(pop) {
     countNum.textContent = String(G.total);
@@ -595,7 +595,6 @@ export function mount(root, ctx) {
   }
   function dialPaint(turn) {
     dialNum.textContent = String(curSize());
-    S.hud.set('scoop', String(curSize()));
     if (turn) { dialEl.classList.remove('is-turn', 'is-wob'); void dialEl.offsetWidth; dialEl.classList.add('is-turn'); }
   }
   function dialWobble() { dialEl.classList.remove('is-turn', 'is-wob'); void dialEl.offsetWidth; dialEl.classList.add('is-wob'); machState.wob = 1; }
@@ -609,25 +608,22 @@ export function mount(root, ctx) {
     const s = curSize(), lv = L(), o = G.order, n = o ? o.n : 0;
     if (!remix && lv.mode === 'groups' && s !== o.size) {
       dialWobble(); sfx.tick();
-      say(`The dial says <b>${s}</b>. Set it to <b>${o.size}</b> first!`, 'wait');
       S.notYet('space', { right: s < o.size ? 'right' : 'left' });
       return false;
     }
     if (G.stopped) {
       machState.wob = 0.5; sfx.tick();
       S.rail.glow('up', true);
-      kit.hud.message(remix ? 'Stopped at the ★! ↑ DRINK or ↓ SPOON' : 'The machine clicked shut. ↑ SERVE!', 1800);
       return false;
     }
     if (G.total + s > M.cap) {
       machState.wob = 0.7; sfx.tick();
-      kit.hud.message(`The mug is full! ${M.cap} is the most.`, 1800);
+      kit.hud.message('The mug is full!', 1400);
       return false;
     }
     const k0 = G.total, prev = G.total, si = G.scoops.length;
     G.scoops.push(s); G.total += s; G.pours++; G.underShown = false;
     if (G.ghostTo) showGhosts(G.total, G.ghostTo);
-    if (!remix && lv.id === 1 && G.total === 1 && G.oi === 0) kit.hud.message('Keep holding SPACE: 1, 2, 3…', 2200);
     const now = S.time, rm = S.reducedMotion, from = mugG.worldToLocal(chuteWorld());
     fitFrame();
     for (let j = 0; j < s; j++) {
@@ -642,9 +638,8 @@ export function mount(root, ctx) {
       if (!alive || my !== G.orderId) return;
       sfx.note(60 + Math.min(si, 12) * 2, 0.12, 'sine', 0.2);
       sfx.noise(0.06, { filter: 1800, gain: 0.05 });
-      sfx.say(String(total), { interrupt: true });
+      speak(String(total));
       countPaint(true);
-      S.shout(`${total}!`, mugWorld(0, MUG_H + 0.6, 1), { size: 40, color: si % 2 ? '#ff9cc6' : '#ffffff' });
       rulerPaint();
       if (total % 10 === 0) sfx.note(84, 0.1, 'triangle', 0.08);
     });
@@ -659,16 +654,15 @@ export function mount(root, ctx) {
       if (bend.get('auto') && G.goal && G.total >= G.goal) { G.stopped = true; kit.after(landMs + 120).then(() => { if (alive && my === G.orderId) machineClick(); }); }
       nlinePaint();
     }
-    sentPaint(); countPaint(false); overPaint(); scoopCountPaint();
+    sentPaint(); countPaint(false); overPaint();
     if (!remix && lv.mode !== 'free' && lv.id > 1) { S.rail.glow('space', false); }
     return true;
   }
   function machineClick() {
     sfx.note(79, 0.06, 'square', 0.06); sfx.note(72, 0.1, 'triangle', 0.1, 0.07);
-    S.shout('CLICK!', V3(0, machState.y + 1, 1.4), { size: 38, color: '#ffcf33' });
     setBulb('#ffcf33');
-    S.rail.glow('space', false); S.rail.glow('up', true); S.rail.glow('click', !remix);
-    if (!remix) { say(`<span class="big">${G.order.n}!</span><span class="sm">Now ↑ SERVE it to me!</span>`, 'happy'); pinServe.show(true); }
+    S.rail.glow('space', false); S.rail.glow('up', true);
+    if (!remix && cur) { cur.spr.setMood('happy'); cur.spr.hop(0.3, 300); }
   }
   function overshoot(s, n, prev) {
     if (G.phase !== 'play') return;
@@ -678,21 +672,15 @@ export function mount(root, ctx) {
     S.rail.glow('down', true);
     if (L().mode === 'factors' && n % s !== 0 && prev < n) {
       dialWobble();
-      say(`<b>${s}s</b> jump over <b>${n}</b>! Spoon out and try another scoop.`, 'oops');
-      kit.hud.message(`${s}s jump over ${n}! Try another scoop.`, 2400);
+      say('<span class="big">Jumped over!</span>', 'oops');
     } else {
-      say(`Whoa! That's over <b>${n}</b>. ↓ SPOON takes a scoop out.`, 'oops');
+      say('<span class="big">Too many!</span>', 'oops');
     }
-  }
-  function scoopCountPaint() {
-    const on = !remix && G.order && L().mode === 'groups';
-    countSc.textContent = on ? `SCOOP ${G.scoops.length} OF ${G.order.k}` : '';
-    countSc.style.display = on ? '' : 'none';
   }
   function spoonOut() {
     if (!canPlay() || G.busy) return;
     spoonState.dip = 1;
-    if (!G.scoops.length) { sfx.tick(); kit.hud.message('The mug is empty!', 1200); return; }
+    if (!G.scoops.length) { sfx.tick(); return; }
     const s = G.scoops.pop();
     G.total -= s;
     const out = MM.splice(MM.length - s, s);
@@ -703,22 +691,20 @@ export function mount(root, ctx) {
     if (G.stopped && (!G.order || remix || G.total < G.order.n)) { G.stopped = false; S.rail.glow('up', false); }
     if (remix && G.goal && G.total < G.goal) G.stopped = false;
     G.underShown = false; gapPin.show(false); fitFrame(); if (G.ghostTo) showGhosts(G.total, G.ghostTo);
-    sentPaint(); countPaint(true); overPaint(); rulerPaint(); scoopCountPaint(); nlinePaint();
-    sfx.say(String(G.total), { interrupt: true });
+    sentPaint(); countPaint(true); overPaint(); rulerPaint(); nlinePaint();
+    speak(String(G.total));
   }
   function changeSize(dir) {
     if (!canPlay() || G.busy) return;
     const lv = L();
     if (!remix && lv.mode === 'fixed') {
       dialWobble(); sfx.tick();
-      if (lv.id === 1) { S.notYet(dir < 0 ? 'left' : 'right', { right: G.stopped ? 'up' : 'space' }); kit.hud.message('Today the machine only does 1s!', 1600); }
-      else { kit.hud.message(`${cur ? cur.name : 'The customer'} picked ${curSize()}s for this cup.`, 1600); }
+      if (lv.id === 1) S.notYet(dir < 0 ? 'left' : 'right', { right: G.stopped ? 'up' : 'space' });
       return;
     }
     if (!remix && (lv.mode === 'groups' || lv.mode === 'factors') && G.scoops.length) {
       dialWobble(); sfx.tick();
       S.notYet(dir < 0 ? 'left' : 'right', { right: 'down' });
-      kit.hud.message('One scoop size per mug: ↓ SPOON out first.', 2000);
       return;
     }
     const ni = Math.max(0, Math.min(G.sizes.length - 1, G.sizeIdx + dir));
@@ -727,7 +713,7 @@ export function mount(root, ctx) {
     sfx.note(67 + ni * 2, 0.08, 'triangle', 0.12); sfx.tick();
     dialPaint(true);
     machState.wob = 0.3;
-    if (!remix && lv.mode === 'groups' && curSize() === G.order.size) { S.rail.glow('space', true); S.rail.off('space', false); S.rail.off('up', false); say(`<span class="big">${G.order.k} scoops of ${G.order.size}!</span><span class="sm">Yes, ${G.order.size}s! Now pour.</span>`, 'happy'); }
+    if (!remix && lv.mode === 'groups' && curSize() === G.order.size) { S.rail.glow('space', true); S.rail.off('space', false); S.rail.off('up', false); if (cur) cur.spr.setMood('happy'); }
     else if (!remix && lv.mode === 'groups') { S.rail.off('space', true); S.rail.off('up', true); }
   }
 
@@ -735,16 +721,16 @@ export function mount(root, ctx) {
     if (!canPlay() || G.busy) return;
     if (remix) return drink();
     const o = G.order, lv = L(), my = G.orderId;
-    if (lv.mode === 'groups' && curSize() !== o.size && !G.scoops.length) { dialWobble(); S.notYet('up', { right: curSize() < o.size ? 'right' : 'left' }); say(`Set the dial to <b>${o.size}</b> first!`, 'wait'); return; }
+    if (lv.mode === 'groups' && curSize() !== o.size && !G.scoops.length) { dialWobble(); S.notYet('up', { right: curSize() < o.size ? 'right' : 'left' }); return; }
     if (lv.autoStop && G.total < o.n) {
       S.notYet('up', { right: 'space' });
-      say(`<span class="big">${o.n}, please!</span><span class="sm">I see ${G.total}. Hold SPACE for ${o.n - G.total} more.</span>`, 'wait');
+      say(orderBubble(o, lv), 'wait');
       cur.spr.hop(0.25, 300);
       return;
     }
     const res = judge(lv, o, G.scoops, o.again ? G.notSize : null);
     G.busy = true; G.holding = false; G.serves++;
-    S.rail.glow('up', false); S.rail.glow('click', false);
+    S.rail.glow('up', false);
     await kit.tween(mugG.position, { x: -2.3 }, 320, 'out');
     if (!alive || my !== G.orderId) return;
     if (res.kind === 'exact') return served(o, lv, my);
@@ -754,16 +740,12 @@ export function mount(root, ctx) {
     sfx.miss();
     if (res.kind === 'over') {
       cur.spr.setMood('oops'); cur.spr.squash(0.3);
-      const many = lv.mode === 'groups' ? `I wanted <b>${o.k} scoops of ${o.size}</b>. That's ${G.scoops.length} scoops: <b>${res.scoopDiff} too many!</b>`
-        : `I wanted <b>${n}</b>. That's ${t}: <b>${d} too many!</b>`;
-      say(many, 'oops');
+      say('<span class="big">Too many!</span>', 'oops');
       spill();
       S.rail.glow('down', true);
-      kit.hud.caption('[foam spills over]', 1800);
     } else if (res.kind === 'under') {
       cur.spr.setMood('wait'); cur.spr.hop(0.25, 300);
-      say(lv.mode === 'groups' ? `<b>${o.k} scoops of ${o.size}</b>, please. I see ${G.scoops.length}. <b>Just ${res.scoopDiff} more!</b>`
-        : `<b>${n}</b>, please. I see ${t}. <b>Just ${d} more!</b>`, 'wait');
+      say('<span class="big">More, please!</span>', 'wait');
       showGhosts(t, n);
       G.underShown = true;
       gapEl.className = 'cc-gap under'; gapEl.textContent = lv.mode === 'groups' ? `${res.scoopDiff} MORE ${res.scoopDiff === 1 ? 'SCOOP' : 'SCOOPS'}` : `${d} MORE`;
@@ -772,7 +754,7 @@ export function mount(root, ctx) {
     } else {
       cur.spr.setMood('laugh'); cur.spr.hop(0.5, 380);
       sfx.note(76, 0.1, 'triangle', 0.1); sfx.note(81, 0.14, 'triangle', 0.1, 0.1);
-      say(`Ha! <b>${G.notSize}s</b> again! Same as last time! Try a <b>different scoop</b>.`, 'laugh');
+      say('<span class="big">New scoop!</span>', 'laugh');
       S.rail.glow('down', true);
     }
     await kit.after(500);
@@ -799,7 +781,6 @@ export function mount(root, ctx) {
     pup.setMood('slurp');
     S.shout('SLURP!', V3(-6.9, COUNTER_TOP + 3.2, 1), { size: 40, color: '#ff9cc6' });
     sfx.noise(0.3, { filter: 900, gain: 0.1 });
-    kit.hud.caption('[slurp!] The café reindeer drinks the spill.', 1800);
     for (let i = 0; i < 3; i++) { pup.squash(0.25); await kit.after(160); if (!alive) return; }
     await kit.tween(pz, { k: 0 }, 260, 'in');
     pup.setMood('laugh');
@@ -817,10 +798,8 @@ export function mount(root, ctx) {
     const best = bestForm(G.scoops, lv.id);
     cur.spr.setMood('sip'); cur.spr.hop(0.6, 420);
     sfx.good(); sfx.noise(0.3, { filter: 900, gain: 0.1, delay: 0.15 });
-    kit.hud.caption('[slurp] Yum!', 1400);
-    sentPaint(best);
-    if (lv.id > 1) sfx.say(best.replace('×', 'times'), { interrupt: true });
-    say(`<span class="big">Yum!</span><span class="sm">${best}</span>`, 'sip');
+    if (lv.id > 1) { sentPaint(best); speak(best.replace('×', 'times')); }
+    say('<span class="big">Yum!</span>', 'sip');
     hearts(cur.spr.obj.position.x + 0.4, 5.2);
     S.burst(mugWorld(0, MUG_H, 0.6), { count: 24, colors: ['#ff5fa2', '#ff9cc6', '#ffffff', '#ffcf33'], up: 5, speed: 3, size: 0.7 });
     if (Date.now() - lastPraise > 3000) { lastPraise = Date.now(); S.shout(kit.praise().toUpperCase(), V3(0, machState.y + 1.6, 1), { size: 44, color: '#ffcf33' }); }
@@ -836,7 +815,7 @@ export function mount(root, ctx) {
     await kit.after(1500);
     if (!alive || my !== G.orderId) return;
     // the customer drinks it: the mug empties, they wave and go
-    countPaint(false); sentPaint(); scoopCountPaint(); orderLine(0); showGhosts(0, 0); rulerPaint(); gapPin.show(false); bigPin.show(false); clearMarks();
+    countPaint(false); sentPaint(); orderLine(0); showGhosts(0, 0); rulerPaint(); gapPin.show(false); bigPin.show(false); clearMarks();
     // the customer picks the mug up and takes it with them
     await kit.tween(mugG.position, { x: CUST_X + 1.1, y: MUG_HOME[1] + 1.1 }, 320, 'out');
     if (!alive || my !== G.orderId) return;
@@ -846,7 +825,7 @@ export function mount(root, ctx) {
     if (!alive || my !== G.orderId) return;
     // a fresh mug pops onto the counter
     MM.length = 0; G.scoops = []; G.total = 0;
-    countPaint(false); sentPaint(); scoopCountPaint();
+    countPaint(false); sentPaint();
     mugG.position.set(MUG_HOME[0], MUG_HOME[1], MUG_HOME[2]);
     mugG.scale.setScalar(0.01);
     sfx.note(79, 0.08, 'triangle', 0.1);
@@ -888,27 +867,24 @@ export function mount(root, ctx) {
 
   /* ───────────── orders, levels ───────────── */
   function orderBubble(o, lv) {
-    if (lv.mode === 'groups') return `<span class="big">${o.k} scoops of ${o.size}!</span><span class="sm">Set the dial, then pour.</span>`;
-    if (lv.mode === 'factors' && o.again) return `<span class="big">${o.n} again!</span><span class="sm">A <b>different scoop</b> than last time (not ${G.notSize}s)!</span>`;
-    if (lv.mode === 'factors') return `<span class="big">${o.n}, please!</span><span class="sm">Any scoop that lands right on ${o.n}.</span>`;
-    if (lv.mode === 'free') return `<span class="big">${o.n}, please!</span><span class="sm">Tens and ones.</span>`;
-    if (lv.id === 1) return `<span class="big">${o.n}, please!</span><span class="sm">Hold SPACE to pour.</span>`;
-    return `<span class="big">${o.n}, please!</span><span class="sm">Count by ${o.size}s!</span>`;
+    if (lv.mode === 'groups') return `<span class="big">${o.k} scoops of ${o.size}!</span>`;
+    if (lv.mode === 'factors' && o.again) return `<span class="big">${o.n}, not ${G.notSize}s!</span>`;
+    return `<span class="big">${o.n}, please!</span>`;
   }
   function hintLadder(o, lv) {
     const p = plan(lv, o, G.notSize), k = p.reduce((a, [, c]) => a + c, 0);
     const first = p[0] ? p[0][0] : 2;
     const skip = (s) => [s, 2 * s, 3 * s].join(', ') + '…';
-    if (lv.id === 1) return ['Hold SPACE and count with the machine: 1, 2, 3…', 'Fill the mug up to the gold line.', 'Pour until the machine clicks, then ↑ SERVE!'];
+    if (lv.id === 1) return ['Pour and count with the machine: 1, 2, 3…', 'Fill the mug up to the gold line.', 'Pour until the machine clicks, then serve!'];
     if (lv.mode === 'free') return ['Tens are quick! Count 10, 20, 30… then the ones.', 'Look: the ghost marshmallows show each scoop.', p.map(([s, c]) => `${c} ${s === 10 ? (c === 1 ? 'ten' : 'tens') : (c === 1 ? 'one' : 'ones')}`).join(', then ')];
-    if (lv.mode === 'groups') return [`Set the dial to ${o.size} with ← →, then pour.`, 'Look: the ghost marshmallows show each scoop.', `${o.k} scoops of ${o.size}!`];
+    if (lv.mode === 'groups') return [`Set the dial to ${o.size}, then pour.`, 'Look: the ghost marshmallows show each scoop.', `${o.k} scoops of ${o.size}!`];
     if (lv.mode === 'factors') return [`Which scoops land right on ${o.n}? Try counting by 2s, 3s, 4s, 5s.`, `Look: ${first}s land right on ${o.n}.`, `${first}s: ${k} scoops!`];
     return [`Count out loud with the machine: ${skip(o.size)}`, 'Look: the ghost marshmallows show each scoop.', `${k} scoops!`];
   }
   let hints = null, hintStep = 0;
   function onHint() {
     if (!alive || S.cardOpen) return;
-    if (remix) { kit.hud.message('Hold SPACE to pour, ↑ to drink. CLICK bends the café!', 2400); return; }
+    if (remix) { S.rail.glow(G.total ? 'up' : 'space', true); return; }
     if (G.phase !== 'play' || !G.order || !hints) return;
     hints.next(); hintStep = Math.min(3, hintStep + 1);
     const lv = L(), o = G.order, p = plan(lv, o, G.notSize);
@@ -943,14 +919,13 @@ export function mount(root, ctx) {
     G.sizes = lv.sizes.slice(); G.sizeIdx = 0; dialPaint(false);
     const fixed = lv.mode === 'fixed';
     S.rail.off('left', fixed); S.rail.off('right', fixed);
-    pinL.show(!fixed); pinR.show(!fixed);
     dialEl.classList.toggle('is-lock', fixed);
     G.custSeq = lv.mode === 'factors' ? customerOrder(lv, G.li % 4) : lv.orders.map((_, i) => (i + G.li) % 4);
     const lines = {
-      1: ['Hold SPACE: the machine pours 1 at a time.', 'It stops at the gold line. Then ↑ SERVE!'],
-      2: ['Each customer sets the scoop: 2s, 5s or 10s.', 'Count along, stop at the order, ↑ SERVE.'],
-      3: ['← → swaps the scoop: 1 or 10.', 'Tens first, then ones: fewest scoops = BONUS!'],
-      4: ['"4 scoops of 5": set the dial with ← →.', 'Then pour that many scoops.'],
+      1: ['The machine pours 1 at a time.', 'Stop at the gold line, then serve!'],
+      2: ['Count by 2s, 5s and 10s.', 'Stop at the order, then serve.'],
+      3: ['Swap the scoop: 1 or 10.', 'Tens first, then ones: fewest scoops = BONUS!'],
+      4: ['"4 scoops of 5": set the dial first.', 'Then pour that many scoops.'],
       5: ['Any scoop that lands right on the number!', 'Some customers come back for a different scoop.'],
     }[lv.id];
     await S.card({ kicker: `LEVEL ${lv.id} OF ${LEVELS.length}`, title: lv.name, lines, keys: [{ key: 'space', label: 'OPEN UP', primary: true }] });
@@ -968,17 +943,16 @@ export function mount(root, ctx) {
     orderLine(G.hideTarget ? 0 : o.n);
     showGhosts(0, lv.autoStop ? o.n : 0);
     clearMarks(); gapPin.show(false); bigPin.show(false);
-    sentPaint(); countPaint(false); rulerPaint(); overPaint(); scoopCountPaint(); setBulb('#8ec640');
-    S.rail.glow('up', false); S.rail.glow('down', false); S.rail.glow('click', false);
-    pinServe.show(lv.id <= 2); pinSpoon.show(lv.id <= 3); pinPour.show(lv.id <= 2);
+    sentPaint(); countPaint(false); rulerPaint(); overPaint(); setBulb('#8ec640');
+    S.rail.glow('up', false); S.rail.glow('down', false);
     hints = kit.hint(hintLadder(o, lv));
     await customerIn(G.custSeq[G.oi]);
     if (!alive || my !== run) return;
     bubPin.show(true);
     say(orderBubble(o, lv), 'wait');
-    sfx.say(lv.mode === 'groups' ? `${o.k} scoops of ${o.size}, please!` : o.again ? `${o.n} again, with a different scoop!` : `${o.n}, please!`, { interrupt: true });
+    speak(lv.mode === 'groups' ? `${o.k} scoops of ${o.size}, please!` : o.again ? `${o.n} again, with a different scoop!` : `${o.n}, please!`);
     if (lv.mode === 'groups') {
-      scoopCountPaint();
+     
       const ok = curSize() === o.size;
       S.rail.off('space', !ok); S.rail.off('up', !ok);
       S.rail.glow(ok ? 'space' : curSize() < o.size ? 'right' : 'left', true);
@@ -1058,21 +1032,20 @@ export function mount(root, ctx) {
     G.order = { n: G.goal };
     G.stopped = false;
     orderLine(G.goal); rulerPaint(); nlinePaint(); countPaint(false);
-    if (cur) say(`<span class="big">Try ${G.goal}!</span><span class="sm">Or pour anything you like.</span>`, 'happy');
+    if (cur) say(`<span class="big">Try ${G.goal}!</span>`, 'happy');
   }
   async function drink() {
     const my = G.orderId;
-    if (!G.total) { sfx.tick(); kit.hud.message('Pour something first: hold SPACE!', 1600); S.rail.glow('space', true); return; }
+    if (!G.total) { sfx.tick(); S.notYet('up', { right: 'space' }); return; }
     G.busy = true; G.holding = false;
     const hit = G.goal && G.total === G.goal;
     await kit.tween(mugG.position, { x: -2.3 }, 300, 'out');
     if (!alive) return;
     sfx.noise(0.5, { filter: 800, gain: 0.12 });
-    kit.hud.caption('[big slurp]', 1400);
     S.shout(hit ? 'PERFECT!' : 'SLURRRP!', V3(-3, machState.y, 1), { size: 46, color: hit ? '#ffcf33' : '#ff9cc6' });
     if (cur) { cur.spr.setMood('sip'); cur.spr.hop(0.5, 380); }
     if (hit) { sfx.good(); hearts(CUST_X + 0.4, 5.2); }
-    if (G.total) say(`<span class="big">${bestForm(G.scoops, 0)}</span><span class="sm">${hit ? 'Right on the ★!' : 'Yum!'}</span>`, 'sip');
+    sentPaint(bestForm(G.scoops, 0));
     S.burst(mugWorld(0, MUG_H, 0.6), { count: 22, colors: ['#ff9cc6', '#ffffff', '#c98a55'], up: 4, speed: 3 });
     await kit.after(900);
     if (!alive) return;
@@ -1092,8 +1065,7 @@ export function mount(root, ctx) {
     applySizes(false);
     applyTopping(bend.get('topping'));
     setFrame(bend.get('mug'));
-    pinL.show(true); pinR.show(true); pinPour.show(true); pinSpoon.show(false); pinServe.show(false);
-    await S.card({ kicker: 'FREE PLAY', title: 'Cocoa Lab', lines: ['Pour anything into the giant mug!', '↑ DRINKS it. CLICK opens SETTINGS.'], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
+    await S.card({ kicker: 'FREE PLAY', title: 'Cocoa Lab', lines: ['Pour anything into the giant mug!'], keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     await customerIn(3);
     if (!alive) return;
@@ -1103,7 +1075,6 @@ export function mount(root, ctx) {
     G.phase = 'play';
     bend.locked = false;
     S.rail.glow('space', true);
-    kit.hud.message('CLICK or ⚙ opens SETTINGS', 2200);
   }
 
   /* ───────────── keys (after the BEND panel) ───────────── */
@@ -1117,7 +1088,7 @@ export function mount(root, ctx) {
     keys.on('right', () => changeSize(1)),
     keys.on('down', () => spoonOut()),
     keys.on('up', () => serve()),
-    keys.on('click', () => { if (!remix) serve(); }),
+    keys.on('click', () => { if (!remix) { S.rail.flash('up'); serve(); } }),
     keys.on('f', onHint),
   ];
 
@@ -1138,10 +1109,6 @@ export function mount(root, ctx) {
       const small = vr.width < 1000;
       if (small !== smallView) { smallView = small; if (G.scoops && !sentEl.classList.contains('is-best')) sentPaint(); }
       bubble.classList.toggle('cc-narrow', small);
-      // ← goes right of the dial too whenever the order bubble would reach it
-      const dr = dialEl.getBoundingClientRect(), br = bubPin.shown ? bubble.getBoundingClientRect() : null;
-      narrow = small || !!(br && br.width && br.right + 14 > dr.left - pinL.el.offsetWidth - 70);
-      offL[0] = narrow ? 0 : -pinL.el.offsetWidth;
       if (sentPin) {
         const sr = sentEl.getBoundingClientRect();
         if (sr.width) { const nat = sr.left - sentOff[0]; sentOff[0] = -Math.max(0, nat + sr.width - (vr.right - 12)); }
@@ -1214,7 +1181,7 @@ export function mount(root, ctx) {
     G.phase = 'pads';
     layoutMachine();
     setFrame(remix ? 50 : 10);
-    sentPaint(); countPaint(false); dialPaint(false); scoopCountPaint();
+    sentPaint(); countPaint(false); dialPaint(false);
     const padSound = { space: () => { sfx.note(64, 0.12, 'sine', 0.2); sfx.noise(0.06, { filter: 1800, gain: 0.05 }); }, left: () => sfx.note(67, 0.08, 'triangle', 0.12), right: () => sfx.note(71, 0.08, 'triangle', 0.12),
       down: () => sfx.sweep(900, 600, 0.1, 'triangle', 0.08), up: () => sfx.noise(0.25, { filter: 900, gain: 0.1 }), click: () => sfx.note(88, 0.08, 'triangle', 0.1) };
     const res = await F.padCheck(S, kit, { keys: meta.controls, skip: !!ctx.store.get('padsChecked', false), sound: (k) => (padSound[k] || sfx.blip)() });
@@ -1223,8 +1190,8 @@ export function mount(root, ctx) {
     G.phase = 'intro';
     if (remix) return startRemix();
     await S.card({ kicker: 'COCOA COUNT CAFÉ', title: 'Cocoa Count', lines: [
-      { text: 'Make it from: a metal spoon on SPACE + foil marshmallow pads.', small: true },
-      'Hold SPACE: marshmallows pour and count up!', 'Stop at the order, then ↑ SERVE.'],
+      { text: 'Make it from: a metal spoon + foil marshmallow pads.', small: true },
+      'Pour marshmallows and count up!', 'Stop at the order, then serve.'],
     keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     G.li = Math.max(0, Math.min(LEVELS.length - 1, (Number(ctx.level) || 1) - 1));

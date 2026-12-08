@@ -126,7 +126,7 @@ const BEAT = 0.34;                       // seconds per beat when the choir sing
 const CSS = `
 .jj-wide .s25-rail{width:176px;display:grid;grid-template-columns:84px 84px;grid-auto-rows:minmax(60px,84px);align-content:center;gap:8px}
 .jj-wide .s25-tool{min-height:60px}
-.jj-bellpin{gap:6px;padding:3px 10px 4px 5px;font-family:'Bungee','Arial Black',sans-serif;font-size:20px;transition:transform .15s,background .15s}
+.jj-bellpin{gap:6px;padding:3px 10px 4px 5px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;transition:transform .15s,background .15s}
 .jj-bellpin .jj-n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:50%;background:var(--c);border:3px solid ${INK};color:${INK};font-size:17px;line-height:1}
 .jj-bellpin.is-next{background:#ffcf33;transform:scale(1.18);animation:jj-bob 1.1s ease-in-out infinite}
 .jj-bellpin.is-dim{opacity:.7}
@@ -140,15 +140,11 @@ const CSS = `
 .jj-ribbon::before,.jj-ribbon::after{content:'';position:absolute;top:5px;width:16px;height:20px;background:#a50c22;border:4px solid ${INK};z-index:-1}
 .jj-ribbon::before{left:-16px;border-right:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%)}
 .jj-ribbon::after{right:-16px;border-left:none;clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%)}
-.jj-ribbon__lab{font-family:'Fjalla One','Arial Narrow',sans-serif;font-size:20px;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 ${INK},2px 0 0 ${INK},-2px 0 0 ${INK},0 -2px 0 ${INK}}
-.jj-chip{display:inline-flex;align-items:center;gap:4px;padding:0 9px 1px 2px;border-radius:999px;background:var(--c);border:3px solid ${INK};
-  font-family:'Bungee','Arial Black',sans-serif;font-size:19px;color:${INK};opacity:.5}
-.jj-chip .s25-key{min-width:26px;height:22px;font-size:13px;padding:0 5px;box-shadow:0 2px 0 ${INK}}
+.jj-ribbon__lab{font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 ${INK},2px 0 0 ${INK},-2px 0 0 ${INK},0 -2px 0 ${INK}}
+.jj-chip{display:inline-flex;align-items:center;gap:4px;padding:0 10px 1px;border-radius:999px;background:var(--c);border:3px solid ${INK};
+  font-family:'Fredoka',sans-serif;font-weight:700;font-size:19px;color:${INK};opacity:.5}
 .jj-chip.is-now{opacity:1;transform:scale(1.12);box-shadow:3px 3px 0 ${INK}}
 .jj-chip.is-jingle{background:#fff}
-.jj-sign{font-size:30px;padding:8px 14px 10px}
-.jj-sign .s25-key{min-width:56px;height:46px;font-size:24px}
-.jj-tempo{font-family:'Bungee','Arial Black',sans-serif;font-size:18px}
 `;
 
 export function mount(root, ctx) {
@@ -168,8 +164,8 @@ export function mount(root, ctx) {
     label: 'A wooden bell rack in a snowy village at dusk: five big colored bells, an elf choir, string lights and a snow globe',
     rail,
     transport: [{ key: 'f', label: 'HINT' }, { key: 'g', label: 'MENU' }],
-    hud: remix ? [{ id: 'mode', label: 'BELL LAB', value: '9 PADS' }, { id: 'tempo', label: 'TEMPO', value: '90' }]
-      : [{ id: 'lvl', label: 'LEVEL', value: '1/4' }, { id: 'notes', label: 'NOTES', value: '0' }, { id: 'tempo', label: 'BAND', value: null }],
+    // SAY IT ONCE: the level lives in the title-bar pips, song progress in the snow globe; only the band's tempo (L4) is a pill
+    hud: remix ? [] : [{ id: 'tempo', label: 'BAND', value: null }],
     camera: { fov: 24, tilt: 15, target: [0, 5.2, 0], fit: [29, 14.6], sway: 0.25 },
   });
   const T = S.THREE, V3 = (x, y, z) => new T.Vector3(x, y, z);
@@ -260,7 +256,7 @@ export function mount(root, ctx) {
     { g: new T.SphereGeometry(0.1, 6, 5), at: [0.1, 2.08, 0], color: GOLD },
     { g: new T.BoxGeometry(0.42, 0.34, 0.4), at: [-0.45, 1.2, 0.2], color: F.HOLIDAY.berry },
   ], { parent: globe });
-  const fill = S.sphere(1.0, { seg: 16, color: '#ffffff', parent: globe, at: [0, 1.05, 0] });
+  const fill = S.sphere(1.0, { seg: 16, color: '#ffcf33', parent: globe, at: [0, 1.05, 0] });
   fill.scale.set(1.02, 0.05, 1.02);
   const glass = S.sphere(1.35, { seg: 20, parent: globe, at: [0, 2.05, 0], mat: S.mat('#d8f2ff', { transparent: true, opacity: 0.3 }) });
   glass.renderOrder = 4;
@@ -270,7 +266,9 @@ export function mount(root, ctx) {
   globeFlakes.count(22); globeFlakes.commit();
   const metro = F.glowPoints(S, 1, { size: 1.6, parent: globe });
   metro.set(0, 0, 1.0, 1.15, '#ff5fa2', 0); metro.count(1); metro.commit();
-  const globePin = S.pin('SONG', () => globe.localToWorld(V3(0, 3.6, 0)), { cls: 's25-pill', anchor: 'bottom' });
+  // the globe fills with song progress by itself; in the Bell Lab a pill on it shows the loop recorder (count-in, REC, LOOP)
+  const globePin = S.pin('', () => globe.localToWorld(V3(0, 3.6, 0)), { cls: 's25-pill', anchor: 'bottom' });
+  globePin.show(false);
 
   // the sleigh-bell shaker (CLICK): a red strap ring of little gold bells on a candy-striped post
   const shaker = S.group({ at: remix ? [9.6, 0, 5.4] : [11.2, 0, 4.4] });
@@ -297,28 +295,22 @@ export function mount(root, ctx) {
   const elfMood = (k, mood, ms = 900) => { const e = elves[k]; if (!e) return; e.spr.setMood(mood); e.until = S.time + ms / 1000; };
   const allElves = (mood, ms) => FRONT.forEach((k) => elfMood(k, mood, ms));
 
-  /* ── pins: every key's job on its object ── */
+  /* ── pins: the note letter on each bell (the key → bell pair lives on the rail only) ── */
   const bellPins = {};
   for (const b of Object.values(bells)) {
     const el = S.view.ownerDocument.createElement('div');
-    el.className = 's25-pill jj-bellpin';
+    el.className = 's25-pill jj-bellpin jj-bellpin--key';
     el.style.setProperty('--c', b.color);
-    // every pin sits straight under its own bell (no pin between two bells); the Bell Lab shows the keycap only
-    el.innerHTML = `<span class="s25-key">${S.keycap(b.key)}</span>` + (remix ? '' : `<span class="jj-n">${noteName(b.m)}</span>`);
-    if (remix) el.classList.add('jj-bellpin--key');
+    el.innerHTML = `<span class="jj-n">${noteName(b.m)}</span>`;
     const pin = S.pin(el, () => bellLip(b), { anchor: 'top', offset: [0, 2] });
-    if (remix) pin.show(false);              // Bell Lab: the rail maps all 9 pads; only the glowing bell shows its keycap
+    if (remix) pin.show(false);              // Bell Lab: 9 bells, the rail names them; the glowing bell is the cue
     bellPins[b.key] = { pin, el };
   }
   const setPinNote = (k, m) => { const n = bellPins[k] && bellPins[k].el.querySelector('.jj-n'); if (n) n.textContent = noteName(m); };
-  // under the hoop, on the post, inside the frame. In the Bell Lab CLICK = BEND lives on the rail, so no pin there.
-  const shakerPin = F.keyPin(S, 'click', 'JINGLE', () => shaker.localToWorld(V3(1.1, 2.0, 0.3)), { anchor: 'bottom-right' });
-  if (remix) shakerPin.show(false);
   // the ghost-note ribbon (L3, L4, Bell Lab): the next 3 notes
   const ribbon = S.view.ownerDocument.createElement('div');
   ribbon.className = 'jj-ribbon'; ribbon.hidden = true;
   S.view.appendChild(ribbon);
-  let signPin = null;
 
   /* ── game state ── */
   const G = {
@@ -382,14 +374,13 @@ export function mount(root, ctx) {
     const burstOn = remix ? !!(bend && bend.get('burst')) : true;
     if (burstOn && !o.soft) S.burst(bellLip(b), { count: 6, colors: F.SNOW_BURST, up: 3, speed: 3, size: 0.7, life: 0.8 });
     if (!o.soft) S.shout('♪', bellCenter(b).add(V3(0.6, 0.6, 0)), { color: b.color, size: 44 });
-    if (!o.quiet) kit.hud.caption('♪ ' + noteName(m));
   }
   function jingle(o = {}) {
     jingleSound(o.gain || 1);
     shake.v += S.reducedMotion ? 3 : 10;
     S.rail.flash('click');
     S.burst(shaker.localToWorld(V3(0, 3.3, 0)), { count: o.soft ? 8 : 14, colors: F.GOLD_BURST, up: 4, speed: 3, size: 0.6 });
-    if (!o.quiet) { kit.hud.caption('♪ JINGLE!'); S.shout('JINGLE!', shaker.localToWorld(V3(-1, 4.4, 0)), { color: F.HOLIDAY.gold, size: 44 }); }
+    if (!o.quiet) S.shout('JINGLE!', shaker.localToWorld(V3(-1, 4.4, 0)), { color: F.HOLIDAY.gold, size: 44 });
   }
   function lightBulb(color) { bulbs.setLit(G.bulb % bulbs.count, true, color); G.bulb++; }
   function cheer() {
@@ -411,7 +402,6 @@ export function mount(root, ctx) {
     return new Promise((resolve) => {
       turn = { seq, i: 0, mode: o.mode || 'follow', reveal: o.mode !== 'echo', t0: S.time, lastT: S.time, marks: o.marks || [], markWait: null,
         onStep: o.onStep, guided: !!o.guided, ribbon: !!o.ribbon, count: o.count !== false, resolve, label: o.label || 'NEXT' };
-      if (signPin) { signPin.remove(); signPin = null; }
       drawRibbon();
     });
   }
@@ -420,11 +410,11 @@ export function mount(root, ctx) {
     if (!turn || !turn.ribbon) { ribbon.hidden = true; return; }
     ribbon.hidden = false;
     const chips = [];
-    if (turn.markWait) chips.push(`<span class="jj-chip is-now is-jingle"><span class="s25-key">CLICK</span>JINGLE!</span>`);
+    if (turn.markWait) chips.push('<span class="jj-chip is-now is-jingle">JINGLE!</span>');
     for (let j = turn.i; j < turn.seq.length && chips.length < 3; j++) {
       const st = turn.seq[j], b = BELLS.find((x) => x.key === st.key);
-      chips.push(`<span class="jj-chip${chips.length === 0 ? ' is-now' : ''}" style="--c:${b.color}"><span class="s25-key">${S.keycap(st.key)}</span>${noteName(st.m)}</span>`);
-      if (turn.marks.includes(j) && chips.length < 3) chips.push(`<span class="jj-chip is-jingle"><span class="s25-key">CLICK</span>JINGLE!</span>`);
+      chips.push(`<span class="jj-chip${chips.length === 0 ? ' is-now' : ''}" style="--c:${b.color}">${noteName(st.m)}</span>`);
+      if (turn.marks.includes(j) && chips.length < 3) chips.push('<span class="jj-chip is-jingle">JINGLE!</span>');
     }
     if (!chips.length) chips.push('<span class="jj-ribbon__lab">YOU DID IT!</span>');
     ribbon.innerHTML = `<span class="jj-ribbon__lab">${turn.label}</span>${chips.join('')}`;
@@ -449,11 +439,10 @@ export function mount(root, ctx) {
     if (turn.markWait) {
       ring(k);
       S.rail.flash('click');
-      kit.hud.caption('♪ ' + noteName(midiOf(k)) + ' · now shake the JINGLE: CLICK!');
       return;
     }
     if (!tg) { ring(k); return; }
-    if (tg.key === 'click') { ring(k); S.notYet(k, { right: 'click', shout: false }); kit.hud.caption('Now shake the JINGLE: CLICK!'); return; }
+    if (tg.key === 'click') { ring(k); S.notYet(k, { right: 'click', shout: false }); return; }
     if (tg.key !== k && G.phase === 'toy') { ring(k); return; }       // Bell Lab: jam freely, Twinkle just waits
     if (tg.key === k) {
       const dur = Math.max(0.6, tg.beats * (G.level === 4 && !remix ? 60 / (G.tempo || 100) : BEAT) * 1.5);
@@ -462,9 +451,8 @@ export function mount(root, ctx) {
       G.notes++;
       const at = turn.i;
       turn.i++;
-      if (turn.count) { S.hud.set('notes', `${Math.min(turn.i, turn.seq.length)}/${turn.seq.length}`); S.hud.flash('notes'); }
       if (turn.onStep) turn.onStep(tg, at);
-      if (turn.marks.includes(at)) { turn.markWait = { t0: S.time }; kit.hud.caption('♪ ' + noteName(tg.m) + ' · JINGLE time: CLICK!'); }
+      if (turn.marks.includes(at)) turn.markWait = { t0: S.time };
       drawRibbon();
       if (turn.i >= turn.seq.length && !turn.markWait) { const t = turn; kit.after(Math.min(700, tg.beats * BEAT * 1000)).then(() => { if (turn === t) endTurn(); }); }
       return;
@@ -478,7 +466,6 @@ export function mount(root, ctx) {
     if (elves[tg.key]) { elfMood(tg.key, 'point', 1400); elves[tg.key].spr.hop(0.4, 280); }
     if (turn.guided) S.notYet(k, { right: tg.key, shout: false });
     else { S.rail.flash(tg.key); }
-    kit.hud.caption(`That was ${noteName(midiOf(k))}. Find the glowing bell!`);
   }
   function onClick() {
     G.presses++;
@@ -489,7 +476,6 @@ export function mount(root, ctx) {
     const tg = target();
     if (tg && tg.key === 'click') {                     // the CLICK step of the Level 1 scale
       turn.i++; G.notes++; lightBulb(F.HOLIDAY.gold);
-      S.hud.set('notes', `${turn.i}/${turn.seq.length}`); S.hud.flash('notes');
       if (turn.i >= turn.seq.length) { const t = turn; kit.after(500).then(() => { if (turn === t) endTurn(); }); }
     }
   }
@@ -497,7 +483,7 @@ export function mount(root, ctx) {
     if (!turn || !turn.markWait) return;
     turn.markWait = null;
     if (byPlayer) { cheer(); allElves('cheer', 700); S.burst(shaker.localToWorld(V3(0, 3.3, 0)), { count: 20, colors: F.XMAS_BURST, up: 5, speed: 4 }); }
-    else { jingle({ soft: true, quiet: true }); allElves('cheer', 700); kit.hud.caption('♪ JINGLE! (the elves shook it for you)'); }
+    else { jingle({ soft: true, quiet: true }); allElves('cheer', 700); }
     chaseUntil = S.time + 1.6;
     drawRibbon();
     if (turn.i >= turn.seq.length) { const t = turn; kit.after(600).then(() => { if (turn === t) endTurn(); }); }
@@ -510,7 +496,7 @@ export function mount(root, ctx) {
     const prev = G.phase;
     if (o.listen !== false) G.phase = 'listen';
     allElves('sing', 99999);
-    kit.hud.caption(o.caption || '♪ The elves ring: ' + seq.map((s) => noteName(s.m)).join(' '));
+    if (o.caption !== '') kit.hud.caption(o.caption || '♪ Listen!');     // a short sound caption; the bells flash as they ring
     for (const st of seq) {
       if (!alive || run !== G.run) return;
       const k = st.key;
@@ -532,7 +518,7 @@ export function mount(root, ctx) {
     const lines = {
       1: ['Ring each glowing bell.', 'Then the elves teach you a song!'],
       2: ['The elves ring a tune. Listen!', 'Then ring it back. No rush!'],
-      3: ['Ring all of Jingle Bells!', 'Follow the glow. CLICK on JINGLE!'],
+      3: ['Ring all of Jingle Bells!', 'Follow the glow. Shake on JINGLE!'],
       4: ['You lead the elf band!', 'Play fast or slow: they follow you.'],
     }[lv];
     G.phase = 'card';
@@ -547,11 +533,9 @@ export function mount(root, ctx) {
 
   async function level1() {
     setHints(1);
-    S.hud.set('notes', '0/6');
-    // the rising scale, then CLICK
+    // the rising scale, then the shaker
     const scale = [...FRONT.map((k) => ({ key: k, m: bells[k].m, beats: 1 })), { key: 'click', m: 0, beats: 1 }];
     G.phase = 'play';
-    kit.hud.message('Ring the glowing bell!');
     await playTurn(scale, { guided: true, label: 'RING' });
     if (!alive) return;
     songEnd(false);
@@ -561,15 +545,14 @@ export function mount(root, ctx) {
     const sn = toSteps(SNOWMEN);
     setProgress(0.5);
     kit.hud.message('Listen: Three Snowmen!');
-    await choir(sn, { beat: 0.5, caption: '♪ The elves sing: Three Snowmen (E D C, E D C)' });
+    await choir(sn, { beat: 0.5, caption: '' });
     if (!alive) return;
     G.phase = 'play';
-    S.hud.set('notes', '0/6');
-    kit.hud.message('Your turn! Follow the glow.');
+    kit.hud.message('Your turn!');
     await playTurn(sn, { guided: true, label: 'SONG', ribbon: true, onStep: (st, i) => setProgress(0.5 + (i + 1) / 12) });
     if (!alive) return;
     setProgress(1);
-    await choir(sn, { beat: 0.42, harmony: true, chords: false, caption: '♪ The choir sings it back!' });
+    await choir(sn, { beat: 0.42, harmony: true, chords: false, caption: '' });
     songEnd(true);
     return 3;
   }
@@ -581,23 +564,20 @@ export function mount(root, ctx) {
     for (let c = 0; c < CALLS.length; c++) {
       const [a, z] = CALLS[c];
       const call = steps.slice(a, z);
-      S.hud.set('notes', `${c}/8`);
-      kit.hud.message(`Call ${c + 1} of 8: listen!`);
       await kit.after(500);
       if (!alive) return;
       curCall = call;
       await choir(call, { beat: 0.46 });
       if (!alive) return;
       G.phase = 'play';
-      kit.hud.message('Your turn: ring it back!');
+      kit.hud.message('Your turn!');
       await playTurn(call, { mode: 'echo', count: false, label: 'ECHO' });
       if (!alive) return;
-      S.hud.set('notes', `${c + 1}/8`); S.hud.flash('notes');
       setProgress((c + 1) / 8);
       cheer();
       chaseUntil = S.time + 1.2;
       // the choir sings it back in rhythm, with harmony and chords: the song builds
-      await choir(call, { beat: BEAT, harmony: true, chords: true, caption: '♪ The choir sings it back!' });
+      await choir(call, { beat: BEAT, harmony: true, chords: true, caption: '' });
       if (!alive) return;
     }
     curCall = null;
@@ -610,9 +590,7 @@ export function mount(root, ctx) {
     setHints(3);
     G.wrong = 0;
     const steps = toSteps(JINGLE, JINGLE_CHORDS);
-    S.hud.set('notes', `0/${steps.length}`);
     G.phase = 'play';
-    kit.hud.message('Follow the glow!');
     await playTurn(steps, { marks: JINGLE_MARKS, ribbon: true, label: 'NEXT',
       onStep: (st, i) => {
         setProgress((i + 1) / steps.length);
@@ -638,12 +616,10 @@ export function mount(root, ctx) {
     for (const song of songs) {
       if (!alive) return;
       S.shout(song.name.split(':')[0], V3(0, 11.5, 0), { color: '#ffffff', size: 40 });
-      kit.hud.message(song.name + ': you lead!');
       await kit.after(900);
       if (!alive) return;
       let lastT = null, lastBeats = 1;
       G.phase = 'play';
-      S.hud.set('notes', `0/${song.steps.length}`);
       await playTurn(song.steps, { ribbon: true, label: 'LEAD',
         onStep: (st, i) => {
           done++;
@@ -688,8 +664,7 @@ export function mount(root, ctx) {
     for (let lv = G.level; lv <= 4; lv++) {
       if (!alive) return;
       G.level = lv; G.run++; G.wrong = 0; setProgress(0);
-      S.hud.set('lvl', `${lv}/4`); S.hud.flash('lvl');
-      S.hud.set('notes', '0');
+      kit.hud.level(lv, 4);
       bulbs.setAll(false); G.bulb = 0;
       for (const k of Object.keys(bellPins)) bellPins[k].el.classList.toggle('is-dim', lv > 1);
       await levelCard(lv);
@@ -719,7 +694,7 @@ export function mount(root, ctx) {
       if (!alive) return;
       F.firework(S, { at, colors: cols[i] }).then(() => alive && F.playJingle(sfx, 'boom', { gain: 0.08, bell: false }));
     }));
-    await choir(toSteps(JINGLE.slice(0, 11), JINGLE_CHORDS), { beat: BEAT, harmony: true, chords: true, bulbs: true, listen: false, caption: '♪ The whole choir: Jingle Bells!' });
+    await choir(toSteps(JINGLE.slice(0, 11), JINGLE_CHORDS), { beat: BEAT, harmony: true, chords: true, bulbs: true, listen: false, caption: '♪ Jingle Bells!' });
     jingle({ quiet: true });
     songEnd(true);
     await kit.after(1200);
@@ -747,26 +722,22 @@ export function mount(root, ctx) {
     const tg = target();
     if (turn.markWait) { S.rail.glow('click', true); S.rail.flash('click'); return; }
     if (!tg) return;
-    if (tg.key === 'click') { S.rail.flash('click'); kit.hud.caption('Shake the JINGLE: CLICK!'); return; }
+    if (tg.key === 'click') { S.rail.glow('click', true); S.rail.flash('click'); return; }
     if (step === 1) {
       const seq = curCall && turn.mode === 'echo' ? curCall.slice(turn.i) : turn.seq.slice(turn.i, turn.i + 4);
       const keep = turn;
-      await choir(seq, { beat: BEAT * 2, caption: '♪ Listen again (slowly): ' + seq.map((s) => noteName(s.m)).join(' ') });
+      await choir(seq, { beat: BEAT * 2, caption: '♪ Slowly…' });
       if (turn === keep) { G.phase = remix ? 'toy' : 'play'; turn.lastT = S.time; }
     } else if (step === 2) {
       turn.reveal = true;
       bells[tg.key].flash = 1;
-      if (signPin) signPin.remove();
+      // the bell's elf points at it; the rail button glows (the key lives on the rail only)
       const e = elves[tg.key];
-      if (e) {
-        e.spr.setMood('cheer'); e.until = S.time + 4;
-        signPin = S.pin(`<span class="s25-key">${S.keycap(tg.key)}</span>`, () => V3(e.spr.obj.position.x, e.spr.obj.position.y + 3.1, e.spr.obj.position.z), { html: true, cls: 's25-bubble jj-sign', anchor: 'bottom' });
-        const sp = signPin; kit.after(4500).then(() => { if (sp === signPin && signPin) { signPin.remove(); signPin = null; } });
-      }
+      if (e) { e.spr.setMood('point'); e.until = S.time + 4; e.spr.hop(0.5, 320); }
+      S.rail.flash(tg.key);
     } else {
       turn.reveal = true;
       ring(tg.key, { soft: true, quiet: true, m: remix ? undefined : tg.m });
-      kit.hud.caption(`♪ The elves ring ${noteName(tg.m)}: press ${F.KEY_WORD[tg.key]}!`);
       S.rail.flash(tg.key);
       S.notYet.reset();
       const rb = railBtn[tg.key];
@@ -802,10 +773,9 @@ export function mount(root, ctx) {
     }
   }
   const beatLen = () => 60 / ((bend && bend.get('tempo')) || 90);
-  function loopStop() { LP.state = 'off'; LP.events = []; LP.beat = -1; kit.hud.message('Loop off'); }
+  function loopStop() { LP.state = 'off'; LP.events = []; LP.beat = -1; }
   function loopCount(bars) {
     LP.state = 'count'; LP.bars = bars; LP.t = 0; LP.beat = -1; LP.events = [];
-    kit.hud.message(`Count-in, then play ${bars} bars!`);
   }
   function loopBeat(b) {
     const N = LP.bars * 4;
@@ -815,19 +785,16 @@ export function mount(root, ctx) {
       if (b < 4) {
         try { sfx.drum('hat', 1); sfx.note(b === 0 ? 84 : 79, 0.06, 'square', 0.05); } catch (_) { /* muted */ }
         S.shout(String(b + 1), at, { color: '#ffffff', size: 54 });
-        kit.hud.caption(`♪ Count-in: ${b + 1}`);
         return;
       }
       LP.state = 'rec';
       S.shout('REC!', at, { color: '#ff3b4f', size: 50 });
-      kit.hud.message(`Recording ${LP.bars} bars: play!`);
     }
     if (LP.state === 'rec') {
       if (b >= 4 + N) {
         if (!LP.events.length) { LP.state = 'off'; bend.set('loop', 'OFF'); kit.hud.message('Nothing recorded. Try again!'); return; }
         LP.state = 'play'; bend.set('loop', 'PLAYING');
         S.shout('LOOP!', at, { color: F.HOLIDAY.gold, size: 50 });
-        kit.hud.message('Your loop plays! Jam on top.');
       } else {
         try { sfx.drum((b - 4) % 4 === 0 ? 'kick' : 'hat', 0.5); } catch (_) { /* muted */ }
         return;
@@ -848,12 +815,10 @@ export function mount(root, ctx) {
 
   async function runToy() {
     G.phase = 'toy';
-    S.hud.set('tempo', String(bend.get('tempo')));
     hints = kit.hint(['Listen again: the elves ring the next notes slowly.', 'Watch the colors: the next bell glows brighter.', 'The elves ring just the next bell for you.']);
     let round = 0;
     while (alive) {
       const tw = toSteps(TWINKLE);
-      S.hud.set('mode', round ? 'JAM!' : '9 PADS');
       await playTurn(tw, { ribbon: true, label: 'TWINKLE', count: false });
       if (!alive) return;
       round++;
@@ -952,12 +917,11 @@ export function mount(root, ctx) {
     LP.pulse = Math.max(0, LP.pulse - dt * 3);
     metro.dim(0, Math.max(bandBeat, LP.pulse) * 0.9); metro.commit();
     bandBeat = Math.max(0, bandBeat - dt * 2.5);
-    const pct = Math.round(G.progress * 100);
-    const label = remix ? (LP.state === 'rec' ? 'REC ●' : LP.state === 'count' ? 'COUNT-IN' : LP.state === 'play' ? 'LOOP ♪' : `${bpm} BPM`) : `SONG ${pct}%`;
-    if (globeLabel !== label) { globeLabel = label; globePin.set(label); }
+    const label = remix ? (LP.state === 'rec' ? 'REC ●' : LP.state === 'count' ? 'COUNT-IN' : LP.state === 'play' ? 'LOOP ♪' : '') : '';
+    if (globeLabel !== label) { globeLabel = label; globePin.set(label); globePin.show(!!label); }
     // CLICK glows when it is the next step (Level 1) or a JINGLE! mark is waiting
     const cg = !!(turn && (G.phase === 'play') && (turn.markWait || (showNext && tg && tg.key === 'click')));
-    if (cg !== clickGlow) { clickGlow = cg; S.rail.glow('click', cg); shakerPin.inner.classList.toggle('jj-bellpin', cg); shakerPin.inner.classList.toggle('is-next', cg); }
+    if (cg !== clickGlow) { clickGlow = cg; S.rail.glow('click', cg); }
   });
 
   /* ── start ── */
@@ -969,16 +933,15 @@ export function mount(root, ctx) {
     if (res.all) ctx.store.set('padsChecked', true);
     G.phase = 'intro';
     if (remix) {
-      await S.card({ kicker: 'FREE PLAY · BELL LAB', title: 'Bell Lab', lines: ['Make 9 pads: add W A S D on the back!', 'Every pad rings. CLICK opens SETTINGS.', { text: 'Set LOOP to REC, press SPACE, and jam on your loop.', small: true }],
+      await S.card({ kicker: 'FREE PLAY · BELL LAB', title: 'Bell Lab', lines: ['Make 9 pads: add 4 more on the back!', 'Every pad rings.', { text: 'Set LOOP to REC and jam on your loop.', small: true }],
         keys: [{ key: 'space', label: 'JAM', primary: true }] });
       if (!alive) return;
       bend.locked = false;
       applyScale();
-      kit.hud.message('CLICK or ⚙ opens SETTINGS');
       runToy();
       return;
     }
-    await S.card({ kicker: 'JINGLE JAM', title: 'Jingle Jam', lines: ['Make 5 bell pads: foil cupcake liners or 5 bananas!', 'The elf choir rings a tune. You ring it back.', { text: 'Tape jingle bells to a foil strip for CLICK.', small: true }],
+    await S.card({ kicker: 'JINGLE JAM', title: 'Jingle Jam', lines: ['Make 5 bell pads: foil cupcake liners or 5 bananas!', 'The elf choir rings a tune. You ring it back.', { text: 'Tape jingle bells to a foil strip: the shaker.', small: true }],
       keys: [{ key: 'space', label: 'PLAY', primary: true }] });
     if (!alive) return;
     runPlay();
