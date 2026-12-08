@@ -215,8 +215,9 @@ const CSS = `
   .hw-count svg{width:18px;height:18px}
   .hw-key{min-width:32px;height:32px;border-radius:10px;box-shadow:0 3px 0 #c9cede}
   .hw-key svg{width:20px;height:20px}
-  .hw-rail{width:78px;gap:10px;padding:2px 0}
-  .hw-dpad{width:76px;height:76px}
+  .hw-rail{gap:8px;padding:2px 0}
+  .hw-dpad{width:104px;height:104px}
+  .hw-rail{width:108px}
   .hw-space{width:70px;height:36px;font-size:14px}
   .hw-rail.is-clip .hw-space{width:76px;height:58px;font-size:22px}
   .hw-rbtn .lbl{font-size:14px}
@@ -267,14 +268,39 @@ export function createUI(S, kit, o) {
   rail.append(bDpad, bSpace, bClick);
   S.shell.insertBefore(rail, S.shell.firstChild);
   const arms = {}; bDpad.querySelectorAll('.hw-dpad__arm').forEach((a) => { arms[a.dataset.k] = a; });
-  // D-pad arms are hold buttons (pointer down = the arrow held)
-  for (const [k, a] of Object.entries(arms)) {
-    const downs = new Set();
-    a.style.cursor = 'pointer';
-    a.addEventListener('pointerdown', (e) => { e.preventDefault(); try { a.setPointerCapture(e.pointerId); } catch (_) { /* old */ } downs.add(e.pointerId); o.hold(k, true); });
-    const end = (e) => { if (downs.delete(e.pointerId) && !downs.size) o.hold(k, false); };
-    a.addEventListener('pointerup', end); a.addEventListener('pointercancel', end); a.addEventListener('lostpointercapture', end);
+  // D-pad: the WHOLE pad is the touch area (a thumb rarely lands on the small arrow shapes). The direction comes from
+  // where the finger is relative to the pad's centre, and it follows the finger as it slides (diagonals too).
+  // Directions are measured along the pad's own up/right axes, so it also works when the page is turned sideways.
+  const padEl = bDpad.querySelector('.hw-dpad') || bDpad;
+  padEl.style.cursor = 'pointer'; padEl.style.touchAction = 'none';
+  const padHeld = new Set(), padPtrs = new Set();
+  const ctr = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  function padSet(want) {
+    for (const k of [...padHeld]) if (!want.has(k)) { padHeld.delete(k); o.hold(k, false); }
+    for (const k of want) if (!padHeld.has(k)) { padHeld.add(k); o.hold(k, true); }
   }
+  function padAim(e) {
+    const [cx, cy] = ctr(padEl);
+    const [ux, uy] = ctr(arms.up), [rx, ry] = ctr(arms.right);
+    let ax = ux - cx, ay = uy - cy, bx = rx - cx, by = ry - cy;
+    const al = Math.hypot(ax, ay) || 1, bl = Math.hypot(bx, by) || 1; ax /= al; ay /= al; bx /= bl; by /= bl;
+    const dx = e.clientX - cx, dy = e.clientY - cy, len = Math.hypot(dx, dy);
+    const want = new Set();
+    if (len > 6) {
+      const u = (dx * ax + dy * ay) / len, r = (dx * bx + dy * by) / len;
+      if (u > 0.38) want.add('up'); else if (u < -0.38) want.add('down');
+      if (r > 0.38) want.add('right'); else if (r < -0.38) want.add('left');
+    }
+    padSet(want);
+  }
+  padEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault(); try { padEl.setPointerCapture(e.pointerId); } catch (_) { /* old */ }
+    padPtrs.add(e.pointerId); padAim(e);
+  });
+  padEl.addEventListener('pointermove', (e) => { if (padPtrs.has(e.pointerId)) padAim(e); });
+  const padEnd = (e) => { if (padPtrs.delete(e.pointerId) && !padPtrs.size) padSet(new Set()); };
+  padEl.addEventListener('pointerup', padEnd); padEl.addEventListener('pointercancel', padEnd); padEl.addEventListener('lostpointercapture', padEnd);
   bSpace.addEventListener('click', () => { o.press('space', 90); kit.focus && kit.focus(); });
   bClick.addEventListener('click', () => { o.press('click', 90); kit.focus && kit.focus(); });
   const railItems = { dpad: bDpad, space: bSpace, click: bClick };
