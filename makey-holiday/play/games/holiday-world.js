@@ -522,7 +522,10 @@ export function mount(root, ctx) {
     pipe.fx.setTint(clipP.color);
     const id = clipP.id;
     if (G.noNavigate) return true;
-    later(1200, () => { win.location.href = `index.html?game=${encodeURIComponent(id)}&from=holiday-world`; });
+    later(1200, () => {
+      const url = `index.html?game=${encodeURIComponent(id)}&from=holiday-world`;
+      if (typeof win.__mmwGo === 'function') win.__mmwGo(url); else win.location.href = url;   // same page: audio stays unlocked
+    });
     return true;
   }
   function enterGame(p) {   // from the menu: walk-free entry (still the 1.2 s transition)

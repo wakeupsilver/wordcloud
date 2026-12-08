@@ -27,6 +27,10 @@ export { midiToHz };
  * @param {number} [opts.volume=0.8]  master volume 0..1
  * @param {boolean} [opts.muted=false]
  */
+// One AudioContext for the whole page. When a game is swapped in place (the world opens a game without
+// loading a new page), the new game keeps the running, already unlocked context: iPhone needs no fresh tap.
+let SHARED = null, SHARED_GESTURE = false, SHARED_MEDIA = false;
+
 export function createSfx({ volume = 0.8, muted = false } = {}) {
   const win = typeof window !== 'undefined' ? window : null;
   let AC = win && (win.AudioContext || win.webkitAudioContext);
@@ -41,7 +45,7 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
   // ---- context ---------------------------------------------------------------------------------
 
   function gestureSeen() {
-    if (gestured) return true;
+    if (gestured || SHARED_GESTURE) return true;
     // Same-origin frames share activation with their parent page, so a game opened inside the
     // world's portal frame can make sound right away.
     try { return !!(win && win.navigator && win.navigator.userActivation && win.navigator.userActivation.hasBeenActive); } catch (_) { return false; }
@@ -50,7 +54,7 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
   function build() {
     if (ctx || dead || !AC || !gestureSeen()) return ctx;
     try {
-      ctx = new AC({ latencyHint: 'interactive' });
+      ctx = (SHARED && SHARED.state !== 'closed') ? SHARED : (SHARED = new AC({ latencyHint: 'interactive' }));
       master = ctx.createGain();
       master.gain.value = isMuted ? 0 : vol;
       // The "soft limiter": a fast, firm compressor. Loud stacks get squeezed instead of clipping.
@@ -82,7 +86,7 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
   }
 
   function unlock() {
-    gestured = true;
+    gestured = true; SHARED_GESTURE = true;
     const c = build();
     if (c && c.state === 'suspended') {
       try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ }
@@ -96,8 +100,8 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
   // (Safari 16.4+) and start a silent looping <audio> once, so the music plays with the switch on silent too.
   let mediaKick = false;
   function kickMedia() {
-    if (mediaKick || !win) return;
-    mediaKick = true;
+    if (mediaKick || SHARED_MEDIA || !win) return;
+    mediaKick = true; SHARED_MEDIA = true;
     try { if (win.navigator && win.navigator.audioSession) win.navigator.audioSession.type = 'playback'; } catch (_) { /* ignore */ }
     try {
       const a = win.document.createElement('audio');
@@ -108,8 +112,8 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
       dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); str(36, 'data'); dv.setUint32(40, n, true);
       b.fill(128, 44);
       a.src = win.URL.createObjectURL(new win.Blob([b], { type: 'audio/wav' }));
-      const p = a.play(); if (p && p.catch) p.catch(() => { mediaKick = false; });
-    } catch (_) { mediaKick = false; }
+      const p = a.play(); if (p && p.catch) p.catch(() => { mediaKick = false; SHARED_MEDIA = false; });
+    } catch (_) { mediaKick = false; SHARED_MEDIA = false; }
   }
   function onGesture(evt) {
     if (evt && evt.isTrusted === false) return;    // synthetic bot presses are not gestures
@@ -386,7 +390,9 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
       api.stopSpeech();
       dead = true;
       removeGestureListeners();
-      if (ctx) { try { const p = ctx.close(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ } }
+      // Keep the page's shared context alive for the next game; just cut this game's chain off the speakers.
+      if (master) { try { master.gain.value = 0; } catch (_) { /* ignore */ } }
+      if (limiter) { try { limiter.disconnect(); } catch (_) { /* ignore */ } }
       ctx = null; master = null; limiter = null; noiseBuf = null;
     },
   };

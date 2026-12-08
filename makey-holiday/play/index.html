@@ -59,103 +59,136 @@ import { mountGame } from './host.js';
 import { loadQuest } from '../shared/quests.js';
 import save from '../shared/save.js';
 
-const params = new URLSearchParams(location.search);
-// No ?game=? Read it from the hash: #jingle-jam plays, #jingle-jam-bend (or -remix) opens free play + settings.
-const hashId = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
-const hashBend = /-(bend|remix)$/.test(hashId);
-const gameParam = params.get('game') || (/^[a-z0-9_-]+$/.test(hashId) ? hashId.replace(/-(bend|remix|play)$/, '') : '') || null;
-const questId = params.get('quest');
-const mode = (params.get('mode') === 'remix' || (!params.get('game') && hashBend)) ? 'remix' : 'play';
-const level = Number(params.get('level')) || 1;
-
 window.__events = [];
-window.__ready = false;
+let handle = null, booting = Promise.resolve();
 const post = (msg) => { if (window.parent !== window) { try { window.parent.postMessage(msg, location.origin); } catch { /* detached */ } } };
 
-let record = function recordEvent(e) {
-  window.__events.push(e);
-  post({ type: 'mmw:play', ...e });
-  // Standalone play still counts: a finished game marks the quest's PLAY beat (only in play mode).
-  if (e.event === 'complete' && questId && mode === 'play' && !e.replay) save.recordPlay(questId, { stars: e.stars, score: e.score });
-};
+// One page for the world and every game: going between them swaps the game in place (no page load), so the
+// audio stays unlocked on iPhone and the music never needs a fresh tap.
+async function boot() {
+  window.__ready = false;
+  if (handle) { try { handle.destroy(); } catch { /* gone */ } handle = null; }
+  document.querySelectorAll('.arcade-back--float').forEach((n) => n.remove());
+  const params = new URLSearchParams(location.search);
+  // No ?game=? Read it from the hash: #jingle-jam plays, #jingle-jam-bend (or -remix) opens free play + settings.
+  const hashId = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
+  const hashBend = /-(bend|remix)$/.test(hashId);
+  const gameParam = params.get('game') || (/^[a-z0-9_-]+$/.test(hashId) ? hashId.replace(/-(bend|remix|play)$/, '') : '') || null;
+  const questId = params.get('quest');
+  const mode = (params.get('mode') === 'remix' || (!params.get('game') && hashBend)) ? 'remix' : 'play';
+  const level = Number(params.get('level')) || 1;
 
-let quest = null;
-if (questId) {
-  try { quest = await loadQuest(questId); }
-  catch (err) { console.warn('[play] quest not found, playing with defaults:', err.message); }
-}
-const gameId = gameParam || (quest && quest.play && quest.play.game) || '';
-if (quest) document.body.dataset.pathway = quest.pathway;
-document.title = `${(quest && quest.title) || gameId || 'Mini-game'} · Makey Makey World`;
+  window.__events = [];
+  window.__ready = false;
+  const post = (msg) => { if (window.parent !== window) { try { window.parent.postMessage(msg, location.origin); } catch { /* detached */ } } };
 
-// Makey Holiday World: the world keeps its progress (bells, hats, played worlds) in the save, and every holiday game's
-// best stars are noted there too, so the world can light that landmark's marquee when you come back.
-const HOLIDAY_GAMES = ['jingle-jam', 'midnight-launch', 'chimney-drop', 'cocoa-count', 'tree-trim-duel', 'robo-reindeer', 'north-pole-post'];
-const worldStore = save.store('holiday-world');
-const isWorldGame = gameId === 'holiday-world';
-if (HOLIDAY_GAMES.includes(gameId)) {
-  const prevRecord = record;
-  record = (e) => {
-    prevRecord(e);
-    if (e.event === 'complete' && mode === 'play') {
-      try { const best = worldStore.get('best', {}) || {}; best[gameId] = Math.max(best[gameId] || 0, e.stars || 1); worldStore.set('best', best); } catch { /* storage blocked */ }
-    }
+  let record = function recordEvent(e) {
+    window.__events.push(e);
+    post({ type: 'mmw:play', ...e });
+    // Standalone play still counts: a finished game marks the quest's PLAY beat (only in play mode).
+    if (e.event === 'complete' && questId && mode === 'play' && !e.replay) save.recordPlay(questId, { stars: e.stars, score: e.score });
   };
-}
-const handle = mountGame(document.getElementById('game'), {
-  gameId, quest, mode, level, onEvent: (e) => record(e),
-  ...(isWorldGame && !quest ? { store: worldStore, menuKey: false } : {}),
-});
-await handle.ready;
-window.__host = handle;
 
-// Back to the hub. A plain link: Tab reaches it and Enter follows it, but it never keeps focus
-// after a pointer press, so SPACE / arrows (Makey keys) always stay with the game.
-{
-  const back = document.createElement('a');
-  back.className = 'arcade-back';
-  const isWorld = gameId === 'holiday-world';
-  back.href = isWorld ? '../games.html' : '../index.html?from=' + encodeURIComponent(gameId);
-  back.setAttribute('aria-label', isWorld ? 'See all the games as a list' : 'Back to Makey Holiday World');
-  back.innerHTML = isWorld
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/></svg>'
-    : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8L9 2V6H14V10H9V14Z" fill="currentColor"/></svg><span class="arcade-back__word">World</span>';
-  if (isWorld) { back.classList.add('arcade-back--grid'); back.setAttribute('aria-label', 'All games'); back.title = 'All games'; }
-  back.addEventListener('pointerdown', (e) => e.stopPropagation());
-  back.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') return;                       // follow the link
-    if (e.key === ' ' || e.key.startsWith('Arrow')) {    // a Makey key landed here: give it back to the game
-      e.preventDefault(); back.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ }
-    }
-  });
-  // Settings gear. In a game it opens free play, where the settings panel lives; there it toggles the panel,
-  // and a ▶ PLAY pill goes back to the levels.
-  const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 1.5h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9-2.7-.5v-3.4l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>';
-  const link = (cls, label, html, href) => {
-    const a = document.createElement('a');
-    a.className = 'arcade-back ' + cls; a.href = href; a.setAttribute('aria-label', label); a.title = label; a.innerHTML = html;
-    a.addEventListener('pointerdown', (e) => e.stopPropagation());
-    a.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && (e.key === ' ' || e.key.startsWith('Arrow'))) { e.preventDefault(); a.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ } } });
-    return a;
-  };
-  const withMode = (m) => { const q = new URLSearchParams(location.search); q.set('game', gameId); q.delete('level'); if (m === 'play') q.delete('mode'); else q.set('mode', m); return '?' + q.toString(); };
-  const extra = [];
-  if (gameId && !isWorld && mode === 'play') extra.push(link('gear-btn', 'Settings (free play)', GEAR, withMode('remix')));
-  if (gameId && mode === 'remix') {
-    const gear = link('gear-btn is-on', 'Settings', GEAR, '#');
-    gear.addEventListener('click', (e) => {
-      e.preventDefault();
-      const b = [...document.querySelectorAll('.s25-tool')].find((x) => /^SETTINGS/.test(x.getAttribute('aria-label') || ''));
-      if (b) b.click();
-      gear.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ }
-    });
-    extra.push(link('', 'Play the levels', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2L14 8L3 14Z" fill="currentColor"/></svg><span class="arcade-back__word">Play</span>', withMode('play')), gear);
+  let quest = null;
+  if (questId) {
+    try { quest = await loadQuest(questId); }
+    catch (err) { console.warn('[play] quest not found, playing with defaults:', err.message); }
   }
-  const btns = document.querySelector('.mmk-hud__btns');
-  if (btns) { btns.prepend(back, ...extra); } else { back.classList.add('arcade-back--float'); document.body.appendChild(back); }
+  const gameId = gameParam || (quest && quest.play && quest.play.game) || '';
+  if (quest) document.body.dataset.pathway = quest.pathway;
+  document.title = `${(quest && quest.title) || gameId || 'Mini-game'} · Makey Makey World`;
+
+  // Makey Holiday World: the world keeps its progress (bells, hats, played worlds) in the save, and every holiday game's
+  // best stars are noted there too, so the world can light that landmark's marquee when you come back.
+  const HOLIDAY_GAMES = ['jingle-jam', 'midnight-launch', 'chimney-drop', 'cocoa-count', 'tree-trim-duel', 'robo-reindeer', 'north-pole-post'];
+  const worldStore = save.store('holiday-world');
+  const isWorldGame = gameId === 'holiday-world';
+  if (HOLIDAY_GAMES.includes(gameId)) {
+    const prevRecord = record;
+    record = (e) => {
+      prevRecord(e);
+      if (e.event === 'complete' && mode === 'play') {
+        try { const best = worldStore.get('best', {}) || {}; best[gameId] = Math.max(best[gameId] || 0, e.stars || 1); worldStore.set('best', best); } catch { /* storage blocked */ }
+      }
+    };
+  }
+  handle = mountGame(document.getElementById('game'), {
+    gameId, quest, mode, level, onEvent: (e) => record(e),
+    ...(isWorldGame && !quest ? { store: worldStore, menuKey: false } : {}),
+  });
+  await handle.ready;
+  window.__host = handle;
+
+  // Back to the hub. A plain link: Tab reaches it and Enter follows it, but it never keeps focus
+  // after a pointer press, so SPACE / arrows (Makey keys) always stay with the game.
+  {
+    const back = document.createElement('a');
+    back.className = 'arcade-back';
+    const isWorld = gameId === 'holiday-world';
+    back.href = isWorld ? '../games.html' : '../index.html?from=' + encodeURIComponent(gameId);
+    back.setAttribute('aria-label', isWorld ? 'See all the games as a list' : 'Back to Makey Holiday World');
+    back.innerHTML = isWorld
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8L9 2V6H14V10H9V14Z" fill="currentColor"/></svg><span class="arcade-back__word">World</span>';
+    if (isWorld) { back.classList.add('arcade-back--grid'); back.setAttribute('aria-label', 'All games'); back.title = 'All games'; }
+    back.addEventListener('pointerdown', (e) => e.stopPropagation());
+    back.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') return;                       // follow the link
+      if (e.key === ' ' || e.key.startsWith('Arrow')) {    // a Makey key landed here: give it back to the game
+        e.preventDefault(); back.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ }
+      }
+    });
+    // Settings gear. In a game it opens free play, where the settings panel lives; there it toggles the panel,
+    // and a ▶ PLAY pill goes back to the levels.
+    const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 1.5h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9-2.7-.5v-3.4l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>';
+    const link = (cls, label, html, href) => {
+      const a = document.createElement('a');
+      a.className = 'arcade-back ' + cls; a.href = href; a.setAttribute('aria-label', label); a.title = label; a.innerHTML = html;
+      a.addEventListener('pointerdown', (e) => e.stopPropagation());
+      a.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && (e.key === ' ' || e.key.startsWith('Arrow'))) { e.preventDefault(); a.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ } } });
+      return a;
+    };
+    const withMode = (m) => { const q = new URLSearchParams(location.search); q.set('game', gameId); q.delete('level'); if (m === 'play') q.delete('mode'); else q.set('mode', m); return '?' + q.toString(); };
+    const extra = [];
+    if (gameId && !isWorld && mode === 'play') extra.push(link('gear-btn', 'Settings (free play)', GEAR, withMode('remix')));
+    if (gameId && mode === 'remix') {
+      const gear = link('gear-btn is-on', 'Settings', GEAR, '#');
+      gear.addEventListener('click', (e) => {
+        e.preventDefault();
+        const b = [...document.querySelectorAll('.s25-tool')].find((x) => /^SETTINGS/.test(x.getAttribute('aria-label') || ''));
+        if (b) b.click();
+        gear.blur(); try { handle.focus && handle.focus(); } catch (_) { /* ignore */ }
+      });
+      extra.push(link('', 'Play the levels', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2L14 8L3 14Z" fill="currentColor"/></svg><span class="arcade-back__word">Play</span>', withMode('play')), gear);
+    }
+    const btns = document.querySelector('.mmk-hud__btns');
+    if (btns) { btns.prepend(back, ...extra); } else { back.classList.add('arcade-back--float'); document.body.appendChild(back); }
+  }
+  window.__ready = true;
 }
-window.__ready = true;
-addEventListener('pagehide', () => handle.destroy());
+const samePage = (u) => u.origin === location.origin && u.pathname === location.pathname;
+window.__mmwGo = (href) => {
+  const u = new URL(href, location.href);
+  if (!samePage(u)) { location.href = u.href; return; }
+  history.pushState(null, '', u.href);
+  booting = booting.then(boot, boot);
+};
+addEventListener('popstate', () => { booting = booting.then(boot, boot); });
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a.arcade-back');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const href = a.getAttribute('href');
+  if (!href || href === '#') return;
+  const u = new URL(href, location.href);
+  if (u.pathname.endsWith('/index.html') && u.pathname === new URL('../index.html', location.href).pathname) {
+    // "World": the top page only redirects back here, so go straight to the world.
+    const from = u.searchParams.get('from');
+    e.preventDefault(); window.__mmwGo('index.html?game=holiday-world' + (from ? '&from=' + encodeURIComponent(from) : ''));
+  } else if (samePage(u)) { e.preventDefault(); window.__mmwGo(u.href); }
+});
+booting = boot();
+
+addEventListener('pagehide', () => { if (handle) handle.destroy(); });
 // Back/forward cache (iPhone swipe-back, browser back): the game was torn down on pagehide, so start it fresh.
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 </script>
