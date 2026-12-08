@@ -149,7 +149,7 @@ const CSS = `
 .s25 .s25-ico{display:block;width:1.3em;height:1.3em;overflow:visible}
 /* rail: one style, plush candy buttons; a white keycap (vector icon or board word) + one Fredoka word */
 .s25-rail{flex:none;order:2;width:92px;display:flex;flex-direction:column;gap:10px;justify-content:center;padding:4px 0}
-.s25-tool{appearance:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+.s25-tool{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;appearance:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   width:92px;min-height:64px;flex:1 1 0;max-height:96px;padding:8px 4px 9px;border:0;border-radius:20px;cursor:pointer;font-family:${FONT};
   background:var(--c,#2ee6e6);color:#fff;
   box-shadow:0 5px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 10px 18px rgba(11,18,64,.4),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -5px 0 rgba(0,0,0,.1);
@@ -359,7 +359,7 @@ const CSS = `
   .s25-pin>*{zoom:.68}
   .s25-cardwrap{padding:8px}
 }
-.s25{touch-action:none}
+.s25{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 `;
 
 let cssUsers = 0;
@@ -515,8 +515,18 @@ export function createStage25d(root, kit, opts = {}) {
       b.addEventListener('click', (evt) => { if (evt.detail === 0) press(t.key, 90); kit.focus && kit.focus(); });
     } else {
       // touch: fire the moment the finger lands (a game button, not a link); the browser's later click is swallowed
+      // the key is down while the finger is, like a real pad (a fast second tap is never lost inside a fixed press time)
       let touchAt = -1e9;
-      b.addEventListener('pointerdown', (evt) => { if (evt.pointerType === 'mouse') return; evt.preventDefault(); touchAt = win.performance.now(); press(t.key, 90); });
+      const fingers = new Set();
+      const lift = (evt) => { if (fingers.delete(evt.pointerId) && !fingers.size) { try { kit.keys.release(t.key); } catch (_) { /* gone */ } } };
+      b.addEventListener('pointerdown', (evt) => {
+        if (evt.pointerType === 'mouse') return;
+        evt.preventDefault(); touchAt = win.performance.now();
+        try { b.setPointerCapture(evt.pointerId); } catch (_) { /* old */ }
+        if (fingers.size) { try { kit.keys.release(t.key); } catch (_) { /* gone */ } }
+        fingers.add(evt.pointerId); press(t.key, Infinity);
+      });
+      b.addEventListener('pointerup', lift); b.addEventListener('pointercancel', lift); b.addEventListener('lostpointercapture', lift);
       b.addEventListener('click', () => { if (win.performance.now() - touchAt < 800) return; press(t.key, 90); kit.focus && kit.focus(); });
     }
     rail.appendChild(b);
