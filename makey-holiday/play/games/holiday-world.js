@@ -9,7 +9,7 @@
 
 import { createStage25d } from '../kit/stage25d.js';
 import { THREE, createPipeline, createMaterials } from './holiday-world-render.js';
-import { buildMap, PLACES, PLAZA, NODES, EDGES, PLACE_NODE, routeBetween, nearestNode, surfaceAt, blocked, bridgeAt, riverX, RINK, SPAWN, BOARD, WALK, BRIDGES, TERRACE, spread } from './holiday-world-map.js';
+import { buildMap, PLACES, PLAZA, NODES, EDGES, PLACE_NODE, routeBetween, nearestNode, surfaceAt, blocked, bridgeAt, riverX, RINK, SPAWN, BOARD, WALK, BRIDGES, TERRACE, spread, SPREAD } from './holiday-world-map.js';
 import { createGlows, createRipples, createSmoke, createSparks, createSnow, createPrints } from './holiday-world-fx.js';
 import { buildProps } from './holiday-world-props.js';
 import { buildKip } from './holiday-world-kip.js';
@@ -30,7 +30,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (k) => { k = clamp01(k); return k * k * (3 - 2 * k); };
 const easeOut = (k) => 1 - Math.pow(1 - clamp01(k), 3);
 const BADGE_ORDER = PLACES.map((p) => p.id);
-const CHOIR = [-5.5 * 1.7, 12.3 * 1.7];
+const CHOIR = [-5.5 * SPREAD, 12.3 * SPREAD];
 const MAT_IN = 1.3, MAT_OUT = 1.5;
 const GO_GUARD = 0.35;
 const CAM_FOV = 34;
@@ -57,7 +57,7 @@ export function mount(root, ctx) {
     frame: '#ec1b31', frameDark: '#7d0718',
     label: 'Makey Holiday World: a giant snowy Makey Makey board with seven game landmarks, a Christmas tree plaza and Kip the keycap',
     rail: [], quality: tier0 === 'low' ? 'low' : 'high', manualCamera: true, autoTier: false, antialias: false,
-    camera: { fov: CAM_FOV, tilt: 34, target: [SPAWN[0], 1.2, SPAWN[1]], fit: [46, 26], sway: 0 },
+    camera: { fov: CAM_FOV, tilt: 34, target: [SPAWN[0], 1.2, SPAWN[1]], fit: [40, 22.5], sway: 0 },
   });
   const scene = S.scene, camera = S.camera;
   const pipe = createPipeline(S, { tier: tier0, locked: !!qp });
@@ -217,7 +217,7 @@ export function mount(root, ctx) {
   let suggest = null;
 
   // ───────────────────────── camera rig ─────────────────────────
-  const cam = { tilt: 34, span: 46, tx: SPAWN[0], ty: 1.2, tz: SPAWN[1] - 2, yawOff: 0, rate: 4 };
+  const cam = { tilt: 34, span: 40, tx: SPAWN[0], ty: 1.2, tz: SPAWN[1] - 2, yawOff: 0, rate: 4 };
   const camT = new THREE.Vector3(SPAWN[0], 1.2, SPAWN[1]);
   let viewW = S.size.w, viewH = S.size.h;
   offs.push(S.onResize((w, h) => { viewW = w; viewH = h; glows.setScale(h * S.renderer.getPixelRatio(), CAM_FOV); }));
@@ -227,7 +227,7 @@ export function mount(root, ctx) {
   // Hero-follow: Kip sits a little below the frame centre, the camera trails him smoothly with a light lead in the
   // walk direction and stays pulled back so there is open snow round him. Landmarks and clip-ins only lean the frame.
   function desiredCam(dt) {
-    let tilt = 34, span = 46, tx = K.x, ty = 1.0 + Math.max(0, K.y), tz = K.z - 2.0;
+    let tilt = 34, span = 40, tx = K.x, ty = 1.0 + Math.max(0, K.y), tz = K.z - 2.0;
     let rate = 3;
     if (!reduced()) {
       const ice = K.surf === 'ice';
@@ -242,7 +242,7 @@ export function mount(root, ctx) {
     const nearP = nearestPlace(10);
     if (nearP && mode !== 'ride') {
       const k = smooth(1 - Math.hypot(K.x - nearP.mat[0], K.z - nearP.mat[2]) / 10);
-      tilt = lerp(tilt, 31, k); span = lerp(span, 40, k);
+      tilt = lerp(tilt, 31, k); span = lerp(span, 36, k);
       tx = lerp(tx, nearP.lm[0], 0.14 * k); tz = lerp(tz, nearP.lm[2], 0.18 * k); ty = Math.max(ty, nearP.top * 0.3 * k);
     }
     if (mode === 'clip' && clipP) {
@@ -267,7 +267,10 @@ export function mount(root, ctx) {
     cam.tx += (d.tx - cam.tx) * kt; cam.ty += (d.ty - cam.ty) * kt; cam.tz += (d.tz - cam.tz) * kt;
     const aspect = Math.max(0.5, viewW / Math.max(1, viewH));
     const dist = (cam.span / 2) / (Math.tan(17 * D2R) * aspect);
-    const tr = cam.tilt * D2R;
+    // occlusion: rise (steeper tilt) just enough to see Kip over whatever is in the way, eased ~0.4 s each way
+    if (!snap && !camOverride) { const need = occNeed(cam.tilt, dist, dt); occRaise += (need - occRaise) * (1 - Math.exp(-dt * (need > occRaise ? 7 : 4))); }
+    else if (snap) occRaise = 0;
+    const tr = Math.min(70, cam.tilt + occRaise) * D2R;
     let yaw = 0;
     if (mode === 'clip' && !reduced()) yaw = Math.sin(t * 0.1) * 4 * D2R;
     cam.yawOff += (yaw - cam.yawOff) * Math.min(1, dt * 2);
@@ -285,28 +288,33 @@ export function mount(root, ctx) {
     return b;
   }
 
-  // ───────────────────────── occlusion: fade what hides Kip ─────────────────────────
-  const fadedMats = new Map();
-  const fadedOf = (m) => { if (!fadedMats.has(m)) { const f = m.clone(); f.transparent = false; f.alphaHash = true; f.opacity = 0.35; fadedMats.set(m, f); } return fadedMats.get(m); };
-  for (const oc of P.occluders) { oc.faded = false; oc.meshes = []; oc.obj.traverse((c) => { if (c.isMesh && !c.isInstancedMesh) oc.meshes.push({ mesh: c, mat: c.material }); }); }
-  function occlusion() {
-    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-    const targets = [[K.x, K.y + 0.8, K.z]];
+  // ───────────────────────── occlusion: never see-through — the camera lifts over what hides Kip ─────────────────────────
+  let occRaise = 0, occHold = 0, occLast = 0;
+  /** Is the line from a camera at this tilt to Kip (and, clipped in, to the mat) blocked by a tall prop? */
+  function occBlocked(tiltDeg, dist) {
+    const tr = tiltDeg * D2R;
+    const cx = cam.tx + Math.sin(cam.yawOff) * Math.cos(tr) * dist, cy = cam.ty + Math.sin(tr) * dist, cz = cam.tz + Math.cos(cam.yawOff) * Math.cos(tr) * dist;
+    const targets = [[K.x, K.y + 0.6, K.z]];
     if (mode === 'clip' && clipP) targets.push([clipP.mat[0], clipP.mat[1] + 0.2, clipP.mat[2]]);
     for (const oc of P.occluders) {
-      let hit = false;
       for (const [x, y, z] of targets) {
         const dx = x - cx, dz = z - cz, L2 = dx * dx + dz * dz || 1;
-        const t = clamp01(((oc.x - cx) * dx + (oc.z - cz) * dz) / L2);
-        if (t > 0.97) continue;
+        const t = ((oc.x - cx) * dx + (oc.z - cz) * dz) / L2;
+        if (t <= 0 || t > 0.985) continue;
         const px = cx + dx * t, pz = cz + dz * t, py = cy + (y - cy) * t;
-        if (Math.hypot(px - oc.x, pz - oc.z) < oc.r && py < oc.top) { hit = true; break; }
-      }
-      if (hit !== oc.faded) {
-        oc.faded = hit;
-        for (const r of oc.meshes) r.mesh.material = hit ? fadedOf(r.mat) : r.mat;
+        if (Math.hypot(px - oc.x, pz - oc.z) < oc.r && py < oc.top + 0.3) return true;
       }
     }
+    return false;
+  }
+  /** Extra tilt (degrees) needed for a clear view; held 0.5 s after it clears so the camera doesn't bob. */
+  function occNeed(baseTilt, dist, dt) {
+    if (mode === 'intro' || mode === 'enter' || mode === 'ride' || K.hidden) return 0;
+    let need = 0;
+    for (let add = 0; add <= 14; add += 2) { if (!occBlocked(baseTilt + add, dist)) { need = add; break; } need = 14; }   // gentle lift only (never top-down)
+    if (need > 0) { occLast = need + 4; occHold = 0.5; return occLast; }
+    if (occHold > 0) { occHold -= dt; return occLast; }
+    return 0;
   }
 
   // ───────────────────────── controller state ─────────────────────────
@@ -345,7 +353,7 @@ export function mount(root, ctx) {
     [1.6, { tilt: 8, span: 104, tx: 4, ty: 11, tz: BOARD.z0 - 12 }],
     [2.6, { tilt: 18, span: 74, tx: 2, ty: 4, tz: BOARD.z0 * 0.4 }],
     [3.6, { tilt: 30, span: 50, tx: SPAWN[0] + 4, ty: 1.4, tz: SPAWN[1] - 5 }],
-    [4.8, { tilt: 34, span: 46, tx: SPAWN[0], ty: 1.1, tz: SPAWN[1] - 2 }],
+    [4.8, { tilt: 34, span: 40, tx: SPAWN[0], ty: 1.1, tz: SPAWN[1] - 2 }],
   ];
   const introFired = new Set();
   function stepIntro(dt) {
@@ -776,7 +784,6 @@ export function mount(root, ctx) {
     if (skyBeat) { skyBeat.t -= dt; if (skyBeat.t <= 0) skyBeat = null; }
     if (nudge) { nudge.t += dt; if (nudge.t > 1.2) nudge = null; }
     placeCam(dt, t, false);
-    occlusion();
     // landmarks + life
     const sv = { energy: 1, visible: true };
     for (const p of PLACES) { const lm = LM[p.id]; if (!lm) continue; sv.visible = Math.hypot(camT.x - p.lm[0], camT.z - p.lm[2]) < 42; try { lm.update(dt, t, sv); } catch (err) { console.error('[world] lm', p.id, err); } }
@@ -862,7 +869,7 @@ export function mount(root, ctx) {
     }
     if (mode === 'intro') { K.hidden = true; kip.update(dt, t, groundAt, reduced()); return; }
     if (mode === 'zip') {
-      zip.s += 34 * dt;
+      zip.s += 40 * dt;
       pointAt(zip.segs, zip.s, _pt);
       const px = K.x, pz = K.z;
       K.x = _pt[0]; K.z = _pt[2]; K.y = surfaceAt(K.x, K.z, K.y).y + 0.3;
@@ -893,11 +900,11 @@ export function mount(root, ctx) {
     const surf = surfaceAt(K.x, K.z, K.y);
     const ice = surf.kind === 'ice';
     K.surf = surf.kind;
-    // a gentle run ramp: 11 u/s at once, easing up to 17 after ~1.5 s of holding (crossing the board ≈ 6–7 s)
+    // a gentle run ramp: brisk at once, easing up to a fast run after ~1.5 s of holding (crossing the board ≈ 7 s)
     const runK = ice ? 0 : smooth((holdT - 0.35) / 1.3);
     const run = runK > 0.5;
-    const vmax = (ice ? 15 : lerp(11, 17, runK)) * (bend === 'tiny' ? 0.8 : 1);
-    const acc = ice ? 16 : 70, brk = ice ? 1.6 : 80;
+    const vmax = (ice ? 19 : lerp(13, 21, runK)) * (bend === 'tiny' ? 0.8 : 1);
+    const acc = ice ? 18 : 80, brk = ice ? 1.6 : 90;
     if (il) {
       const tx = ix * vmax, tz = iz * vmax;
       const dx = tx - K.vx, dz = tz - K.vz, dl = Math.hypot(dx, dz), step = acc * dt;
@@ -941,7 +948,7 @@ export function mount(root, ctx) {
     }
     const moved = Math.hypot(nx - K.x, nz - K.z);
     K.x = nx; K.z = nz;
-    K.speed = moved / Math.max(dt, 1e-4); K.run = run && K.speed > 12;
+    K.speed = moved / Math.max(dt, 1e-4); K.run = run && K.speed > 15;
     // heading
     if (spin > 0) { spin -= dt; K.yaw += dt * (TAU * 2 / 0.6); }
     else if (K.speed > 0.5 || il) {
@@ -1154,7 +1161,6 @@ export function mount(root, ctx) {
       for (const off of offs) { try { off(); } catch (_) { /* gone */ } }
       music.destroy();
       ui.destroy();
-      for (const f of fadedMats.values()) f.dispose();
       for (const m of Object.values(traceMeshes)) m.geometry.dispose();
       P.dispose(); map.dispose(); kip.dispose();
       for (const fx of [glows, ripples, smoke, snow, prints]) { try { fx.dispose(); } catch (_) { /* gone */ } }

@@ -11,7 +11,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // ── Layout. The board is authored in a compact "source" layout and opened out by SPREAD: every zone (a world's mat +
 // landmark, the plaza, the terrace, the rink, each bridge) keeps its own size and inner arrangement and moves out as one
 // piece (anchor × SPREAD); the traces, arms and the open snow between zones scale with the board. ──
-export const SPREAD = 1.7;
+export const SPREAD = 2.2;            // ← the one knob for how open the board is (1 = the compact source layout)
 const F = SPREAD, F1 = SPREAD - 1;
 const ZONES = [
   { id: 'plaza', a: [-15, -2], r: 10.5 }, { id: 'jingle-jam', a: [-25, -2], r: 7.5 }, { id: 'midnight-launch', a: [-21, -13], r: 9 },
@@ -53,7 +53,7 @@ export const CIRCLES = [
 ];
 export const EARTH = { x0: -28 * F, x1: 28 * F, z0: 15 + zoneD('north-pole-post')[1], z1: 18 + zoneD('north-pole-post')[1], top: 0.2 };
 /** Where Kip pops out on a plain start (between the plaza and the Cocoa mat). */
-export const SPAWN = spread(-15, 4.5, 'plaza');
+export const SPAWN = spread(-15, 10, 'plaza');
 
 // The seven worlds, in badge order (the board's pads: ← ↑ → ↓ SPACE CLICK EARTH). WORLD-DESIGN §3.3 + review fixes.
 const SRC_PLACES = [

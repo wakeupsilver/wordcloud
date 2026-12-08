@@ -363,8 +363,8 @@ export function createUI(S, kit, o) {
         signPin.retarget(at); signPin.show(true);
       }
     },
-    walkPin(target) { if (target) { walkPin.retarget(target); walkPin.show(true); } else walkPin.show(false); },
-    spacePin(target) { if (target) { spacePin.retarget(target); spacePin.show(true); } else spacePin.show(false); },
+    walkPin() { walkPin.show(false); },   // say it once: the rail already says WALK
+    spacePin() { spacePin.show(false); },   // say it once: the GO card + rail already say SPACE
     toast(icon, words, o2 = {}) {
       toastEl.innerHTML = `<span class="ic" style="--c:${o2.color || '#ec1b31'}">${svg(ICON[icon] || ICON.star)}</span><span>${words}</span>`;
       toastEl.classList.toggle('is-pink', !!o2.pink);

@@ -91,7 +91,7 @@ export function createPipeline(S, o = {}) {
 
   // ── sky-ish background colour + fog (§7.1) ──
   scene.background = new THREE.Color('#0b1240');
-  scene.fog = new THREE.Fog('#8a7fe0', 55, 170);
+  scene.fog = new THREE.Fog('#8a7fe0', 80, 260);
   camera.fov = 34; camera.near = 0.5; camera.far = 600; camera.updateProjectionMatrix();
 
   // ── lights: remove the stage's defaults, add the blue-hour rig ──
