@@ -1,3 +1,14 @@
+# SAY IT ONCE (user mantra, overrides anything below)
+Less is more. Every piece of information appears in exactly ONE place on screen.
+- Key → action lives ONLY on the right-hand rail. No keycaps or key names in pins, bubbles, cards or captions in the scene
+  (a glowing rail button is how we point at a key). Exception: a brand card's single primary button (e.g. SPACE GO).
+- The game's name appears once (the title bar). No kickers/HUD/cards repeating it during play.
+- Every number/count/score appears once (one counter, in one place: on the object it belongs to OR in the HUD, never both;
+  characters never repeat it in speech, e.g. no "I see 2").
+- Prefer an icon or the object itself over a word; prefer one short word over a sentence; cut any pop-up that repeats
+  what the scene already shows.
+- One font family (Fredoka), smooth and coherent; vector key icons, no pixel fonts.
+
 # Makey Holiday: style sheet
 
 Seven holiday games, one look. Every game is a **GameBender-bezel game** built on `play/kit/stage25d.js`,

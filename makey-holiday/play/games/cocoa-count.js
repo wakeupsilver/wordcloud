@@ -810,6 +810,10 @@ export function mount(root, ctx) {
   }
   async function served(o, lv, my) {
     G.phase = 'served';
+    // slide the mug all the way down the counter to the customer
+    sfx.noise(0.35, { filter: 1400, gain: 0.08 });
+    await kit.tween(mugG.position, { x: CUST_X + 2.2 }, 460, 'out');
+    if (!alive || my !== G.orderId) return;
     const best = bestForm(G.scoops, lv.id);
     cur.spr.setMood('sip'); cur.spr.hop(0.6, 420);
     sfx.good(); sfx.noise(0.3, { filter: 900, gain: 0.1, delay: 0.15 });
@@ -832,11 +836,21 @@ export function mount(root, ctx) {
     await kit.after(1500);
     if (!alive || my !== G.orderId) return;
     // the customer drinks it: the mug empties, they wave and go
-    MM.length = 0; G.scoops = []; G.total = 0;
     countPaint(false); sentPaint(); scoopCountPaint(); orderLine(0); showGhosts(0, 0); rulerPaint(); gapPin.show(false); bigPin.show(false); clearMarks();
-    await kit.tween(mugG.position, { x: MUG_HOME[0] }, 300, 'out');
+    // the customer picks the mug up and takes it with them
+    await kit.tween(mugG.position, { x: CUST_X + 1.1, y: MUG_HOME[1] + 1.1 }, 320, 'out');
     if (!alive || my !== G.orderId) return;
-    await customerOut();
+    const walkOff = customerOut();
+    await kit.tween(mugG.position, { x: -18 + 1.1 }, 520, 'in');
+    await walkOff;
+    if (!alive || my !== G.orderId) return;
+    // a fresh mug pops onto the counter
+    MM.length = 0; G.scoops = []; G.total = 0;
+    countPaint(false); sentPaint(); scoopCountPaint();
+    mugG.position.set(MUG_HOME[0], MUG_HOME[1], MUG_HOME[2]);
+    mugG.scale.setScalar(0.01);
+    sfx.note(79, 0.08, 'triangle', 0.1);
+    await kit.tween(mugG.scale, { x: 1, y: 1, z: 1 }, 260, 'out');
     if (!alive || my !== G.orderId) return;
     G.busy = false;
     nextOrder();
