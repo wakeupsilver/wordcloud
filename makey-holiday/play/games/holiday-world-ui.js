@@ -87,6 +87,10 @@ const CSS = `
 .hw-key svg{width:24px;height:24px}
 .hw-key.is-lit,.hw-key:active{background:#ffdd17;transform:translateY(4px);box-shadow:0 1px 0 #c9cede,0 3px 8px rgba(11,18,64,.3)}
 .hw-key:focus-visible{outline:3px solid #ffcf33;outline-offset:3px}
+.hw-stick{position:absolute;z-index:8;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,.08) 62%,transparent 64%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
+.hw-stick[hidden]{display:none}
+.hw-stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(11,18,64,.35)}
 /* (3) rail */
 .hw-rail{flex:none;order:2;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:6px 0}
 .hw-rbtn{appearance:none;border:0;padding:0;background:none;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;transition:transform .22s cubic-bezier(.3,1.4,.5,1),opacity .2s,filter .2s}
@@ -304,6 +308,45 @@ export function createUI(S, kit, o) {
   padEl.addEventListener('pointermove', (e) => { if (padPtrs.has(e.pointerId)) padAim(e); });
   const padEnd = (e) => { if (padPtrs.delete(e.pointerId) && !padPtrs.size) padSet(new Set()); };
   padEl.addEventListener('pointerup', padEnd); padEl.addEventListener('pointercancel', padEnd); padEl.addEventListener('lostpointercapture', padEnd);
+  // Drag to walk (touch): put a thumb anywhere on the scene and drag the way Kip should go. A soft ring appears
+  // where the thumb landed and a knob follows it. Screen-up is "up" (the camera always looks north), so it also works
+  // when the page is turned sideways on an upright phone (the drag is mapped back through that rotation).
+  const stick = mk('div', 'hw-stick'); stick.innerHTML = '<i></i>'; stick.hidden = true; S.view.appendChild(stick);
+  const knob = stick.firstChild;
+  const stickHeld = new Set(); let stickId = null, sx0 = 0, sy0 = 0;
+  const stickSet = (want) => {
+    for (const k of [...stickHeld]) if (!want.has(k)) { stickHeld.delete(k); o.hold(k, false); }
+    for (const k of want) if (!stickHeld.has(k)) { stickHeld.add(k); o.hold(k, true); }
+  };
+  const pageRot = () => {   // the page's own turn (play/index.html rotates #game 90° on upright phones)
+    try { const g = doc.getElementById('game'); const t = g && win.getComputedStyle(g).transform; if (t && t !== 'none') { const m = new win.DOMMatrixReadOnly(t); return [m.a, m.b, m.c, m.d]; } } catch (_) { /* none */ }
+    return [1, 0, 0, 1];
+  };
+  let rot = [1, 0, 0, 1];
+  const toLocal = (dx, dy) => { const [a, b, c, d] = rot; const det = a * d - b * c || 1; return [(d * dx - c * dy) / det, (-b * dx + a * dy) / det]; };
+  const viewXY = (e) => { const r = S.view.getBoundingClientRect(); return toLocal(e.clientX - r.left - (r.width / 2), e.clientY - r.top - (r.height / 2)); };
+  S.view.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || stickId !== null) return;
+    if (e.target.closest && e.target.closest('button, a, .s25-pin, .hw-rail')) return;
+    e.preventDefault(); try { S.view.setPointerCapture(e.pointerId); } catch (_) { /* old */ }
+    rot = pageRot(); stickId = e.pointerId; sx0 = e.clientX; sy0 = e.clientY;
+    const [lx, ly] = viewXY(e);
+    stick.style.left = `calc(50% + ${lx}px)`; stick.style.top = `calc(50% + ${ly}px)`; knob.style.transform = ''; stick.hidden = false;
+  });
+  S.view.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== stickId) return;
+    const [dx, dy] = toLocal(e.clientX - sx0, e.clientY - sy0), len = Math.hypot(dx, dy);
+    const k = Math.min(1, 34 / (len || 1)); knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    const want = new Set();
+    if (len > 12) {
+      const ux = dx / len, uy = dy / len;
+      if (uy < -0.38) want.add('up'); else if (uy > 0.38) want.add('down');
+      if (ux > 0.38) want.add('right'); else if (ux < -0.38) want.add('left');
+    }
+    stickSet(want);
+  });
+  const stickEnd = (e) => { if (e.pointerId !== stickId) return; stickId = null; stick.hidden = true; stickSet(new Set()); };
+  S.view.addEventListener('pointerup', stickEnd); S.view.addEventListener('pointercancel', stickEnd); S.view.addEventListener('lostpointercapture', stickEnd);
   bSpace.addEventListener('click', () => { o.press('space', 90); kit.focus && kit.focus(); });
   bClick.addEventListener('click', () => { o.press('click', 90); kit.focus && kit.focus(); });
   const railItems = { dpad: bDpad, space: bSpace, click: bClick };
