@@ -32,11 +32,14 @@ export { midiToHz };
 let SHARED = null, SHARED_GESTURE = false, SHARED_MEDIA = false;
 
 // Page-wide recovery. iPhone stops the context now and then (another app's sound, speech, a call, the screen
-// locking) and does not always let it resume. Every touch or key while it is stopped tries to resume it; if a
-// touch did not help, the next one swaps in a fresh context (each game's sound chain rebuilds on its own).
+// locking) and does not always let it resume. Every touch or key while it is stopped tries to resume it. Only if
+// it is STILL stopped 6 s after the first try does a touch swap in a fresh context (each game's sound chain
+// rebuilds on its own). Never sooner: some computers (Bluetooth headphones) take a second or two to start audio,
+// and replacing a context that is still starting would keep the sound off for good.
 const W = typeof window !== 'undefined' ? window : null;
 const G_EVENTS = ['pointerdown', 'keydown', 'touchend', 'click', 'pointerup'];
-let recoverArmed = false, failedAt = 0;
+const STUCK_MS = 6000, REPLACE_GAP_MS = 20000;
+let recoverArmed = false, failedAt = 0, replacedAt = 0;
 function sharedResume() { try { const p = SHARED.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* ignore */ } }
 function armRecover() {
   if (recoverArmed || !W) return;
@@ -53,7 +56,8 @@ function recover(e) {
   const c = SHARED;
   if (!c || c.state === 'running') { disarmRecover(); return; }
   const now = Date.now();
-  if (c.state === 'closed' || (failedAt && now - failedAt > 700)) {
+  if (c.state === 'closed' || (failedAt && now - failedAt > STUCK_MS && now - replacedAt > REPLACE_GAP_MS)) {
+    replacedAt = now;
     const AC = W.AudioContext || W.webkitAudioContext;
     try { c.close(); } catch (_) { /* gone */ }
     try { SHARED = new AC({ latencyHint: 'interactive' }); watchShared(SHARED); } catch (_) { SHARED = null; }
