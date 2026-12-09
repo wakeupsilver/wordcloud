@@ -1156,11 +1156,27 @@ export function mount(root, ctx) {
   refreshBadges();
 
   // ───────────────────────── test hooks ─────────────────────────
+  let isoSave = null;
   window.__game = {
     level: 1,
     state: () => ({ scr: (() => { const v = new THREE.Vector3(K.x, K.y + 0.8, K.z).project(camera); return [+v.x.toFixed(2), +v.y.toFixed(2)]; })(), x: +K.x.toFixed(2), y: +K.y.toFixed(2), z: +K.z.toFixed(2), mode, clipped: clipP && clipP.id, goLive: mode === 'clip' && goArmed && S.time - clipT >= GO_GUARD, suggested: suggest && suggest.id, bells: totalBells(), gelt: geltGot.size, played: PLACES.filter((p) => isPlayed(p.id)).map((p) => p.id), stats: pipe.stats() }),
     stats: () => pipe.stats(),
     win: () => { ctx.complete({ stars: 3 }); },
+    /** Screenshots (cover images): hold the camera at {tilt, span, tx, ty, tz}; null hands it back to the follow cam. */
+    camera: (o) => { camOverride = o ? { rate: 30, ...o } : null; },
+    /** Cover images: show only Kip (and the lights) on a flat key colour, or put the world back. */
+    isolateKip: (color) => {
+      if (color) {
+        const keep = new Set(kip.parts);
+        isoSave = { bg: scene.background, fog: scene.fog, vis: scene.children.map((o) => [o, o.visible]) };
+        for (const o of scene.children) if (!keep.has(o) && !o.isLight) o.visible = false;
+        scene.background = new THREE.Color(color); scene.fog = null;
+      } else if (isoSave) {
+        for (const [o, v] of isoSave.vis) o.visible = v;
+        scene.background = isoSave.bg; scene.fog = isoSave.fog; isoSave = null;
+      }
+    },
+    board: () => ({ z0: BOARD.z0, spawn: SPAWN.slice(), places: PLACES.map((p) => ({ id: p.id, mat: p.mat.slice(), lm: p.lm.slice() })) }),
     /** Walks Kip onto the nearest mat with held arrows (like a kid), waits for the GO guard, presses SPACE. */
     async bot() {
       G.noNavigate = true;

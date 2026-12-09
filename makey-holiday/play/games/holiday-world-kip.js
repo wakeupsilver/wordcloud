@@ -110,6 +110,8 @@ export function buildKip(M, scene, o = {}) {
   function anchorWorld(out) { return out.set(0, 0.5 * st.scale, -0.5 * st.scale).applyAxisAngle(up, st.yaw).add(tmp.set(st.x, st.y, st.z)); }
 
   const api = {
+    /** Kip's own scene objects (body, tail cable, clip): for cover-image renders. */
+    get parts() { return [root, tube, clip]; },
     root, body, st, hats,
     setHat(name) { for (const [k, h] of Object.entries(hats)) h.visible = k === name || (name === 'antlers+party' && (k === 'antlers' || k === 'party')); },
     resetRope,
