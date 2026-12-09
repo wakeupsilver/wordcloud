@@ -48,6 +48,7 @@ export const audioPrefs = {
  */
 // One AudioContext for the whole page. When a game is swapped in place (the world opens a game without
 // loading a new page), the new game keeps the running, already unlocked context: iPhone needs no fresh tap.
+const SPEECH_ON = false;
 let SHARED = null, SHARED_GESTURE = false, SHARED_MEDIA = false;
 
 // Page-wide recovery. iPhone stops the context now and then (another app's sound, speech, a call, the screen
@@ -402,6 +403,9 @@ export function createSfx({ volume = 0.8, muted = false } = {}) {
         const s = synth();
         const str = String(text == null ? '' : text).trim();
         if (!s || dead || isMuted || !str) { finish(false); return; }
+        // The built-in browser voices sound robotic, so speech stays off: the caption carries the words,
+        // and awaiting callers still get a short reading pause before the game moves on.
+        if (!SPEECH_ON) { guard = setTimeout(() => finish(false), Math.min(2400, 500 + str.length * 35)); return; }
         try {
           if (interrupt) s.cancel();
           const token = ++speechToken;
