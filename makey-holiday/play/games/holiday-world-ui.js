@@ -182,6 +182,17 @@ const CSS = `
 .hw-pin .w{font-weight:600;font-size:20px;color:#fff;-webkit-text-stroke:3px #7d0718;paint-order:stroke fill}
 .hw-pin .dp{width:58px;height:58px}
 .hw-bob{animation:hw-bob 1.25s ease-in-out infinite}
+.hw-cross{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:12px;place-items:center}
+.hw-cross [data-k=up]{grid-area:1/2}.hw-cross [data-k=left]{grid-area:2/1}.hw-cross [data-k=right]{grid-area:2/3}.hw-cross [data-k=down]{grid-area:3/2}
+.hw-nk{pointer-events:auto;width:42px;min-width:0;padding:0;animation:hw-press 2.4s ease-in-out infinite}
+.hw-nk--solo{width:auto;padding:0 14px;height:44px;font-size:17px;animation-duration:1.1s}
+.hw-cross [data-k=right]{animation-delay:.6s}.hw-cross [data-k=down]{animation-delay:1.2s}.hw-cross [data-k=left]{animation-delay:1.8s}
+@keyframes hw-press{0%,30%,100%{transform:none;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.3)}
+  10%,20%{transform:translateY(5px);background:#ffdd17;box-shadow:0 0 0 #c9cede,0 3px 6px rgba(11,18,64,.3)}}
+.hw-nk--solo{animation-name:hw-press1}
+@keyframes hw-press1{0%,55%,100%{transform:none;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.3)}
+  20%,40%{transform:translateY(5px);background:#ffdd17;box-shadow:0 0 0 #c9cede,0 3px 6px rgba(11,18,64,.3)}}
+@media (prefers-reduced-motion:reduce){.hw-nk{animation:none}}
 @keyframes hw-bob{50%{transform:translateY(-6px)}}
 .hw-skip{position:absolute;right:16px;bottom:14px;display:flex;align-items:center;gap:8px;opacity:.85;z-index:4}
 .hw-hero{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;padding:26px 42px 30px;border-radius:60px;background:#fff;color:${INK};
@@ -408,9 +419,12 @@ export function createUI(S, kit, o) {
   const coarse = () => !!(win.matchMedia && win.matchMedia('(pointer:coarse)').matches);
   signEl.style.pointerEvents = 'auto'; signEl.style.cursor = 'pointer';
   signEl.addEventListener('click', () => { if (signId && o.zip) o.zip(signId, true); });   // tap the sign: go there, or in
-  const walkEl = mk('div', 'hw-pin', `<div class="dp">${DPAD.replace('hw-dpad__svg', 'hw-dpad__svg')}</div><span class="w">WALK</span>`);
-  const walkPin = S.pin(walkEl, [0, -99, 0], { anchor: 'top', offset: [0, 14] }); walkPin.show(false);
-  const spaceEl = mk('div', 'hw-pin hw-bob', '<span class="hw-key">SPACE</span>');
+  // the wordless nudge: four keycaps around Kip take turns pressing down; tap one to walk that way
+  const walkEl = mk('div', 'hw-pin hw-cross', ['up', 'left', 'right', 'down'].map((k) => `<button type="button" class="hw-key hw-nk" data-k="${k}" aria-label="${k}">${svg(PAD[k])}</button>`).join(''));
+  walkEl.querySelectorAll('button').forEach((b) => { b.addEventListener('pointerdown', (e) => { e.preventDefault(); o.press(b.dataset.k, 380); }); });
+  const walkPin = S.pin(walkEl, [0, -99, 0], { anchor: 'center', offset: [0, 0] }); walkPin.show(false);
+  const spaceEl = mk('div', 'hw-pin', '<button type="button" class="hw-key hw-nk hw-nk--solo" aria-label="SPACE">SPACE</button>');
+  spaceEl.querySelector('button').addEventListener('pointerdown', (e) => { e.preventDefault(); o.press('space', 90); });
   const spacePin = S.pin(spaceEl, [0, -99, 0], { anchor: 'bottom', offset: [0, -6] }); spacePin.show(false);
 
   // ───────── menu ─────────
@@ -486,8 +500,9 @@ export function createUI(S, kit, o) {
         signPin.retarget(at); signPin.show(true);
       }
     },
-    walkPin() { walkPin.show(false); },   // say it once: the rail already says WALK
-    spacePin() { spacePin.show(false); },   // say it once: the GO card + rail already say SPACE
+    // shown only while the player stands still (the game decides when), so they never clutter play
+    walkPin(at) { if (at) { walkPin.retarget(at); if (!walkPin.shown) walkPin.show(true); } else if (walkPin.shown) walkPin.show(false); },
+    spacePin(at) { if (at) { spacePin.retarget(at); if (!spacePin.shown) spacePin.show(true); } else if (spacePin.shown) spacePin.show(false); },
     toast(icon, words, o2 = {}) {
       toastEl.innerHTML = `<span class="ic" style="--c:${o2.color || '#ec1b31'}">${svg(ICON[icon] || ICON.star)}</span><span>${words}</span>`;
       toastEl.classList.toggle('is-pink', !!o2.pink);

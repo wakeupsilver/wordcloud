@@ -230,7 +230,13 @@ const CSS = `
 .rr-chip.is-bug{outline:5px solid #ff2a36;outline-offset:3px;animation:rr-shake .5s ease-out}
 .rr-chip.is-bug::before{content:'OOPS';position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:8px;background:#ff2a36;color:#fff;
   border:2px solid ${INK};font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;line-height:20px;text-shadow:none}
-.rr-chip.is-ghost{background:rgba(255,207,51,.18);border:4px dashed #e0a800;color:#e0a800;text-shadow:none;box-shadow:none;animation:rr-breathe 1.6s ease-in-out infinite}
+/* the wordless nudge: the needed key waits in the code line as a white keycap that presses itself (tap it too) */
+.rr-chip.is-ghost,.rr-kc{background:#fff;border:4px solid ${INK};color:${INK};text-shadow:none;cursor:pointer;pointer-events:auto;
+  box-shadow:0 6px 0 #c9cede,0 6px 0 4px ${INK};animation:rr-press 1.3s ease-in-out infinite}
+.rr-kc{appearance:none;flex:none;height:60px;padding:0 16px;border-radius:15px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;letter-spacing:.02em}
+@keyframes rr-press{0%,50%,100%{transform:none}15%,35%{transform:translateY(6px);background:#ffdd17;box-shadow:0 0 0 #c9cede,0 0 0 4px ${INK}}}
+@media (prefers-reduced-motion:reduce){.rr-chip.is-ghost,.rr-kc{animation:none}}
+.rr-sm .rr-kc{height:44px;font-size:16px;padding:0 10px}
 .rr-chip.is-fly{animation:rr-fly .35s ease-in forwards}
 .rr-code.is-edit .rr-chips,.rr-code.is-edit .rr-loop{display:none}
 .rr-edit{display:none;margin-top:8px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;line-height:1.3;max-width:520px}
@@ -501,7 +507,8 @@ export function mount(root, ctx) {
   let flyNext = -1;
   function renderCode(newIdx = -1) {
     const n = G.prog.length;
-    const slots = G.limit ? G.limit : Math.max(G.guided ? G.sol.length : 4, n + 1);
+    const runReady = G.guided && G.phase === 'play' && n && n === G.sol.length;
+    const slots = G.limit ? G.limit : runReady ? n : Math.max(G.guided ? G.sol.length : 4, n + 1);
     chipsEl.textContent = '';
     for (let i = 0; i < Math.max(slots, n); i++) {
       const el = doc.createElement('div');
@@ -512,7 +519,14 @@ export function mount(root, ctx) {
         el.className = 'rr-chip is-ghost';
         el.textContent = ARROW[G.ghost.d];
       } else el.className = 'rr-slot';
+      if (G.ghost && G.ghost.i === i) el.dataset.keysIgnore = '', el.addEventListener('pointerdown', (e) => { e.preventDefault(); kit.keys.press(G.ghost ? G.ghost.d : 'right', 90); });
       chipsEl.appendChild(el);
+    }
+    // guided code is complete: SPACE presses itself at the end of the line, so RUN is the obvious next move
+    if (runReady) {
+      const run = doc.createElement('button'); run.type = 'button'; run.className = 'rr-kc'; run.textContent = 'SPACE'; run.setAttribute('aria-label', 'Run (SPACE)');
+      run.addEventListener('pointerdown', (e) => { e.preventDefault(); kit.keys.press('space', 90); });
+      chipsEl.appendChild(run);
     }
     const loop = G.repeat > 1;
     loopEl.classList.toggle('is-loop', loop);

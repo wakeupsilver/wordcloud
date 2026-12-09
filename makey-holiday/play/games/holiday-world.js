@@ -454,7 +454,6 @@ export function mount(root, ctx) {
       clipIn(p, true);
       later(500, () => starFlight(p));
     } else ui.rail('walk', { learn: !onboarded && !firstMove });
-    if (!onboarded && !fromId) ui.walkPin(() => new THREE.Vector3(K.x, K.y - 0.1, K.z + 0.7));
   }
   function starFlight(p) {
     const now = starsOf(p.id), was = shownMap[p.id] || 0;
@@ -720,6 +719,7 @@ export function mount(root, ctx) {
 
   // ───────────────────────── keys ─────────────────────────
   let anyKeyT = 0;
+  const walkAt = new THREE.Vector3();
   offs.push(keys.any((name, type) => {
     ui.lit(name, type === 'down');
     if (type !== 'down') return;
@@ -863,7 +863,7 @@ export function mount(root, ctx) {
       const wait = !(S.time - clipT >= GO_GUARD && !spaceAtClip);
       if (!wait && !goArmed) { goArmed = true; ui.goWait(false); ui.rail('clip'); }
       // onboarding: after 2 s on the mat without SPACE, the SPACE key bounces over Kip
-      if (S.time - goShownAt > 2 && !sget('wentIn', false)) ui.spacePin(() => tmpV.set(K.x, K.y + 2.2, K.z)); else ui.spacePin(null);
+      if (goArmed && S.time - Math.max(goShownAt, anyKeyT) > (sget('wentIn', false) ? 6 : 1.5)) ui.spacePin(tmpV.set(K.x, K.y + 2.2, K.z)); else ui.spacePin(null);
       // docking: Kip low on screen → dock away from him
       const kp = S.project([K.x, K.y, K.z]);
       ui.goDock(kp.y > viewH * 0.7 ? (kp.x < viewW / 2 ? 'right' : 'left') : null);
@@ -1064,7 +1064,7 @@ export function mount(root, ctx) {
     } else if (mode === 'clip' && clipP && Math.hypot(K.x - clipP.mat[0], K.z - clipP.mat[2]) > MAT_OUT) unclip();
     if (mode === 'clip' && clipP) K.tailTo = tmpTail.set(clipP.mat[0], clipP.mat[1] + 0.08, clipP.mat[2]); else K.tailTo = null;
     // idles
-    if (mode === 'walk' && !il && !hop) idles(dt, t); else { K.eyeX = 0; idleStage = 0; }
+    if (mode === 'walk' && !il && !hop) idles(dt, t); else { K.eyeX = 0; idleStage = 0; ui.walkPin(null); }
     K.vx = moved > 0 ? K.vx : K.vx; K.vz = K.vz;
     kip.update(dt, t, groundAt, reduced());
   }
@@ -1093,7 +1093,8 @@ export function mount(root, ctx) {
     if (it > 7 && idleStage < 1) { idleStage = 1; sparks.sparkle(K.x, K.y + 1.6, K.z, '#ffffff', 1.2, 0.4, 2); later(1100, () => { if (idleStage === 1) { sound('sneeze'); K.squash = 0.85; smoke.puff(K.x, K.y + 1.5, K.z, { size: 0.25, life: 0.6, vy: 0.6, color: '#ffffff' }); } }); }
     if (it > 12 && idleStage < 2) { idleStage = 2; for (let i = 0; i < 4; i++) later(i * 625, () => { if (idleStage === 2) { K.squash = 0.82; sound('tap'); ripples.add(K.x, K.y + 0.05, K.z, 1.2); } }); }
     if (it > 30 && idleStage < 3) { idleStage = 3; if (suggest) pulse(to3(routeFrom(K.x, K.z, suggest.id), 0.12), { speed: 16 }); }
-    if (!onboarded && it > 6 && !firstMove && idleStage < 4 && it < 7) { idleStage = 4; speak('Touch an arrow to walk!'); }
+    // wordless nudge: the arrow keycaps circle Kip while he waits; soon at first, rarely once the player has walked
+    ui.walkPin(it > (firstMove ? 16 : 1.2) ? walkAt.set(K.x, K.y + 0.6, K.z) : null);
   }
 
   // ───────────────────────── weather + shooting stars ─────────────────────────
