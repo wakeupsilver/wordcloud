@@ -920,7 +920,7 @@ const CSS = `
 .fx-bend--left{right:auto;left:16px;transform:translateX(calc(-100% - 40px))}
 .fx-pads{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;padding:32px 26px 16px;background:#fff;color:${INK};
   border-radius:24px;box-shadow:0 14px 36px rgba(11,18,64,.45),inset 0 -4px 0 rgba(31,26,46,.07);text-align:center;font-family:${FONT};pointer-events:none}
-.fx-pads__kick,.fx-bend__kick{position:absolute;top:-19px;left:20px;padding:6px 22px 8px 18px;background:#2ab573;color:#fff;border-radius:4px;
+.fx-pads__kick,.fx-bend__kick{position:absolute;top:-19px;left:20px;padding:6px 22px 8px 18px;background:#1c7a4c;color:#fff;border-radius:4px;
   clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,4% 50%);transform:rotate(-3deg);font-family:${FONT};font-weight:600;font-size:19px;letter-spacing:.02em;
   box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);filter:drop-shadow(0 4px 6px rgba(11,18,64,.3))}
 .fx-bend__kick{background:${HOLIDAY.bend}}
@@ -1096,7 +1096,10 @@ const PAD_GRID = ['w', 'up', 'a', 'left', 'space', 'right', 's', 'down', 'd'];
  */
 export function padCheck(S, kit, o = {}) {
   const keys = (o.keys || ['left', 'up', 'right', 'down', 'space']).filter((k) => MAKEY_KEYS.includes(k));
-  if (o.skip || !keys.length) return Promise.resolve({ tested: [], all: false });
+  // The plain "test your pads" card is retired: every rail button already lights up the moment its pad is touched,
+  // which tests the wiring in play. Only a titled check (a second player's letter pads) still shows, because it
+  // teaches pins the rail doesn't.
+  if (o.skip || !o.title || !keys.length) return Promise.resolve({ tested: [], all: false });
   ensureCss(S);
   const doc = S.view.ownerDocument;
   const el = doc.createElement('div'); el.className = 'fx-pads'; el.setAttribute('data-keys-ignore', '');

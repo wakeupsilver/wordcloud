@@ -125,6 +125,7 @@ const CSS = `
 .hw-rail.is-hidden .hw-rbtn{opacity:0;pointer-events:none}
 /* touch screens: drag to walk, tap for SPACE, tap a world to zip there; the pad and buttons are for keys and Makey */
 @media (pointer:coarse){.hw-rail{display:none!important}}
+@media (orientation:portrait) and (max-width:600px){.hw-rail{width:auto;flex-direction:row;padding:4px 0 8px}}
 .hw-rail .is-scan{outline:5px solid #ffcf33;outline-offset:6px;border-radius:18px}
 .hw-rbtn .hw-ripple{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #f16921;box-shadow:0 0 0 6px transparent,inset 0 0 0 2px #ffdd17;opacity:0;pointer-events:none}
 .hw-rbtn.is-lit .hw-ripple{animation:hw-ripple .45s ease-out}
@@ -276,7 +277,7 @@ export function createUI(S, kit, o) {
     row.appendChild(b); badges[p.id] = b;
     b.style.cursor = 'pointer'; b.addEventListener('click', () => { if (o.zip) o.zip(p.id); });   // tap a world: Kip zips there
   }
-  const count = mk('div', 'hw-count'); count.setAttribute('aria-label', 'Worlds played');
+  const count = mk('div', 'hw-count'); count.setAttribute('role', 'listitem'); count.setAttribute('aria-label', 'Worlds played');
   row.appendChild(count);
   hudEl.appendChild(row);
   const tk = mk('div', 'hw-tkeys');

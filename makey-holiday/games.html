@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Frosty Bender Arcade</title>
+<title>All games · Makey Holiday World</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Makey Holiday World">
 <meta property="og:title" content="Makey Holiday World">
@@ -32,11 +32,12 @@
   --page-pad: clamp(14px, 3vw, 32px);
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
   margin: 0; color: var(--ink); font-family: var(--font-read); font-size: 17px; line-height: 1.45;
   background: url(shared/traces.svg) 0 0 / 360px 360px, var(--mm-paper);
   min-width: 320px;
+  overflow-x: clip;
 }
 a { color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -288,6 +289,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 34px var(--page-pad) 40px; }
 .sheet p { margin: 14px 0 0; font-size: 16px; }
 
 footer { max-width: 1240px; margin: 0 auto; padding: 0 var(--page-pad) 40px; font-size: 15px; color: var(--mm-grey); }
+footer p { margin: 0 0 6px; }
+footer a { color: var(--ink); font-weight: 600; }
 
 /* ---------- toast (F = hint) ---------- */
 .toast { position: fixed; left: 50%; bottom: 20px; z-index: 40; transform: translateX(-50%); max-width: min(92vw, 560px);
@@ -334,7 +337,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 var(--page-pad) 40px; fon
   <div class="snowfall" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="moon" aria-hidden="true"></div>
   <div class="sky__inner">
-    <div class="brandbar"><span class="kicker">Makey Makey World · Holiday Pack</span></div>
+    <div class="brandbar"><span class="kicker">Makey Holiday World</span></div>
     <h1 class="title"><span class="t-frost">Frosty</span> <span class="t-bend">Bender</span> <span class="t-arc">Arcade</span></h1>
     <p class="lede">Seven holiday games for your <b>Makey Makey</b>. Clip a banana, ring a bell, fly a sleigh, launch the New Year. Pick a game and <b>PLAY</b>. Tap the ⚙ in any game to change its settings.</p>
     <div class="toolbar">
@@ -350,7 +353,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 var(--page-pad) 40px; fon
         <span class="pill__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#fff" stroke="#1f1a2e" stroke-width="2.4"/><path d="M8.5 12.3l2.4 2.4 4.6-5" fill="none" stroke="#00ae3c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         Test my pads
       </button>
-    <span class="howto" aria-label="Keys on this page">
+    <span class="howto" role="group" aria-label="Keys on this page">
       <span><span class="kc kc--sm" data-g="left"></span><span class="kc kc--sm" data-g="up"></span><span class="kc kc--sm" data-g="right"></span><span class="kc kc--sm" data-g="down"></span> MOVE</span>
       <span><span class="kc kc--sm">SPACE</span> GO</span>
       <span><span class="kc kc--sm">F</span> HINT</span>
@@ -397,7 +400,11 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 var(--page-pad) 40px; fon
     </div>
   </section>
 </main>
-<footer>Frosty Bender Arcade · a Makey Makey World holiday pack · Play. Bend. Code.</footer>
+<footer>
+  <p>Makey Holiday World · Play. Bend. Code.</p>
+  <p><b>Privacy:</b> no accounts, ads, cookies or tracking. Progress stays on this device. <b>Accessibility:</b> pause any game for Easier controls (slower, one switch, latch, less motion).</p>
+  <p><a href="https://makeymakey.com/policies/privacy-policy" rel="noopener">Privacy policy</a> · <a href="https://makeymakey.com/pages/contact" rel="noopener">Contact us</a></p>
+</footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -441,7 +448,7 @@ const ARROW = {
   right: '<svg viewBox="0 0 16 16"><path d="M14 8L7 2V6H2V10H7V14Z" fill="currentColor"/></svg>',
 };
 const GLYPH = { ...ARROW, space: 'SPACE', click: 'CLICK', w: 'W', a: 'A', s: 'S', d: 'D', f: 'F', g: 'G' };
-document.querySelectorAll('[data-g]').forEach((n) => { n.innerHTML = ARROW[n.dataset.g]; n.setAttribute('aria-label', n.dataset.g); });
+document.querySelectorAll('[data-g]').forEach((n) => { n.innerHTML = ARROW[n.dataset.g]; n.setAttribute('role', 'img'); n.setAttribute('aria-label', n.dataset.g); });
 
 /* ---------- hero thumbnails (inline SVG, 240 x 150) ---------- */
 const STARS = '<g fill="#fff">' + [[18,16,1.6],[44,34,1.1],[70,12,1.4],[150,22,1.2],[176,10,1.6],[214,34,1.1],[100,30,1],[230,14,1.2],[8,48,1]]
@@ -649,10 +656,10 @@ list.innerHTML = GAMES.map((g, i) => {
   const used = new Set([...g.front, ...g.back]);
   const mini = [...LAYOUT[0], '_', ...LAYOUT[1], 'click', ...LAYOUT[2], '_'].map((k) => {
     if (k === '_') return '<span aria-hidden="true"></span>';
-    if (k === 'click') return `<span class="kc click${used.has('click') ? '' : ' off'}"${used.has('click') ? ' aria-label="click"' : ' aria-hidden="true"'}>CLICK</span>`;
+    if (k === 'click') return `<span class="kc click${used.has('click') ? '' : ' off'}"${used.has('click') ? ' role="img" aria-label="click"' : ' aria-hidden="true"'}>CLICK</span>`;
     const isBack = 'wasd'.includes(k) && k.length === 1;
     const on = used.has(k);
-    return `<span class="kc${on ? '' : ' off'}${isBack && on ? ' back' : ''}${k === 'space' ? ' space' : ''}"${on ? ` aria-label="${KEYNAME[k]}"` : ' aria-hidden="true"'}>${GLYPH[k]}</span>`;
+    return `<span class="kc${on ? '' : ' off'}${isBack && on ? ' back' : ''}${k === 'space' ? ' space' : ''}"${on ? ` role="img" aria-label="${KEYNAME[k]}"` : ' aria-hidden="true"'}>${GLYPH[k]}</span>`;
   }).join('');
   const href = `play/index.html?game=${g.id}`;
   return `<li data-id="${g.id}" data-2p="${g.p2 ? 1 : 0}">
@@ -676,13 +683,13 @@ list.innerHTML = GAMES.map((g, i) => {
 
 /* ---------- board drawing (legend + tester) ---------- */
 function boardHTML(prefix) {
-  const pad = (k, cls = '') => `<span class="pad ${cls}" data-pad="${k}" aria-label="${k}">${GLYPH[k]}</span>`;
-  return `<div><p class="bcap">Front</p><div class="mm-board" aria-label="Makey Makey front: up, left, space, right, down, click">
+  const pad = (k, cls = '') => `<span class="pad ${cls}" data-pad="${k}" role="img" aria-label="${k}">${GLYPH[k]}</span>`;
+  return `<div><p class="bcap">Front</p><div class="mm-board" role="group" aria-label="Makey Makey front: up, left, space, right, down, click">
       <div class="mm-board__logo">MAKEY MAKEY</div>
       <div class="dpad">${pad('up', 'p-up')}${pad('left', 'p-left')}${pad('right', 'p-right')}${pad('down', 'p-down')}</div>
       <div class="bigpads">${pad('space', 'pad--big')}${pad('click', 'pad--big')}</div>
       <div class="earth">EARTH <span></span></div></div></div>
-    <div><p class="bcap">Back pins</p><div class="mm-board mm-board--back" aria-label="Makey Makey back pins: W A S D F G">
+    <div><p class="bcap">Back pins</p><div class="mm-board mm-board--back" role="group" aria-label="Makey Makey back pins: W A S D F G">
       <div class="pins">${['w', 'a', 's', 'd', 'f', 'g'].map((k) => `<div class="pin${k === 'f' || k === 'g' ? ' pin--fg' : ''}">${pad(k)}<span class="pin__tag">${k === 'f' ? 'HINT' : k === 'g' ? 'MENU' : 'P2'}</span></div>`).join('')}</div>
       <div class="earth">EARTH <span></span></div></div></div>`;
 }

@@ -872,10 +872,12 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     const was = !elVeil.hidden;
     elVeil.hidden = !user;
     btnPause.setAttribute('aria-pressed', user ? 'true' : 'false');
-    if (user && (!was || !elVeil.firstChild)) renderMenu();
-    if (!user) elVeil.textContent = '';
+    // a modal menu: everything behind it is inert (no Tab, no screen reader) while the player has paused
+    for (const e of [elHud, elPlay, elToast, elCaption, elHintBox, elCards, elTouch]) { if (user) e.setAttribute('inert', ''); else e.removeAttribute('inert'); }
+    if (user && (!was || !elVeil.firstChild)) { renderMenu(); focusSel(); }
+    if (!user) { elVeil.textContent = ''; if (was) refocus(); }
   }
-  listen(btnPause, 'click', () => { setPaused('user', !pauseReasons.has('user')); refocus(); });
+  listen(btnPause, 'click', () => { setPaused('user', !pauseReasons.has('user')); if (pauseReasons.has('user')) focusSel(); else refocus(); });
 
   // ───────────── the pause menu: Keep going · Easier controls ─────────────
 
@@ -884,11 +886,11 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     if (menu.view === 'main') {
       return [
         { label: 'Keep going', run: () => setPaused('user', false) },
-        { label: 'Easier controls', run: () => { menu.view = 'easy'; menu.sel = 0; renderMenu(); } },
+        { label: 'Easier controls', run: () => { menu.view = 'easy'; menu.sel = 0; renderMenu(); focusSel(); } },
       ];
     }
     return A11Y_ROWS.map((row) => ({ row, run: () => cycleSetting(row.key) }))
-      .concat([{ label: 'Done', run: () => { menu.view = 'main'; menu.sel = 1; renderMenu(); } }]);
+      .concat([{ label: 'Done', run: () => { menu.view = 'main'; menu.sel = 1; renderMenu(); focusSel(); } }]);
   }
   function rowValue(key) { return key === 'motion' ? (reducedMotion ? 'reduced' : 'full') : liveSettings[key]; }
   function renderMenu() {
@@ -897,7 +899,7 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     elVeil.textContent = '';
     const box = el('div', 'mmk-veil__box mmk-menu' + (menu.view === 'easy' ? ' mmk-menu--easy' : ''));
     box.setAttribute('data-keys-ignore', '');
-    box.setAttribute('role', 'dialog');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', menu.view === 'easy' ? 'Easier controls' : 'Paused');
     if (menu.view === 'easy') box.appendChild(el('div', 'mmk-menu__kicker', 'PAUSED'));
     box.appendChild(el('div', 'mmk-veil__title', menu.view === 'easy' ? 'Easier controls' : 'Paused'));
@@ -921,7 +923,7 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
         b.setAttribute('role', 'menuitem');
         b.textContent = it.label;
       }
-      b.addEventListener('click', () => { menu.sel = i; menuPick(i); refocus(); });
+      b.addEventListener('click', () => { menu.sel = i; menuPick(i); if (pauseReasons.has('user')) focusSel(); else refocus(); });
       b.addEventListener('pointerenter', () => menuSelect(i));
       list.appendChild(b);
       return b;
@@ -939,11 +941,13 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     const b = menu.btns[i];
     if (b) elSr.textContent = b.getAttribute('aria-label') || b.textContent;
   }
+  function focusSel() { const b = menu.btns[menu.sel]; if (b) { try { b.focus({ preventScroll: true }); } catch (_) { /* ignore */ } } }
   function menuMove(d) {
     const n = menu.btns.length;
     if (!n) return;
     baseSfx.tick();
     menuSelect((menu.sel + d + n) % n);
+    focusSel();
   }
   function menuPick(i) {
     const it = menuItems()[i];
@@ -956,6 +960,7 @@ export function createKit({ root, quest = null, mode = 'play', settings = {}, me
     const sel = menu.sel;
     renderMenu();
     menuSelect(sel);
+    focusSel();
   }
 
   // ───────────── easier controls: change a setting live ─────────────

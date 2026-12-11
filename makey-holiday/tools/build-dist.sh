@@ -11,4 +11,5 @@ for g in holiday-world jingle-jam chimney-drop tree-trim-duel midnight-launch ro
 done
 cp shared/*.js shared/*.css shared/*.svg dist/shared/
 cp fonts/*.woff2 fonts/OFL-*.txt dist/fonts/
+cp -R vendor dist/vendor
 find dist -type f | sort

@@ -97,7 +97,7 @@
 // ≤ 1.5 on HIGH; LOW renders at ~30 fps and halves particles; a slow machine drops to LOW by itself;
 // reduced motion = no sway, bump, flying confetti or big squash (colors and sound stay).
 
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from 'three';
 import { drawTo as drawCast } from '../../shared/cast.js';
 
 const KEYCAP = { up: '↑', down: '↓', left: '←', right: '→', space: 'SPACE', click: 'CLICK', w: 'W', a: 'A', s: 'S', d: 'D', f: 'F', g: 'G' };
@@ -160,7 +160,7 @@ const CSS = `
 .s25-tool__glyph.is-word{font-size:13px;letter-spacing:.02em;padding:0 8px}
 .s25-tool__glyph .s25-ico{width:22px;height:22px}
 .s25-tool__label{font-weight:600;font-size:17px;line-height:1.05;letter-spacing:.01em;color:#fff;white-space:nowrap;text-shadow:0 1.5px 0 rgba(31,26,46,.35)}
-.s25-tool.is-light .s25-tool__label{color:${INK};text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.s25-tool.is-light .s25-tool__label{color:${INK};text-shadow:none}
 .s25-tool.is-lit{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 0 0 4px #fff,0 0 22px 4px var(--c)}
 .s25-tool.is-lit .s25-tool__glyph{background:#ffdd17}
 .s25-tool.is-glow{animation:s25-glow 1s ease-in-out infinite}
@@ -368,6 +368,19 @@ const CSS = `
   .s25-pin>*{zoom:.68}
   .s25-cardwrap{padding:8px}
 }
+/* phone held upright (WCAG 1.3.4: never forced sideways): the scene on top, the rail as big keys below it */
+@media (orientation:portrait) and (max-width:600px){
+  .s25{flex-direction:column;gap:10px}
+  .s25-frame{flex:none}
+  .s25:has(.s25-rail .s25-tool) .s25-view{flex:none;aspect-ratio:5/4;max-height:62vh;max-height:62dvh}
+  .s25-frame:only-of-type,.s25:not(:has(.s25-rail .s25-tool)) .s25-frame{flex:1}
+  .s25-rail{order:2;width:auto;flex:1;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;padding:0 0 6px}
+  .s25-strip{position:relative!important;top:auto;left:auto;right:auto;flex-wrap:wrap;row-gap:6px;margin:0 2px 8px}
+  .s25-tool{flex:1 1 calc(33.3% - 12px);width:auto;min-height:84px;max-height:120px;height:auto;border-radius:20px;gap:6px}
+  .s25-tool__glyph{min-width:40px;height:32px;font-size:20px}
+  .s25-tool__glyph.is-word{font-size:13px}
+  .s25-tool__label{font-size:17px}
+}
 .s25{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 `;
 
@@ -391,11 +404,30 @@ function releaseCss(doc) {
 }
 
 /** True for light candy colors (yellow, cyan …): the rail word is ink there, white elsewhere. */
-function isLight(hex) {
+// WCAG relative luminance of a #rrggbb colour (null if it isn't one)
+function lum(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return false;
-  const n = parseInt(m[1], 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.62;
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  const ch = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * ch(n >> 16) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+/** A rail label that passes WCAG AA (4.5:1): ink on light colours, white on dark ones, and for the few mid-tones
+ *  where neither passes, the button colour darkens just enough for white. → { light, color } */
+function labelInk(hex) {
+  const L = lum(hex);
+  if (L == null) return { light: false, color: hex };
+  const inkL = lum(INK);
+  if (contrast(L, inkL) >= 4.5) return { light: true, color: hex };
+  if (contrast(L, 1) >= 4.5) return { light: false, color: hex };
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255, out = hex;
+  for (let k = 0.97; k > 0.4; k -= 0.03) {
+    out = '#' + [r, g, b].map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+    if (contrast(lum(out), 1) >= 4.5) break;
+  }
+  return { light: false, color: out };
 }
 /** 'Cocoa Count Café' → 'COCOACOUNTCAFE': compare words, not accents, emoji or punctuation. */
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -520,12 +552,13 @@ export function createStage25d(root, kit, opts = {}) {
     const b = h(doc, 'button', 's25-tool');
     b.type = 'button';
     b.dataset.key = t.key;
-    b.style.setProperty('--c', t.color || '#2ee6e6');
+    const ink = labelInk(t.color || '#2ee6e6');
+    b.style.setProperty('--c', ink.color);
     const glyph = t.glyph || KEYCAP[t.key] || t.key;
     const gEl = h(doc, 'span', 's25-tool__glyph' + (String(glyph).length > 2 ? ' is-word' : ''), glyph);
     b.append(gEl, h(doc, 'span', 's25-tool__label', t.label || ''));
     upgradeKeys(gEl);
-    if (isLight(t.color || '#2ee6e6')) b.classList.add('is-light');
+    if (ink.light) b.classList.add('is-light');
     b.setAttribute('aria-label', `${t.label || ''} (${KEYCAP[t.key] || t.key})`);
     if (t.hold) {
       // Hold buttons: the key stays down while the pointer does (a mouse/touch stand-in for holding a pad).
@@ -1223,7 +1256,7 @@ export function createStage25d(root, kit, opts = {}) {
     const t = Math.tan(THREE.MathUtils.degToRad(camO.fov / 2));
     const [fw0, fh] = camO.fit;
     // tall (phone-upright) views: scenes are laid out for wide screens and spill past fit[0], so frame a bit wider
-    const fw = camera.aspect < 1 ? fw0 * 1.25 : fw0;
+    const fw = camera.aspect < 1.4 ? fw0 * 1.25 : fw0;   // the portrait layout's 5:4 scene and tall views frame wider too
     camDist = Math.max((fh / 2) / t, (fw / 2) / (t * camera.aspect)) * 1.02;
     camera.updateProjectionMatrix();
     if (post) { const pr = renderer.getPixelRatio(); post.composer.setPixelRatio(pr); post.composer.setSize(vw, vh); }

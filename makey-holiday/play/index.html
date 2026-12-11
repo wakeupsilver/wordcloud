@@ -18,18 +18,18 @@
 <meta property="og:image:alt" content="Makey Holiday World: a snowy circuit-board village with a Christmas tree, a toy train and Kip the keycap">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://wakeupsilver.github.io/makey-holiday/og-image.jpg">
-<title>Mini-game · Makey Makey World</title>
+<title>Makey Holiday World</title>
 <!--
   Standalone host for ONE mini-game.  /play/index.html?game=<id>&quest=<questId>&mode=play|remix&level=n
   Test extras: &speed=4 (fast-forward the game clock), &seed=abc, &muted.
   Test hooks: window.__ready (true once mounted, or once the error card shows), window.__events (every
   host event), window.__game (set by the game). Posts {type:'mmw:play', event, …} to window.parent.
 -->
-<!-- One THREE for the whole page: the kit imports this exact URL, and three.js addons import the bare 'three'. -->
+<!-- One THREE for the whole page, served from this site (no outside requests): the kit and the addons import the bare 'three'. -->
 <script type="importmap">
 { "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "../vendor/three/three.module.js",
+    "three/addons/": "../vendor/three/addons/"
 } }
 </script>
 <link rel="stylesheet" href="../shared/base.css">
@@ -37,11 +37,7 @@
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #14121c; overscroll-behavior: none; }
   #game { position: fixed; inset: 0; }
-  /* Phone held upright: the games are built for landscape, so the whole game turns sideways (turn the phone to play).
-     Rotated 90° clockwise about the top-left corner, then shifted right by its own height. */
-  @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
-    #game { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
-  }
+  /* Phone held upright: no rotation (WCAG 1.3.4). The kit lays the game out for portrait: scene on top, keys below. */
   /* "← ARCADE" back link: sits in the kit's title bar (before its icon buttons), or bottom-left if there is none. */
   .arcade-back {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px 0 10px; box-sizing: border-box;
@@ -107,7 +103,11 @@ async function boot() {
   }
   const gameId = gameParam || (quest && quest.play && quest.play.game) || '';
   if (quest) document.body.dataset.pathway = quest.pathway;
-  document.title = `${(quest && quest.title) || gameId || 'Mini-game'} · Makey Makey World`;
+  // one product name, and the game's real name (never its code id)
+  const NAMES = { 'jingle-jam': 'Jingle Jam', 'chimney-drop': 'Chimney Drop', 'tree-trim-duel': 'Tree Trim Showdown', 'midnight-launch': 'Midnight Launch',
+    'robo-reindeer': 'Robo-Reindeer', 'north-pole-post': 'North Pole Post', 'cocoa-count': 'Cocoa Count Café' };
+  const realName = (quest && quest.title) || NAMES[gameId];
+  document.title = gameId === 'holiday-world' || !realName ? 'Makey Holiday World' : `${realName} · Makey Holiday World`;
 
   // Makey Holiday World: the world keeps its progress (bells, hats, played worlds) in the save, and every holiday game's
   // best stars are noted there too, so the world can light that landmark's marquee when you come back.
@@ -217,9 +217,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
     var go = function () {
       if (document.fullscreenElement || document.webkitFullscreenElement) return;
       try {
-        var p = req.call(de, { navigationUI: 'hide' });
-        // Android: once full screen, hold the screen in landscape
-        if (p && p.then) p.then(function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (e) {} }, function () {});
+        req.call(de, { navigationUI: 'hide' });   // either orientation works, so the screen is never locked
       } catch (e) {}
     };
     document.addEventListener('pointerup', go, { capture: true });
