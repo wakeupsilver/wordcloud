@@ -54,8 +54,9 @@ body.playing #status i{background:var(--coral);box-shadow:0 0 12px var(--coral)}
 body.dragging #drop{display:grid}
 
 /* ---------- rack ---------- */
-#rack{position:relative;padding:22px 22px 26px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;max-width:1500px;margin:0 auto}
-.mod{position:relative;background:linear-gradient(180deg,var(--moss2),var(--moss));border:1px solid var(--line);border-radius:28px;padding:20px 20px 18px;box-shadow:inset 0 1px 0 rgba(237,229,207,.05)}
+#rack{position:relative;z-index:0;padding:22px 22px 26px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;max-width:1500px;margin:0 auto}
+.mod{position:relative;border-radius:28px;padding:20px 20px 18px}
+.mod::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;background:linear-gradient(180deg,var(--moss2),var(--moss));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(237,229,207,.05)}
 .mod h2{margin:0 0 14px;font-size:21px;font-weight:420;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .mod h2 em{font-style:italic;color:var(--lichen);font-weight:350;margin-right:6px}
 .mod h2 .mono{color:var(--faint);font-size:11px}
@@ -98,7 +99,8 @@ body.dragging #drop{display:grid}
 .dest .sock{grid-area:sock}.dest .knob.big{grid-area:big;justify-self:center}.dest .dside{grid-area:side}
 .dest .nm{font-size:17px}
 .dest .nm span{font:500 11px var(--mono);color:var(--lichen);margin-left:4px;font-variant-numeric:tabular-nums}
-.dest .lat{display:block;font-style:italic;color:var(--faint);font-size:12.5px}
+.dest .lat{display:block;font-style:italic;color:var(--faint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dest .lat b{font-weight:450;font-style:normal}
 .dside{display:grid;justify-items:center;gap:6px}
 .dval{font:500 11px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums;min-height:14px}
 .knob{touch-action:none;cursor:ns-resize;border-radius:50%;position:relative;flex:none}
@@ -113,7 +115,7 @@ body.dragging #drop{display:grid}
 .knob[data-d] .arc,.knob[data-d] .leaf{stroke:var(--ac,var(--faint));}
 .knob[data-d] .leaf{fill:var(--ac,var(--faint))}
 .lg{fill:var(--pollen);filter:drop-shadow(0 0 4px var(--pollen))}
-#roots{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:5}
+#roots{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:-1}
 .sap{animation:sap 1.6s linear infinite}
 @keyframes sap{to{stroke-dashoffset:-32}}
 
@@ -217,10 +219,10 @@ const DESTS=[
 ].map(([id,name,lat,tip])=>({id,name,lat,tip}));
 const SCENES={
  Coral:{k:{growth:.62,feed:.62,decay:.48,scale:.9,bloom:.22,spores:.12,ripple:.1,drift:.08,hue:.02,glow:.6},p:{bloom:['kick',.55],spores:['hats',.4],ripple:['snare',.65],feed:['bass',-.15],hue:['lfoa',.14]}},
- Spawn:{k:{growth:.7,feed:.34,decay:.8,scale:.55,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
- Mycelium:{k:{growth:.66,feed:.23,decay:.55,scale:.28,bloom:.15,spores:.1,ripple:.1,drift:.25,hue:.58,glow:.66},p:{bloom:['kick',.4],ripple:['snare',.7],drift:['bass',.4],glow:['level',.3],spores:['hats',.3]}},
+ Spawn:{k:{growth:.7,feed:.34,decay:.9,scale:.55,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
+ Mycelium:{k:{growth:.66,feed:.2,decay:.6,scale:.25,bloom:.15,spores:.1,ripple:.1,drift:.06,hue:.58,glow:.7},p:{bloom:['kick',.4],ripple:['snare',.7],decay:['bass',-.15],glow:['level',.3],spores:['hats',.3]}},
  Lichen:{k:{growth:.58,feed:.4,decay:.36,scale:.6,bloom:.2,spores:.15,ripple:.12,drift:.1,hue:.18,glow:.5},p:{bloom:['kick',.5],decay:['bass',.25],spores:['hats',.45],ripple:['snare',.55],hue:['lfob',.1]}},
- Tidepool:{k:{growth:.64,feed:.5,decay:.5,scale:.72,bloom:.18,spores:.1,ripple:.3,drift:.55,hue:.72,glow:.66},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.3],hue:['lfob',.12],scale:['bass',-.2]}}};
+ Tidepool:{k:{growth:.64,feed:.5,decay:.5,scale:.72,bloom:.18,spores:.1,ripple:.3,drift:.4,hue:.72,glow:.66},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.3],hue:['lfob',.12],scale:['bass',-.2]}}};
 const GLYPH={Coral:'M14 20V11M14 14l-5-5M9 9V5M9 9l-4-2M14 11l5-4M19 7V3M19 7l4 1',
  Spawn:'M8 11a3 3 0 1 0 .1 0M16 8a2.5 2.5 0 1 0 .1 0M19 15a2.6 2.6 0 1 0 .1 0M12 16a2 2 0 1 0 .1 0',
  Mycelium:'M2 16c4-1 6-6 10-6s5 4 9 3M7 13c0-3 1-6 0-9M15 11c1 3 3 6 6 7M12 10c-1-2-3-3-5-3',
@@ -271,7 +273,7 @@ function knob(el,{get,set,bip=false,def=.5,fmt,min=0,max=100,val}){
 
 /* ---------- build panel ---------- */
 $('#srcs').innerHTML=SRCS.map(s=>`<div class="src" style="--c:${s.c}"><span class="nm">${s.name}</span><span class="lat">${s.lat}</span><span class="jack out" id="bulb-${s.id}" tabindex="0" role="button" aria-label="${s.name} bulb: drag a root from here" data-src="${s.id}"></span></div>`).join('');
-$('#dests').innerHTML=DESTS.map((d,i)=>`<div class="dest" title="${d.tip}"><div class="lab"><span class="nm">${d.name}<span id="v-${d.id}"></span></span><span class="lat">${d.lat}</span></div>
+$('#dests').innerHTML=DESTS.map((d,i)=>`<div class="dest" title="${d.tip}"><div class="lab"><span class="nm">${d.name}<span id="v-${d.id}"></span></span><span class="lat" id="lat-${d.id}">${d.lat}</span></div>
  <div class="knob big" tabindex="0" role="slider" aria-label="${d.name}" data-k="${d.id}"></div>
  <span class="jack in sock" tabindex="0" role="button" aria-label="${d.name} bed: drop a root here" data-dest="${d.id}"></span><div class="dside"><div class="knob sm" tabindex="0" role="slider" aria-label="${d.name} root strength" data-d="${d.id}"></div><span class="dval" id="dv-${d.id}"></span></div></div>`).join('');
 $('#moods').innerHTML=Object.entries(MOODS).map(([k,m])=>`<button data-mood="${k}">${m.name}</button>`).join('');
@@ -301,20 +303,32 @@ function hsh(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),
 function bez(p,t){const u=1-t;return[0,1].map(i=>u*u*u*p[0][i]+3*u*u*t*p[1][i]+3*u*t*t*p[2][i]+t*t*t*p[3][i])}
 function bezD(p,t){const u=1-t;return[0,1].map(i=>3*u*u*(p[1][i]-p[0][i])+6*u*t*(p[2][i]-p[1][i])+3*t*t*(p[3][i]-p[2][i]))}
 function root(a,b,c,src,key,ghost){
-  const k=hsh(key||'x'),dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
-  const drop=Math.max(36,Math.abs(dy)*.5+L*.08);
-  const P=[a,[a[0]+dx*.18+(k-.5)*70,a[1]+drop],[b[0]-dx*.22-(k-.5)*60,b[1]-drop*.9],b];
-  const d=`M${a[0].toFixed(1)},${a[1].toFixed(1)}C${P[1].map(n=>n.toFixed(1))} ${P[2].map(n=>n.toFixed(1))} ${b[0].toFixed(1)},${b[1].toFixed(1)}`;
-  let leaves='';
-  const n=Math.min(4,Math.max(1,Math.round(L/170)));
-  for(let i=0;i<n;i++){const t=(i+.6+k*.3)/(n+.8),q=bez(P,t),g=bezD(P,t),ang=Math.atan2(g[1],g[0])*180/Math.PI+(i%2?-40:40)+(i%2?180:0);
-    leaves+=`<path d="M0 0C2-4 8-6 13-2C9 2 4 3 0 0Z" fill="${c}" opacity=".85" transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${ang.toFixed(0)})"/>`}
+  const k=hsh(key||'x'),dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),f=n=>n.toFixed(1);
+  const leaf=(x,y,ang)=>`<path d="M0 0C2-4 8-6 13-2C9 2 4 3 0 0Z" fill="${c}" opacity=".85" transform="translate(${f(x)} ${f(y)}) rotate(${ang.toFixed(0)})"/>`;
+  let d,leaves='';
+  const gt=gutter();
+  if(gt&&!ghost&&b[1]>gt.y+20){
+    /* narrow screens: roots braid down the gutter between the beds, then turn off into their socket */
+    const gx=gt.x+(SRCS.findIndex(s=>s.id===src)-3.5)*2.6,y1=gt.y,yb=b[1]-34,side=b[0]>gx?1:-1;
+    d=`M${f(a[0])},${f(a[1])}C${f(a[0])},${f(a[1]+50)} ${f(gx)},${f(y1-50)} ${f(gx)},${f(y1)}L${f(gx)},${f(yb)}C${f(gx)},${f(yb+22)} ${f(b[0]-side*24)},${f(b[1])} ${f(b[0])},${f(b[1])}`;
+    for(let y=y1+60+k*60,i=0;y<yb-20;y+=150,i++)leaves+=leaf(gx,y,i%2?-130:-50);
+  }else{
+    const drop=Math.max(36,Math.abs(dy)*.5+L*.08);
+    const P=[a,[a[0]+dx*.18+(k-.5)*70,a[1]+drop],[b[0]-dx*.22-(k-.5)*60,b[1]-drop*.9],b];
+    d=`M${f(a[0])},${f(a[1])}C${P[1].map(f)} ${P[2].map(f)} ${f(b[0])},${f(b[1])}`;
+    const n=Math.min(4,Math.max(1,Math.round(L/170)));
+    for(let i=0;i<n;i++){const t=(i+.6+k*.3)/(n+.8),q=bez(P,t),g=bezD(P,t),ang=Math.atan2(g[1],g[0])*180/Math.PI+(i%2?-40:40)+(i%2?180:0);leaves+=leaf(q[0],q[1],ang)}
+  }
   return `<g opacity="${ghost?.75:1}"><path d="${d}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="7" stroke-linecap="round" transform="translate(0 3)"/>`+
    `<path d="${d}" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round" opacity=".9"/>`+
    `<path class="sap" data-s="${src||''}" d="${d}" fill="none" stroke="#fffbe8" stroke-width="2" stroke-linecap="round" stroke-dasharray="1.5 14.5" opacity="0"/>`+leaves+
    `<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4" fill="${c}"/></g>`;
 }
+let gutC=null;
+function gutter(){return gutC}
 function drawRoots(){
+  const dg=$('#dests'),cards=dg.children;gutC=null;
+  if(getComputedStyle(dg).gridTemplateColumns.split(' ').length===2&&cards.length>1){const R=rack.getBoundingClientRect(),c0=cards[0].getBoundingClientRect(),c1=cards[1].getBoundingClientRect();gutC={x:(c0.right+c1.left)/2-R.left,y:c0.top-R.top-10}}
   svg.setAttribute('width',rack.offsetWidth);svg.setAttribute('height',rack.offsetHeight);
   let h='';
   for(const[d,s]of Object.entries(st.p)){const a=$(`[data-src="${s}"]`),b=$(`[data-dest="${d}"]`);if(a&&b)h+=root(jc(a),jc(b),COL[s],s,s+d)}
@@ -323,7 +337,9 @@ function drawRoots(){
   $$('.jack').forEach(j=>j.classList.toggle('hold',!!pend&&pend.el===j));
   for(const d of DESTS){const s=st.p[d.id],j=$(`[data-dest="${d.id}"]`),dk=$(`[data-d="${d.id}"]`);
     liveG[d.id].style.display=s?'':'none';j.classList.toggle('on',!!s);
-    if(s){j.style.setProperty('--c',COL[s]);dk.style.setProperty('--ac',COL[s])}else{j.style.removeProperty('--c');dk.style.removeProperty('--ac')}}
+    const lt=$('#lat-'+d.id);
+    if(s){j.style.setProperty('--c',COL[s]);dk.style.setProperty('--ac',COL[s]);lt.innerHTML=`<b style="color:${COL[s]}">${SRCS.find(x=>x.id===s).name}</b> root`}
+    else{j.style.removeProperty('--c');dk.style.removeProperty('--ac');lt.textContent=d.lat}}
 }
 new ResizeObserver(drawRoots).observe(rack);
 function rel(e){const R=rack.getBoundingClientRect();return[e.clientX-R.left,e.clientY-R.top]}
@@ -544,7 +560,7 @@ void main(){
     vec2 q=uv*vec2(u_asp,1.)*2.2+vec2(u_t*.05,-u_t*.035);float e=.04;
     float n0=fbm(q),nx=fbm(q+vec2(e,0.)),ny=fbm(q+vec2(0.,e));
     vec2 fl=vec2(ny-n0,-(nx-n0))/e;fl+=vec2(.35,.12);
-    c=bil(uv-fl*u_px*u_drift*.9);
+    c=bil(uv-fl*u_px*u_drift*.3);
   }
   vec2 n=rd(uv+vec2(0.,u_px.y)),s=rd(uv-vec2(0.,u_px.y)),e=rd(uv+vec2(u_px.x,0.)),w=rd(uv-vec2(u_px.x,0.));
   vec2 ne=rd(uv+u_px),nw=rd(uv+vec2(-u_px.x,u_px.y)),se=rd(uv+vec2(u_px.x,-u_px.y)),sw=rd(uv-u_px);
@@ -552,7 +568,7 @@ void main(){
   float a=c.x,b=c.y,r=a*b*b;
   vec2 bq=uv*vec2(u_asp,1.);
   float bn=nse(bq*2.1+vec2(u_t*.031,u_t*.017))*.65+nse(bq*5.3-vec2(u_t*.02,0.))*.35;
-  float kk=u_k+smoothstep(.52,.8,bn)*.0095;
+  float kk=u_k+smoothstep(.46,.76,bn)*.012;
   a+=u_D*lap.x-r+u_F*(1.-a);
   b+=.5*u_D*lap.y+r-(kk+u_F)*b;
   if(u_first>.5){
@@ -588,7 +604,8 @@ void main(){
   float h=0.;for(int i=0;i<8;i++){float an=float(i)*.785398+.39;vec2 d=vec2(cos(an),sin(an))*u_px;h+=V(uv+d*4.)+V(uv+d*9.)*.7;}
   h/=13.6;
   float tip=max(pv.b*.9,clamp((v-pv.r-.006)*22.,0.,1.));
-  gl_FragColor=vec4(v,clamp(h*2.2,0.,1.),tip,1.);
+  float hum=max(pv.a*.9985,smoothstep(.2,.32,v));
+  gl_FragColor=vec4(v,clamp(h*2.2,0.,1.),tip,hum);
 }`;
 const FS_SHOW=`uniform sampler2D u_d,u_p;uniform vec2 u_res,u_spx;uniform float u_t,u_glow,u_mist,u_level,u_asp,u_hue;uniform vec4 u_rip[3];
 void main(){
@@ -601,15 +618,17 @@ void main(){
   float gn=fbm(q*3.2+3.),gn2=fbm(q*9.-1.7);
   vec3 ground=mix(vec3(.03,.058,.044),vec3(.07,.11,.08),gn*gn*1.3)+vec3(.012,.016,.01)*(gn2-.5);
   ground=mix(ground,ground*vec3(1.15,.9,.85),smoothstep(.4,.9,fbm(q*1.4-7.))*.5);
-  float body=smoothstep(.15,.29,v),core=smoothstep(.26,.42,v);
+  float body=smoothstep(.17,.3,v),core=smoothstep(.27,.42,v);
   vec3 nrm=normalize(vec3(-vx*3.2,-vy*3.2,1.));
   vec3 L=normalize(vec3(-.45,.6,.7));
   float dif=clamp(dot(nrm,L),0.,1.);
   float spec=pow(clamp(dot(reflect(-L,nrm),vec3(0.,0.,1.)),0.,1.),16.);
   vec3 tissue=mix(pig*.26+vec3(.015,.035,.025),pig*.92,core)*(.62+.5*dif)+spec*.1*pig;
+  float hum=d.a*(1.-body);ground=mix(ground,ground*.78+pig*.03,hum*.7);
+  ground+=pig*.035*smoothstep(.55,.6,hum)*(1.-smoothstep(.6,.68,hum));
   vec3 col=mix(ground,tissue,body);
-  float aura=smoothstep(.035,.15,v)*(1.-body);
-  col+=pig*aura*u_glow*.5;
+  float aura=smoothstep(.07,.15,v)*(1.-body);
+  col+=pig*aura*u_glow*.22;
   float sp=smoothstep(.7,.92,nse(uv*u_res/7.+vec2(3.,7.)))*core;
   col+=mix(pig,vec3(1.,.95,.8),.45)*sp*u_glow*.55;
   col+=pig*d.g*d.g*u_glow*(.55+u_level*.35)*(1.-body);
@@ -668,7 +687,7 @@ function resize(){
   else{pass(PR.init,ns[0],sw,shh,[]);draw3();pass(PR.pinit,np[0],sw,shh,[]);draw3();warm=1}
   for(const o of[...sim,...pig,...dec]){gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)}
   sim=ns;pig=np;dec=nd;sc=pc=dc=0;SW=sw;SH=shh;
-  for(const o of dec){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.viewport(0,0,sw,shh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+  for(const o of dec){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.viewport(0,0,sw,shh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
 }
 new ResizeObserver(resize).observe(cv);
 
@@ -690,11 +709,11 @@ cv.addEventListener('pointermove',e=>{if(!planting||!e.buttons)return;const now=
 addEventListener('pointerup',()=>planting=null);cv.addEventListener('pointercancel',()=>planting=null);
 
 /* ---------- frame loop ---------- */
-let last=performance.now(),T=0,fc=0;
+let last=performance.now(),T=0,fc=0;const FIXED=qs.has('fixed');
 const bulbs=Object.fromEntries(SRCS.map(s=>[s.id,$('#bulb-'+s.id)]));
 const seedArr=new Float32Array(16),scolArr=new Float32Array(12),ripArr=new Float32Array(12);
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;fc++;
+  const dt=FIXED?1/60:Math.min(.05,(now-last)/1000);last=now;T+=dt;fc++;
   sources(dt);
   for(const s of SRCS)bulbs[s.id].style.setProperty('--v',clamp(V[s.id]).toFixed(3));
   for(const p of saps)p.setAttribute('opacity',(clamp(V[p.dataset.s])*.95).toFixed(2));
