@@ -48,7 +48,7 @@ body.idle #orbit{transform:scale(.93);transition:left .38s,transform 1.2s ease}
 body.idle .top{transform:translateY(-10px);transition:transform 1.2s ease}
 body.idle .bot{transform:translateY(10px);transition:transform 1.2s ease}
 #halo{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
- background:radial-gradient(closest-side,rgba(6,7,11,.5),rgba(6,7,11,.36) 62%,rgba(6,7,11,.12) 86%,rgba(6,7,11,0));
+ background:radial-gradient(closest-side,rgba(6,7,11,.58),rgba(6,7,11,.42) 60%,rgba(6,7,11,.14) 86%,rgba(6,7,11,0));
  -webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25);
  -webkit-mask-image:radial-gradient(closest-side,#000 74%,transparent);mask-image:radial-gradient(closest-side,#000 74%,transparent)}
 #orbit .ring{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.13);pointer-events:none;transform:translate(-50%,-50%)}
@@ -82,7 +82,7 @@ body.pre #disc{font-size:clamp(20px,5vw,30px)}
 .pe .bd{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--dark);display:grid;place-items:center}
 .pe .bd svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .pe .bd:empty{display:none}
-#finger{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px;border-radius:50%;pointer-events:none;border:2px solid #fff;background:rgba(255,255,255,.22);box-shadow:0 0 18px rgba(255,255,255,.55);opacity:0}
+#finger{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;border-radius:50%;pointer-events:none;border:2.5px solid #fff;background:rgba(255,255,255,.3);box-shadow:0 0 0 6px rgba(255,255,255,.14),0 0 22px rgba(255,255,255,.7);opacity:0;z-index:3}
 #coach{position:fixed;left:0;top:0;z-index:5;pointer-events:none;padding:9px 15px;border-radius:20px;background:rgba(243,245,248,.94);color:var(--dark);font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.35);opacity:0;transition:opacity .4s}
 #coach.on{opacity:1}
 body.idle #coach{opacity:0}
@@ -353,13 +353,13 @@ function stopAll(){
 }
 async function play(){
   try{audio();await AC.resume()}catch(e){toast('Audio could not start in this browser.');return}
-  stopAll();
+  const was=playing;stopAll();
   if(mode==='synth'){step=0;nextT=AC.currentTime+.06;startT=nextT;tick();timer=setInterval(tick,25);playing=true}
   else if(mode==='file'){if(!fileBuf){$('#file').click();return}fileNode=AC.createBufferSource();fileNode.buffer=fileBuf;fileNode.loop=true;fileNode.connect(bus);fileNode.start();startT=AC.currentTime;playing=true}
   else if(mode==='mic'){
     try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
       const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});micSrc=AC.createMediaStreamSource(s);micSrc.connect(ana);playing=true}
-    catch(e){toast('The microphone is blocked here. Drop a song file instead, or open this page in its own tab.');setMode('synth',false);return}
+    catch(e){toast('The microphone is blocked here. Drop a song file instead, or open this page in its own tab.');mode='synth';refreshSheet();if(was)play();else ui();return}
   }
   if(B.classList.contains('pre')){B.classList.remove('pre');layout();setTimeout(startCoach,700)}
   ui();poke();
@@ -564,7 +564,7 @@ void main(){
     float fl0=fbm(vec2(ea*3.,r*5.-T*1.1));float flames=pow(fl0,2.)*exp(-(r-core)*2.7)*step(core,r)*(1.5+u_bass*.8);
     float rays=pow(abs(sin(ea*7.+fl0*2.)),12.)*exp(-(r-core)*2.2)*step(core,r)*(.25+u_kick*.8);
     float rg=sin(r*(10.+u_rings*60.)-T*3.)*.5+.5;
-    col=pal(u_hue+.05+(r-core)*1.4+flames*.4)*flames*2.8+pal(u_hue+.1)*rim*(1.1+u_kick*.9)+pal(u_hue+.35)*rays;
+    col=pal(u_hue+.02+(r-core)*.45+flames*.25)*flames*2.8+pal(u_hue+.1)*rim*(1.1+u_kick*.9)+pal(u_hue+.35)*rays;
     col+=pal(u_hue+.5)*rg*u_rings*.3*step(core,r)*exp(-r*2.5);
     float sh=h21(floor(p*110.));col+=vec3(.8,.85,1.)*step(.988,sh)*smoothstep(.45,.0,length(fract(p*110.)-.5))*smoothstep(core+.15,core+.4,r)*.7;
     col=knee(col,.6);
@@ -686,7 +686,7 @@ function drawCoach(dt){
   fingerEl.style.opacity=op.toFixed(2);fingerEl.style.transform=`translate(${pt[0].toFixed(1)}px,${pt[1].toFixed(1)}px) scale(${(ph<.18?1.25-ph:ph>.7?.9:1).toFixed(2)})`;
   cpath.style.display='';cpath.setAttribute('stroke',COL[coach.src]);cpath.setAttribute('d',arcPath(P[0],P[3]));cpath.setAttribute('stroke-dasharray',`${(e*100).toFixed(1)} 200`);cpath.setAttribute('opacity',(op*.9).toFixed(2));
   const pe=PE[coach.dest].el;pe.style.setProperty('--hc',COL[coach.src]);pe.classList.toggle('hot',ph>.68&&ph<.92);
-  coachEl.classList.add('on');const w=coachEl.offsetWidth,lx=clamp(cx+pt[0]-w/2,10,innerWidth-w-10),ly=Math.max(10,cy+pt[1]-62);
+  coachEl.classList.add('on');const w=coachEl.offsetWidth,tb=$('.top').getBoundingClientRect().bottom,lx=clamp(cx-w/2,10,innerWidth-w-10),ly=Math.max(tb+6,cy-rOut-ps*.5-50);
   coachEl.style.transform=`translate(${lx.toFixed(0)}px,${ly.toFixed(0)}px)`;
 }
 let drag=null,armed=null;

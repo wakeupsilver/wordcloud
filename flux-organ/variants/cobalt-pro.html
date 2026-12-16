@@ -391,7 +391,7 @@ const plateGrad=p=>`linear-gradient(90deg,${p.c[0]},${p.c[1]},${p.c[2]},${p.c[3]
 const K=(a)=>Object.fromEntries(DESTS.map((d,i)=>[d.id,a[i]]));
 //                 zoom spin warp kal  fold tile rings hue trail split edge grain
 const SCENES={
- Tunnel: {pal:0,k:K([.72,.58,.22,.55,.08,0,  .5, .05,.86,.12,.18,.14]),p:{zoom:['kick',.4],hue:['lfoa',.35],split:['snare',.6],rings:['hats',.3],warp:['bass',.5]}},
+ Tunnel: {pal:0,k:K([.7, .58,.2, .55,.08,0,  .45,.05,.8, .12,.16,.1 ]),p:{zoom:['kick',.22],hue:['lfoa',.35],split:['snare',.6],rings:['hats',.3],warp:['bass',.5]}},
  Petal:  {pal:5,k:K([.57,.62,.15,.78,.42,0,  .2, .55,.9, .15,.3, .12]),p:{kal:['lfob',.22],spin:['kick',-.35],fold:['lfoa',.4],split:['snare',.6],hue:['bass',.25]}},
  Static: {pal:4,k:K([.47,.5, .7, .2, .7, .2, .1, .3, .72,.6, .55,.7]),p:{warp:['level',.35],grain:['hats',.3],zoom:['snare',.45],fold:['rand',.3],hue:['lfoa',.8]}},
  Liquid: {pal:7,k:K([.54,.47,.55,0,  0,  0,  .65,.62,.93,.08,.2, .08]),p:{rings:['bass',.35],warp:['kick',.4],hue:['lfoa',.3],spin:['lfob',.2],split:['snare',.25]}},
@@ -406,7 +406,7 @@ const SCALES={minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phryg:[0,1,3,5,7,8,
 
 let st;
 const KEY='fluxorgan.cobaltpro.v1';
-const FAMT=[.85,.7,.45,.5,.85,.9,.75,.9];
+const FAMT=[1,.7,.45,.5,.85,.9,.75,.9];
 function applySceneTo(s,name){const sc=SCENES[name];s.k={...sc.k};s.p={};s.pal=sc.pal;s.scene=name;s.edited=false;s.form=SCENE_NAMES.indexOf(name);
   s.d=Object.fromEntries(DESTS.map(d=>[d.id,0]));for(const[d,[src,a]]of Object.entries(sc.p)){s.p[d]=src;s.d[d]=a}}
 function defaults(){const s={mood:'pulse',bpm:126,swing:0,vol:.8,seed:7};applySceneTo(s,'Tunnel');return s}
@@ -893,7 +893,7 @@ void main(){
   o+=col*u_snare*.1;
   // signature geometry: crisp per-scene line work, injected on top so the feedback trails echo it
   vec2 fm=form(p,k,r,an);
-  vec3 fc=pal(fm.y+u_hue);fc=mix(fc,vec3(1.),.22*fm.x);
+  vec3 fc=pal(fm.y+u_hue);fc=mix(fc,fc/(max(max(fc.r,fc.g),fc.b)+.08),.7);fc=mix(fc,vec3(1.),.32*fm.x*fm.x);
   o=mix(o,fc*1.15,clamp(fm.x,0.,1.)*u_famt);
   gl_FragColor=vec4(clamp(o,0.,1.),1.);
 }`;

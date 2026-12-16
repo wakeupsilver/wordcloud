@@ -229,11 +229,11 @@ const DESTS=[
  ['glow','Glow','lux','Bioluminescence']
 ].map(([id,name,lat,tip])=>({id,name,lat,tip}));
 const SCENES={
- Coral:{k:{growth:.62,feed:.62,decay:.48,scale:.9,bloom:.22,spores:.12,ripple:.1,drift:.08,hue:.02,glow:.6},p:{bloom:['kick',.55],spores:['hats',.4],ripple:['snare',.65],feed:['bass',-.15],hue:['lfoa',.14]}},
- Spawn:{k:{growth:.7,feed:.34,decay:.8,scale:.55,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
+ Coral:{k:{growth:.62,feed:.62,decay:.48,scale:.92,bloom:.22,spores:.12,ripple:.1,drift:.08,hue:.02,glow:.6},p:{bloom:['kick',.55],spores:['hats',.4],ripple:['snare',.65],feed:['bass',-.15],hue:['lfoa',.14]}},
+ Spawn:{k:{growth:.7,feed:.34,decay:.8,scale:.62,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
  Mycelium:{k:{growth:.66,feed:.2,decay:.6,scale:.25,bloom:.15,spores:.1,ripple:.1,drift:.06,hue:.47,glow:.72},p:{bloom:['kick',.4],ripple:['snare',.7],decay:['bass',-.15],glow:['level',.3],spores:['hats',.3]}},
- Lichen:{k:{growth:.58,feed:.4,decay:.36,scale:.6,bloom:.2,spores:.15,ripple:.12,drift:.1,hue:.18,glow:.5},p:{bloom:['kick',.5],decay:['bass',.25],spores:['hats',.45],ripple:['snare',.55],hue:['lfob',.1]}},
- Tidepool:{k:{growth:.64,feed:.5,decay:.5,scale:.72,bloom:.18,spores:.1,ripple:.3,drift:.4,hue:.72,glow:.66},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.3],hue:['lfob',.12],scale:['bass',-.2]}}};
+ Lichen:{k:{growth:.58,feed:.4,decay:.36,scale:.66,bloom:.2,spores:.15,ripple:.12,drift:.1,hue:.18,glow:.5},p:{bloom:['kick',.5],decay:['bass',.25],spores:['hats',.45],ripple:['snare',.55],hue:['lfob',.1]}},
+ Tidepool:{k:{growth:.64,feed:.5,decay:.5,scale:.76,bloom:.18,spores:.1,ripple:.3,drift:.4,hue:.72,glow:.66},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.3],hue:['lfob',.12],scale:['bass',-.2]}}};
 const GLYPH={Coral:'M14 20V11M14 14l-5-5M9 9V5M9 9l-4-2M14 11l5-4M19 7V3M19 7l4 1',
  Spawn:'M8 11a3 3 0 1 0 .1 0M16 8a2.5 2.5 0 1 0 .1 0M19 15a2.6 2.6 0 1 0 .1 0M12 16a2 2 0 1 0 .1 0',
  Mycelium:'M2 16c4-1 6-6 10-6s5 4 9 3M7 13c0-3 1-6 0-9M15 11c1 3 3 6 6 7M12 10c-1-2-3-3-5-3',
@@ -553,9 +553,17 @@ vec2 rd(vec2 uv){return texture2D(u_s,uv).rg;}
 vec4 wr(vec2 s){return vec4(s,0.,1.);}
 #endif
 `;
-const FS_INIT=`void main(){gl_FragColor=wr(vec2(1.,0.));}`;
+/* first sowing: colonies scattered by a density field, so the ground starts lush with clearings between */
+const FS_INIT=`uniform vec2 u_off,u_res;uniform float u_asp,u_dens;
+void main(){vec2 q=v_uv*vec2(u_asp,1.);
+  float dens=smoothstep(.36,.7,fbm(q*1.7+u_off))*.85+smoothstep(.5,.8,fbm(q*5.+u_off.yx))*.3;
+  vec2 g=v_uv*u_res/7.,cell=floor(g),o=vec2(h21(cell+u_off*13.),h21(cell-u_off*7.))-.5;
+  float on=step(h21(cell+u_off*31.),dens*u_dens)*step(length(fract(g)-.5-o*.4),.34);
+  gl_FragColor=wr(on>.5?vec2(.42,.32):vec2(1.,0.));}`;
 const FS_COPY=`uniform sampler2D u_src;void main(){gl_FragColor=texture2D(u_src,v_uv);}`;
-const FS_PIGINIT=`void main(){gl_FragColor=vec4(.74,.83,.5,0.);}`;
+const FS_PIGINIT=`uniform vec2 u_off;uniform float u_asp;uniform vec3 u_tA,u_tB,u_tC;
+void main(){float n=fbm(v_uv*vec2(u_asp,1.)*1.6-u_off*.7);
+  vec3 c=n<.5?mix(u_tA,u_tB,smoothstep(.3,.5,n)):mix(u_tB,u_tC,smoothstep(.5,.68,n));gl_FragColor=vec4(c,1.);}`;
 /* shared seeding helpers */
 const SEEDING=`uniform vec4 u_seed[4];uniform vec3 u_scol[4];uniform float u_spore,u_sframe,u_asp;uniform vec2 u_res;
 float seedMask(vec4 s,vec2 uv){if(s.w<=0.)return 0.;vec2 d=(uv-s.xy)*vec2(u_asp,1.);float r=length(d);
@@ -581,8 +589,9 @@ void main(){
   vec2 bq=uv*vec2(u_asp,1.);
   float bn=nse(bq*2.1+vec2(u_t*.031,u_t*.017))*.65+nse(bq*5.3-vec2(u_t*.02,0.))*.35;
   float kk=u_k+smoothstep(.46,.76,bn)*.012;
-  a+=u_D*lap.x-r+u_F*(1.-a);
-  b+=.5*u_D*lap.y+r-(kk+u_F)*b;
+  float D=min(1.,u_D*(.66+.62*nse(bq*1.15+vec2(11.,4.))));
+  a+=D*lap.x-r+u_F*(1.-a);
+  b+=.5*D*lap.y+r-(kk+u_F)*b;
   if(u_first>.5){
     float m=0.;for(int i=0;i<4;i++)m=max(m,seedMask(u_seed[i],uv));
     m=max(m,sporeMask(uv));
@@ -620,6 +629,7 @@ void main(){
   gl_FragColor=vec4(v,clamp(h*2.2,0.,1.),tip,hum);
 }`;
 const FS_SHOW=`uniform sampler2D u_d,u_p;uniform vec2 u_res,u_spx;uniform float u_t,u_glow,u_mist,u_level,u_asp,u_hue;uniform vec4 u_rip[3];
+float fog0(vec2 q){return fbm(q*1.7+vec2(u_t*.035,-u_t*.02));}
 void main(){
   vec2 uv=v_uv;
   vec4 d=texture2D(u_d,uv);float v=d.r;
@@ -630,6 +640,14 @@ void main(){
   float gn=fbm(q*3.2+3.),gn2=fbm(q*9.-1.7);
   vec3 ground=mix(vec3(.03,.058,.044),vec3(.07,.11,.08),gn*gn*1.3)+vec3(.012,.016,.01)*(gn2-.5);
   ground=mix(ground,ground*vec3(1.15,.9,.85),smoothstep(.4,.9,fbm(q*1.4-7.))*.5);
+  /* moonlight pooling from the upper left */
+  float moon=smoothstep(1.5,0.,length(q-vec2(-.42*u_asp,.62)));ground+=vec3(.03,.05,.042)*moon*moon;
+  /* the far garden: the same growth seen deeper, larger and out of focus, drifting slower than the near ground */
+  vec2 bq=q*.42;bq=mat2(.878,.479,-.479,.878)*bq+vec2(sin(u_t*.013),cos(u_t*.011))*.035;
+  vec2 buv=clamp(bq/vec2(u_asp,1.)+.5,.002,.998);
+  vec4 bd=texture2D(u_d,buv);vec3 bp=texture2D(u_p,buv).rgb;
+  float far=smoothstep(.04,.6,bd.g)*(.75+.25*fog0(q));
+  ground+=mix(bp,vec3(.45,.66,.72),.4)*far*(.07+.05*u_glow);
   float body=smoothstep(.17,.3,v),core=smoothstep(.27,.42,v);
   vec3 nrm=normalize(vec3(-vx*3.2,-vy*3.2,1.));
   vec3 L=normalize(vec3(-.45,.6,.7));
@@ -646,13 +664,22 @@ void main(){
   col+=pig*d.g*d.g*u_glow*(.55+u_level*.35)*(1.-body);
   col+=mix(pig,vec3(1.,.96,.84),.6)*d.b*u_glow*.9;
   for(int i=0;i<3;i++){vec4 R=u_rip[i];if(R.w>0.){float rd2=length((uv-R.xy)*vec2(u_asp,1.));col+=vec3(.72,.9,.84)*exp(-pow((rd2-R.z)/.008,2.))*R.w*.14;}}
-  float fog=fbm(q*1.7+vec2(u_t*.035,-u_t*.02));
+  float fog=fog0(q);
   col=mix(col,vec3(.13,.19,.16)*(.7+fog*.6),u_mist*.45*smoothstep(.35,.95,fog));
   vec2 mq=q*13.;mq.y-=u_t*.22;mq.x+=sin(mq.y*.35+u_t*.3)*.5;
   vec2 id=floor(mq),f=fract(mq)-.5;float hh=h21(id);
   vec2 o=vec2(h21(id+3.1),h21(id+7.7))-.5;float dm=length(f-o*.6);
   float mote=step(1.-u_mist*.28,hh)*smoothstep(.07,.0,dm)*(.55+.45*sin(u_t*1.7+hh*40.));
   col+=vec3(1.,.85,.55)*mote*.75;
+  /* near pollen: large soft out-of-focus discs drifting in front of everything */
+  vec2 nq=q*3.1;nq.y-=u_t*.075;nq.x+=u_t*.025+sin(nq.y*.45+u_t*.21)*.35;
+  vec2 ni=floor(nq),nf=fract(nq)-.5;float nh=h21(ni+17.3);vec2 no=(vec2(h21(ni+5.3),h21(ni+9.1))-.5)*.45;
+  float nr=length(nf-no),nsz=.1+.1*h21(ni+2.7);
+  float bok=step(.8,nh)*(smoothstep(nsz,nsz*.7,nr)*.65+smoothstep(nsz*.18,0.,abs(nr-nsz*.8))*.35)*(.55+.45*sin(u_t*.8+nh*30.));
+  col+=vec3(1.,.86,.6)*bok*(.05+u_level*.07+u_mist*.06);
+  /* faint shafts of light falling from the moon */
+  float shaft=nse(vec2(dot(q,vec2(.86,.5))*5.5+u_t*.03,u_t*.05));
+  col+=vec3(.6,.75,.6)*smoothstep(.55,.95,shaft)*smoothstep(1.6,.1,length(q-vec2(-.5*u_asp,.6)))*.035;
   col*=1.-dot(q,q)*.55;
   col+=(h21(uv*u_res+fract(u_t*7.3)*91.)-.5)*(.012+u_mist*.05);
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
@@ -696,9 +723,9 @@ function resize(){
   if(sw===SW&&shh===SH)return;
   const old=SW?{sim:sim[sc],pig:pig[pc]}:null,ns=[mkT(sw,shh,simType,false),mkT(sw,shh,simType,false)],np=[mkT(sw,shh,gl.UNSIGNED_BYTE,true),mkT(sw,shh,gl.UNSIGNED_BYTE,true)],nd=[mkT(sw,shh,gl.UNSIGNED_BYTE,true),mkT(sw,shh,gl.UNSIGNED_BYTE,true)];
   if(old){pass(PR.copy,ns[0],sw,shh,[['u_src',old.sim]]);draw3();pass(PR.copy,np[0],sw,shh,[['u_src',old.pig]]);draw3()}
-  else{pass(PR.init,ns[0],sw,shh,[]);draw3();pass(PR.pinit,np[0],sw,shh,[]);draw3();warm=1}
   for(const o of[...sim,...pig,...dec]){gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)}
   sim=ns;pig=np;dec=nd;sc=pc=dc=0;SW=sw;SH=shh;
+  if(!old)initGround();
   for(const o of dec){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.viewport(0,0,sw,shh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
 }
 new ResizeObserver(resize).observe(cv);
@@ -707,8 +734,18 @@ new ResizeObserver(resize).observe(cv);
 let seedQ=[],ripples=[],bloomAcc=0,ripAcc=0,prevE={},sframe=0;
 const RND=Math.random;
 function plant(x,y,r,col){seedQ.push({x,y,r,col})}
-function sow(n=7){for(let i=0;i<n;i++)plant(.12+RND()*.76,.15+RND()*.7,.02+RND()*.035,pal(eff('hue')+(RND()-.5)*.3))}
-function replant(){if(!ok||!SW)return;pass(PR.init,sim[sc],SW,SH,[]);draw3();seedQ=[];ripples=[];sow(9);warm=1;toast('Fresh ground, newly sown')}
+/* a composed sowing: a few broad colonies, then smaller ones between them, colours spread around the current hue */
+function sow(n=7){const h=eff('hue');for(let i=0;i<n;i++){const big=i<3,a=i*2.39996+RND();
+  const r=big?.18+RND()*.14:.1+RND()*.34;
+  plant(clamp(.5+Math.cos(a)*r*1.1,.06,.94),clamp(.5+Math.sin(a)*r*1.25,.08,.92),big?.045+RND()*.035:.012+RND()*.026,pal(h+(RND()-.5)*.3+(RND()<.3?.5:0)))}}
+function initGround(){
+  const ox=RND()*60,oy=RND()*60,h=eff('hue'),p=PR.init;
+  pass(p,sim[sc],SW,SH,[]);gl.uniform2f(p.u.u_off,ox,oy);gl.uniform2f(p.u.u_res,SW,SH);gl.uniform1f(p.u.u_asp,SW/SH);gl.uniform1f(p.u.u_dens,.42);draw3();
+  const q=PR.pinit;pass(q,pig[pc],SW,SH,[]);gl.uniform2f(q.u.u_off,ox,oy);gl.uniform1f(q.u.u_asp,SW/SH);
+  gl.uniform3fv(q.u.u_tA,pal(h));gl.uniform3fv(q.u.u_tB,pal(h+.28));gl.uniform3fv(q.u.u_tC,pal(h+.55));draw3();
+  seedQ=[];ripples=[];warm=1;
+}
+function replant(){if(!ok||!SW)return;initGround();toast('Fresh ground, newly sown')}
 const ACC=[0,0,0,.3,.55];
 function spawnBloom(v){plant(.06+RND()*.88,.08+RND()*.84,.012+.05*v*(.6+RND()*.6),pal(eff('hue')+ACC[RND()*ACC.length|0]+(RND()-.5)*.08))}
 function season(){for(let i=0;i<5;i++)spawnBloom(.7);spawnRipple(.8)}
@@ -744,21 +781,23 @@ function frame(now){
     while(ripAcc>1){ripAcc--;spawnRipple(rp)}
     ripples=ripples.filter(r=>(T-r.t)<4.5);
     prevE=E;
-    if(warm===1&&!seedQ.length)sow(8);
+    if(warm===1&&!seedQ.length)sow(12);
     seedArr.fill(0);scolArr.fill(0);ripArr.fill(0);
     const batch=seedQ.splice(0,4);batch.forEach((s,i)=>{seedArr.set([s.x,s.y,s.r,1],i*4);scolArr.set(s.col,i*3)});
     ripples.forEach((r,i)=>{const age=T-r.t;ripArr.set([r.x,r.y,age*.24,r.a*Math.max(0,1-age/4.5)],i*4)});
     const asp=SW/SH;sframe=(sframe+1)%977;
     const F=.014+E.feed*.066,K=Math.sqrt(F)/2-F+(E.decay-.5)*.018;
     const spore=E.spores*E.spores*.002;
-    let iters=Math.round(2+E.growth*14);if(warm){iters+=26;if(++warm>40)warm=0}
+    let iters=Math.round(2+E.growth*14);
+    /* a fast first spring: the ground fills in over the first second instead of starting bare */
+    if(warm){iters+=Math.round(warm<4?70:44*(1-warm/80));if(++warm>80)warm=0}
     /* sim */
     const ps=PR.sim;let pigSet=false;
     for(let i=0;i<iters;i++){
       const src=sim[sc],dst=sim[1-sc];
       pass(ps,dst,SW,SH,[['u_s',src]]);
       if(i===0){gl.uniform2f(ps.u.u_px,1/SW,1/SH);gl.uniform2f(ps.u.u_res,SW,SH);gl.uniform1f(ps.u.u_asp,asp);gl.uniform1f(ps.u.u_F,F);gl.uniform1f(ps.u.u_k,K);
-        gl.uniform1f(ps.u.u_drift,E.drift);gl.uniform1f(ps.u.u_D,.34+E.scale*.66);gl.uniform1f(ps.u.u_t,T);gl.uniform1f(ps.u.u_spore,spore);gl.uniform1f(ps.u.u_sframe,sframe);
+        gl.uniform1f(ps.u.u_drift,E.drift);gl.uniform1f(ps.u.u_D,.22+E.scale*.78);gl.uniform1f(ps.u.u_t,T);gl.uniform1f(ps.u.u_spore,spore);gl.uniform1f(ps.u.u_sframe,sframe);
         gl.uniform4fv(ps.u.u_seed,seedArr);gl.uniform4fv(ps.u.u_rip,ripArr)}
       gl.uniform1f(ps.u.u_first,i===0?1:0);
       draw3();sc=1-sc;
