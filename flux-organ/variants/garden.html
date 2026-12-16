@@ -74,6 +74,15 @@ body.dragging #drop{display:grid}
 .kw b{font:500 12px var(--mono);color:var(--bone);font-style:normal}
 .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 .btn.hot{background:var(--coral);border-color:var(--coral);color:#24130d;font-weight:500}
+.sound{display:flex;flex-direction:column}
+.songdrop{display:flex;align-items:center;gap:12px;text-align:left;margin-top:16px;min-height:60px;padding:10px 14px;border-radius:22px 26px 24px 20px;border:1.5px dashed rgba(205,222,178,.3);background:none;font-size:15px;font-style:italic;transition:border-color .25s,background .25s}
+.songdrop:hover{border-color:var(--lichen);background:rgba(195,214,143,.06)}
+.songdrop svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--lichen);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.songdrop small{display:block;font-style:normal;color:var(--faint);font-size:12.5px;line-height:1.3;margin-top:2px}
+.notes{margin:auto 0 0;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.notes div{border-top:1px solid var(--line);padding-top:6px}
+.notes dt{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.notes dd{margin:0;font-size:15px;font-style:italic;font-variant-numeric:tabular-nums}
 #songinfo{font-size:14px;color:var(--dim);margin:-4px 0 12px;overflow-wrap:anywhere;font-style:italic;background:none;border:0;padding:0;text-align:left;min-height:24px}
 #songinfo:empty{display:none}
 
@@ -156,7 +165,7 @@ kbd{font:500 11px var(--mono);color:var(--bone);border:1px solid var(--line2);bo
 </header>
 
 <main id="rack">
-  <section class="mod" aria-labelledby="h-sound">
+  <section class="mod sound" aria-labelledby="h-sound">
     <h2 id="h-sound"><span><em>i.</em>Sound</span><span class="mono" id="bpmlab"></span></h2>
     <div class="seg" role="group" aria-label="Sound source">
       <button data-mode="synth" aria-pressed="true">Band</button>
@@ -174,6 +183,8 @@ kbd{font:500 11px var(--mono);color:var(--bone);border:1px solid var(--line2);bo
       <button class="btn hot" id="playBtn">Play</button>
       <button class="btn" id="rerollBtn" title="New riff (R)">New riff</button>
     </div>
+    <button class="songdrop" id="songBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 3-6 6-6 10a6 6 0 0 0 12 0c0-4-2-7-6-10z"/><path d="M12 9v8M9.5 14.5 12 17l2.5-2.5"/></svg><span>Plant a song<small>drop an audio file anywhere, or tap to choose one</small></span></button>
+    <dl class="notes" aria-label="Field notes"><div><dt>Form</dt><dd id="nForm">–</dd></div><div><dt>Feed F</dt><dd id="nF">–</dd></div><div><dt>Kill k</dt><dd id="nK">–</dd></div><div><dt>Steps / frame</dt><dd id="nS">–</dd></div></dl>
     <input type="file" id="file" accept="audio/*" hidden>
   </section>
 
@@ -719,6 +730,9 @@ function frame(now){
   for(const p of saps)p.setAttribute('opacity',(clamp(V[p.dataset.s])*.95).toFixed(2));
   const E={};for(const d of DESTS){E[d.id]=eff(d.id);if(st.p[d.id]){const[x,y]=pt(-135+270*E[d.id]);liveG[d.id].setAttribute('cx',x);liveG[d.id].setAttribute('cy',y)}}
   if(fc%4===0)for(const d of DESTS)$('#v-'+d.id).textContent=Math.round(E[d.id]*100);
+  if(fc%15===0){const F=.014+E.feed*.066,o=(E.decay-.5);
+    $('#nForm').textContent=F<.022?'waves':o>.22?'spawn':o>.08?'worms':o>-.08?(F>.045?'coral':'maze'):'lace';
+    $('#nF').textContent=F.toFixed(4);$('#nK').textContent=(Math.sqrt(F)/2-F+o*.018).toFixed(4);$('#nS').textContent=Math.round(2+E.growth*14)}
   if(ok&&SW){
     /* growth events */
     const b=E.bloom;bloomAcc+=dt*b*b*1.4;
@@ -773,7 +787,7 @@ requestAnimationFrame(frame);
 $('#big').addEventListener('click',play);
 $('#playBtn').addEventListener('click',toggle);
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-$('#songinfo').addEventListener('click',()=>$('#file').click());
+$('#songinfo').addEventListener('click',()=>$('#file').click());$('#songBtn').addEventListener('click',()=>$('#file').click());
 $('#file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
 $$('[data-mood]').forEach(b=>b.addEventListener('click',()=>{st.mood=b.dataset.mood;st.bpm=MOODS[st.mood].bpm;st.swing=MOODS[st.mood].swing;gen();setDelay();refreshAll();save();
   if(mode!=='synth')setMode('synth',false);if(!playing)play();else ui()}));

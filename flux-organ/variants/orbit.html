@@ -717,7 +717,8 @@ $$('#moods [data-mood]').forEach(b=>b.addEventListener('click',()=>{poke();st.mo
 $('#riff2').addEventListener('click',()=>{poke();reroll()});
 function reroll(){st.seed=Math.random()*1e9|0;gen();save();toast('New riff');if(mode==='synth'&&!playing)play()}
 function flashTitle(t){if(!idle||RM.matches)return;const f=$('#flash');f.textContent=t;f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
-function scene(i){applySceneTo(st,i);save();rebuildWires();refreshSheet();ui();flashTitle(SCENES[i].n)}
+function scene(i){applySceneTo(st,i);save();rebuildWires();refreshSheet();ui();flashTitle(SCENES[i].n);
+  const sb=$(`#scenes [data-scene="${i}"]`),sc=$('#scenes');if(sb)sc.scrollTo({left:sb.offsetLeft-sc.clientWidth/2+sb.offsetWidth/2,behavior:RM.matches?'auto':'smooth'})}
 function shuffle(){const m=Math.random()*SCENES.length|0;st.mode=m;
   for(const d of DESTS){st.k[d.id]=Math.random();st.d[d.id]=0}st.k.trail=.6+Math.random()*.36;st.k.zoom=.4+Math.random()*.4;st.k.spin=.35+Math.random()*.3;st.k.grain*=.6;
   st.p={};const ds=DESTS.map(d=>d.id).sort(()=>Math.random()-.5).slice(0,4+(Math.random()*3|0));
