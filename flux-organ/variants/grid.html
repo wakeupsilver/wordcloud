@@ -90,9 +90,10 @@ body.dragging #drop{display:grid}
 .moods button+button{border-left:3px solid var(--ink)}
 .moods button small{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.04em}
 .prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:3px solid var(--ink)}
-.prog span{font-family:var(--disp);font-size:28px;line-height:1;min-height:60px;padding:14px 8px 0}
-.prog span+span{border-left:3px solid var(--ink)}
-.prog span.now{background:var(--red)}
+.prog button{font-family:var(--disp);font-size:28px;line-height:1;min-height:60px;padding:0 8px;text-align:left;display:flex;align-items:center}
+.prog button+button{border-left:3px solid var(--ink)}
+.prog button:hover{background:var(--soft)}
+.prog button.now{background:var(--red)}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .acts button{min-height:60px}
 .acts button+button{border-left:3px solid var(--ink)}
@@ -181,6 +182,7 @@ kbd{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);bord
  .seqwrap{order:7;grid-column:1/-1}.mxband{order:8;grid-column:1/-1}footer{order:9;grid-column:1/-1}
  .title h1{font-size:clamp(46px,13vw,90px)}
  .title h1 br.x{display:none}
+ #bpm{font-size:clamp(84px,18vw,150px)}
  #play .pb{padding:0 12px 14px;font-size:30px;flex-direction:column;align-items:flex-start;gap:12px}#play .tri{order:-1;border-left-width:24px;border-top-width:14px;border-bottom-width:14px}
  #play.on .tri{width:24px;height:24px}#play .pl{padding:10px 12px 0}
 }
@@ -256,7 +258,7 @@ kbd{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);bord
   <div class="seqfoot"><span class="key mono"><i></i>Off<i class="a"></i>On<i class="b"></i>Accent</span><span id="seqNote">Accent = louder kick &amp; snare, open hat, octave up on bass and pluck.</span></div>
   <div class="tools">
     <div class="tg"><div class="lab"><span>Mood</span><span>loads a pattern</span></div><div class="moods" id="moods"></div></div>
-    <div class="tg"><div class="lab"><span>Chords</span><span id="keyLab">A minor</span></div><div class="prog" id="prog"></div></div>
+    <div class="tg"><div class="lab"><span>Chords · tap to change</span><span id="keyLab">A minor</span></div><div class="prog" id="prog"></div></div>
     <div class="tg"><div class="lab"><span>Pattern</span><span class="kh">R / X</span></div><div class="acts"><button class="hot" id="riffBtn" title="New riff (R)">New riff</button><button id="clearBtn" title="Clear (X)">Clear</button></div></div>
   </div>
 </section>
@@ -363,7 +365,7 @@ function noteFor(l,s,bar){const cd=st.prog[bar],M=MOODS[st.mood],acc=st.pat[l][s
 $('#moods').innerHTML=Object.entries(MOODS).map(([k,m],i)=>`<button data-mood="${k}" aria-pressed="false"><small>0${i+1} · ${m.bpm} BPM</small>${m.name}</button>`).join('');
 $('#scenes').innerHTML=Object.keys(SCENES).map((n,i)=>`<button data-scene="${n}" aria-pressed="false"><i>0${i+1}</i>${n}</button>`).join('')+`<button data-scene="*" aria-pressed="false"><i>0${Object.keys(SCENES).length+1}</i>Shuffle</button>`;
 function drawProg(){
-  const M=MOODS[st.mood];$('#prog').innerHTML=st.prog.map((d,i)=>`<span data-bar="${i}">${ROMAN[M.scale][((d%7)+7)%7]}</span>`).join('');
+  const M=MOODS[st.mood];$('#prog').innerHTML=st.prog.map((d,i)=>`<button data-bar="${i}" aria-label="Bar ${i+1} chord ${ROMAN[M.scale][((d%7)+7)%7]}, tap to change" title="Tap to change this bar's chord">${ROMAN[M.scale][((d%7)+7)%7]}</button>`).join('');
   $('#keyLab').textContent=NN[st.root%12]+' '+SCALE_NAME[M.scale];
 }
 
@@ -414,7 +416,7 @@ function setPlayhead(i){
     if(s>=0){headEl[s].classList.add('now');for(const L of LANES)cellEl[L.id][s].classList.add('now');follow(s)}
   }
   if(bar!==curBar){curBar=bar;for(const L of LANES)if('bcl'.includes(L.id))for(let k=0;k<16;k++)drawCell(L.id,k)}
-  $$('#prog span').forEach(sp=>sp.classList.toggle('now',+sp.dataset.bar===curBar&&s>=0));
+  $$('#prog [data-bar]').forEach(sp=>sp.classList.toggle('now',+sp.dataset.bar===curBar&&s>=0));
   if(i<0&&mode!=='synth'&&playing)return;
   $('#bigstep').innerHTML=s<0?'0.00<small>BAR.STEP</small>':`${bar+1}.${String(s+1).padStart(2,'0')}<small>BAR.STEP</small>`;
 }
@@ -467,7 +469,6 @@ mx.addEventListener('keydown',e=>{
   if(c)setMx(c.dataset.d,c.dataset.s,clamp((st.mx[c.dataset.d][c.dataset.s]||0)+s,-1,1));
   if(b){st.base[b.dataset.base]=clamp(st.base[b.dataset.base]+s);drawBase(b.dataset.base);markCustom();save()}
 });
-mx.addEventListener('wheel',e=>{const c=e.target.closest('.mc');if(!c||!e.altKey&&!e.ctrlKey&&Math.abs(e.deltaX)>=Math.abs(e.deltaY))return},{passive:true});
 
 /* ---------- numbers: tempo / swing / volume ---------- */
 const NUMS={
@@ -765,6 +766,7 @@ $$('[data-mood]').forEach(b=>b.addEventListener('click',()=>{loadMood(b.dataset.
   if(mode!=='synth')setMode('synth');else if(!playing)play();else ui()}));
 function reroll(){st.seed=Math.random()*1e9|0;Object.assign(st,gen(st.seed,st.mood));refreshAll();save();toast('New riff · '+MOODS[st.mood].name)}
 $('#riffBtn').addEventListener('click',reroll);
+$('#prog').addEventListener('click',e=>{const b=e.target.closest('[data-bar]');if(!b)return;const i=+b.dataset.bar;st.prog[i]=(st.prog[i]+1)%7;drawProg();for(const l of'bcl')for(let k=0;k<16;k++)drawCell(l,k);save();$$('#prog [data-bar]').forEach(sp=>sp.classList.toggle('now',+sp.dataset.bar===curBar&&curStep>=0));$('#prog [data-bar="'+i+'"]').focus()});
 function clearPat(){for(const L of LANES)st.pat[L.id].fill(0);refreshAll();save();toast('Grid cleared. Tap cells to write a beat.')}
 $('#clearBtn').addEventListener('click',clearPat);
 function shuffle(){
