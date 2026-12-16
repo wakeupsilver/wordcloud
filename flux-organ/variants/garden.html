@@ -146,7 +146,7 @@ kbd{font:500 11px var(--mono);color:var(--bone);border:1px solid var(--line2);bo
  .hud{left:16px;right:16px;bottom:14px}.hint{display:none}
  #big{width:124px;height:116px;margin:-58px 0 0 -62px;font-size:24px}
 }
-@media(hover:none){.foot .keys{display:none}}
+@media(hover:none),(max-width:560px){.foot .keys{display:none}}
 @media(prefers-reduced-motion:reduce){#big{animation:none;transition:none}#toast,.pill,.seg button,.moods button,.btn,.scenes button{transition:none}.sap{animation:none}}
 </style>
 </head>
@@ -184,7 +184,7 @@ kbd{font:500 11px var(--mono);color:var(--bone);border:1px solid var(--line2);bo
       <button class="btn" id="rerollBtn" title="New riff (R)">New riff</button>
     </div>
     <button class="songdrop" id="songBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 3-6 6-6 10a6 6 0 0 0 12 0c0-4-2-7-6-10z"/><path d="M12 9v8M9.5 14.5 12 17l2.5-2.5"/></svg><span>Plant a song<small>drop an audio file anywhere, or tap to choose one</small></span></button>
-    <dl class="notes" aria-label="Field notes"><div><dt>Form</dt><dd id="nForm">–</dd></div><div><dt>Feed F</dt><dd id="nF">–</dd></div><div><dt>Kill k</dt><dd id="nK">–</dd></div><div><dt>Steps / frame</dt><dd id="nS">–</dd></div></dl>
+    <dl class="notes" aria-label="Field notes"><div><dt>Form</dt><dd id="nForm">–</dd></div><div><dt>Feed rate</dt><dd id="nF">–</dd></div><div><dt>Decay rate</dt><dd id="nK">–</dd></div><div><dt>Steps / frame</dt><dd id="nS">–</dd></div></dl>
     <input type="file" id="file" accept="audio/*" hidden>
   </section>
 
@@ -230,8 +230,8 @@ const DESTS=[
 ].map(([id,name,lat,tip])=>({id,name,lat,tip}));
 const SCENES={
  Coral:{k:{growth:.62,feed:.62,decay:.48,scale:.9,bloom:.22,spores:.12,ripple:.1,drift:.08,hue:.02,glow:.6},p:{bloom:['kick',.55],spores:['hats',.4],ripple:['snare',.65],feed:['bass',-.15],hue:['lfoa',.14]}},
- Spawn:{k:{growth:.7,feed:.34,decay:.9,scale:.55,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
- Mycelium:{k:{growth:.66,feed:.2,decay:.6,scale:.25,bloom:.15,spores:.1,ripple:.1,drift:.06,hue:.58,glow:.7},p:{bloom:['kick',.4],ripple:['snare',.7],decay:['bass',-.15],glow:['level',.3],spores:['hats',.3]}},
+ Spawn:{k:{growth:.7,feed:.34,decay:.8,scale:.55,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
+ Mycelium:{k:{growth:.66,feed:.2,decay:.6,scale:.25,bloom:.15,spores:.1,ripple:.1,drift:.06,hue:.47,glow:.72},p:{bloom:['kick',.4],ripple:['snare',.7],decay:['bass',-.15],glow:['level',.3],spores:['hats',.3]}},
  Lichen:{k:{growth:.58,feed:.4,decay:.36,scale:.6,bloom:.2,spores:.15,ripple:.12,drift:.1,hue:.18,glow:.5},p:{bloom:['kick',.5],decay:['bass',.25],spores:['hats',.45],ripple:['snare',.55],hue:['lfob',.1]}},
  Tidepool:{k:{growth:.64,feed:.5,decay:.5,scale:.72,bloom:.18,spores:.1,ripple:.3,drift:.4,hue:.72,glow:.66},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.3],hue:['lfob',.12],scale:['bass',-.2]}}};
 const GLYPH={Coral:'M14 20V11M14 14l-5-5M9 9V5M9 9l-4-2M14 11l5-4M19 7V3M19 7l4 1',
@@ -559,7 +559,7 @@ const FS_PIGINIT=`void main(){gl_FragColor=vec4(.74,.83,.5,0.);}`;
 /* shared seeding helpers */
 const SEEDING=`uniform vec4 u_seed[4];uniform vec3 u_scol[4];uniform float u_spore,u_sframe,u_asp;uniform vec2 u_res;
 float seedMask(vec4 s,vec2 uv){if(s.w<=0.)return 0.;vec2 d=(uv-s.xy)*vec2(u_asp,1.);float r=length(d);
-  float ang=atan(d.y,d.x);float edge=s.z*(.75+.35*sin(ang*5.+s.x*40.)+.2*sin(ang*3.-s.y*30.));
+  float ang=atan(d.y,d.x);float edge=s.z*(.8+.16*sin(ang*5.+s.x*40.)+.14*sin(ang*3.-s.y*30.));
   return s.w*smoothstep(edge,edge*.55,r);}
 float sporeMask(vec2 uv){if(u_spore<=0.)return 0.;vec2 c=floor(uv*u_res/2.);return step(h21(c+u_sframe*1.618),u_spore);}
 `;
@@ -750,7 +750,7 @@ function frame(now){
     ripples.forEach((r,i)=>{const age=T-r.t;ripArr.set([r.x,r.y,age*.24,r.a*Math.max(0,1-age/4.5)],i*4)});
     const asp=SW/SH;sframe=(sframe+1)%977;
     const F=.014+E.feed*.066,K=Math.sqrt(F)/2-F+(E.decay-.5)*.018;
-    const spore=E.spores*E.spores*.0035;
+    const spore=E.spores*E.spores*.002;
     let iters=Math.round(2+E.growth*14);if(warm){iters+=26;if(++warm>40)warm=0}
     /* sim */
     const ps=PR.sim;let pigSet=false;
@@ -776,7 +776,7 @@ function frame(now){
     const pd=PR.dec;pass(pd,dec[1-dc],SW,SH,[['u_s',sim[sc]],['u_prev',dec[dc]]]);gl.uniform2f(pd.u.u_px,1/SW,1/SH);draw3();dc=1-dc;
     /* show */
     const pw=PR.show;pass(pw,null,W,H,[['u_d',dec[dc]],['u_p',pig[pc]]]);
-    gl.uniform2f(pw.u.u_res,W,H);gl.uniform2f(pw.u.u_spx,1/SW,1/SH);gl.uniform1f(pw.u.u_t,T);gl.uniform1f(pw.u.u_glow,E.glow);gl.uniform1f(pw.u.u_mist,.22+E.spores*.6);gl.uniform4fv(pw.u.u_rip,ripArr);
+    gl.uniform2f(pw.u.u_res,W,H);gl.uniform2f(pw.u.u_spx,1/SW,1/SH);gl.uniform1f(pw.u.u_t,T);gl.uniform1f(pw.u.u_glow,E.glow);gl.uniform1f(pw.u.u_mist,.15+E.spores*.35);gl.uniform4fv(pw.u.u_rip,ripArr);
     gl.uniform1f(pw.u.u_level,V.level);gl.uniform1f(pw.u.u_asp,W/H);gl.uniform1f(pw.u.u_hue,E.hue);
     draw3();
   }
@@ -795,10 +795,10 @@ $$('[data-mood]').forEach(b=>b.addEventListener('click',()=>{st.mood=b.dataset.m
 function reroll(){st.seed=Math.random()*1e9|0;gen();save();toast('A new riff takes root')}
 $('#rerollBtn').addEventListener('click',reroll);
 function shuffle(){const r=RND;
-  st.k={growth:.45+r()*.4,feed:.15+r()*.55,decay:.3+r()*.6,scale:.25+r()*.7,bloom:.1+r()*.25,spores:r()*.25,ripple:r()*.3,drift:r()*.5,hue:r(),glow:.4+r()*.45};
+  st.k={growth:.5+r()*.35,feed:.22+r()*.45,decay:.32+r()*.42,scale:.4+r()*.55,bloom:.1+r()*.25,spores:r()*.25,ripple:r()*.3,drift:r()*.5,hue:r(),glow:.4+r()*.45};
   st.p={};st.d=Object.fromEntries(DESTS.map(d=>[d.id,0]));
   const ds=DESTS.map(d=>d.id).sort(()=>r()-.5).slice(0,4+(r()*3|0));
-  for(const d of ds){st.p[d]=SRCS[r()*SRCS.length|0].id;st.d[d]=(r()<.75?1:-1)*(.15+r()*.5)}
+  for(const d of ds){st.p[d]=SRCS[r()*SRCS.length|0].id;st.d[d]=(r()<.75?1:-1)*(['feed','decay','scale'].includes(d)?.08+r()*.15:.15+r()*.5)}
   if(!st.p.bloom){st.p.bloom='kick';st.d.bloom=.5}
   st.scene=null;refreshAll();save();season();toast('A wild garden')}
 $$('[data-scene]').forEach(b=>b.addEventListener('click',()=>{b.dataset.scene==='*'?shuffle():(applySceneTo(st,b.dataset.scene),refreshAll(),save(),season())}));
