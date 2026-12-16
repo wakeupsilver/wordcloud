@@ -65,8 +65,30 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .strip .meta span:first-child{color:var(--red)}
 .strip button{min-height:44px;min-width:44px;padding:0 14px;border:2px solid var(--paper);color:var(--paper);font:600 11px var(--mono);letter-spacing:.06em;margin-bottom:2px}
 .strip button:hover{background:var(--paper);color:var(--ink)}
-#bigstep{font-family:var(--disp);font-size:clamp(40px,4.6vw,66px);line-height:.8;letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#bigstep small{font-size:11px;letter-spacing:.04em;margin-left:8px;font-family:var(--mono);vertical-align:top}
+#bigstep{display:flex;gap:14px;align-items:flex-end;white-space:nowrap}
+.bsn{display:grid;gap:5px}
+.bsn em{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#9a968c}
+.bsn b{font-family:var(--disp);font-weight:400;font-size:clamp(40px,4.6vw,66px);line-height:.8;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bsn b i{font-style:normal;font-family:var(--mono);font-size:12px;letter-spacing:0;color:#9a968c;margin-left:3px}
+.bsn+.bsn{padding-left:14px;border-left:3px solid #3a3936}
+.bsn.hot b{color:var(--red)}
+/* score overlay on the screen: lane letters + step ruler aligned with the shader grid */
+.score{position:absolute;inset:0;pointer-events:none;font:600 11px/1 var(--mono);color:var(--paper);transition:opacity .3s}
+.score.off{opacity:0}
+.score .ln{position:absolute;left:0;width:6.4%;display:grid;place-items:center;height:calc(68%/6 - 4px);margin-top:2px;background:rgba(12,12,12,.88)}
+.score .ln.hit{background:var(--red);color:var(--ink);text-shadow:none}
+.score .tp span:not(:empty){background:rgba(12,12,12,.88);padding:2px 4px;justify-self:start}
+.score .ru{position:absolute;left:7%;right:7%;bottom:4.5%;height:6%;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;align-items:end}
+.score .ru i{display:block;height:35%;background:rgba(242,240,234,.4);font-style:normal}
+.score .ru i.b{height:60%;background:rgba(242,240,234,.75)}
+.score .ru i.on{height:100%;background:var(--red)}
+.score .ru i.pat{box-shadow:inset 0 -3px 0 var(--paper)}
+.score .tp{position:absolute;left:7%;right:7%;top:10%;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));text-shadow:0 0 3px #000;color:rgba(242,240,234,.8)}
+.pager{display:none}
+.mxwrap{position:relative}
+.mxwrap::after{content:"";position:absolute;top:18px;right:0;bottom:0;width:36px;pointer-events:none;background:linear-gradient(90deg,rgba(242,240,234,0),var(--paper));transition:opacity .2s}
+.mxwrap.end::after{opacity:0}
+.mxhint{display:none}
 #big{position:absolute;inset:0;margin:auto;width:min(42%,260px);height:auto;aspect-ratio:1;background:var(--red);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;padding:18px;text-align:left}
 #big .tri{width:0;height:0;border-left:60px solid var(--ink);border-top:36px solid transparent;border-bottom:36px solid transparent}
 #big b{font-family:var(--disp);font-weight:400;font-size:clamp(30px,4vw,54px);line-height:.85;letter-spacing:-.03em}
@@ -192,16 +214,27 @@ kbd{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);bord
  #bpm{font-size:clamp(64px,21vw,120px)}
  .sh h2{font-size:22px}.sh .note{display:none}
  .frame{border-width:4px}.view{aspect-ratio:1/1}
- .strip{gap:10px}#bigstep small{display:none}
+ .strip{gap:10px}.bsn b{font-size:44px}.bsn+.bsn{padding-left:10px}#bigstep{gap:10px}.bsn b i{display:none}
+ .score{font-size:9px}.score .tp{display:none}
+ .seqscroll{scroll-snap-type:x mandatory;scroll-padding-left:68px}
+ #seq .cell[data-s="0"],#seq .cell[data-s="8"]{scroll-snap-align:start}
+ .pager{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;border:3px solid var(--ink)}
+ .pager button{min-height:44px;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+ .pager button+button{border-left:3px solid var(--ink)}
+ .pager button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+ .pager button.play::after{content:"";display:inline-block;width:8px;height:8px;background:var(--red);margin-left:8px;vertical-align:1px}
+ .mxhint{display:block;margin-top:10px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
  .tools{grid-template-columns:minmax(0,1fr);gap:18px}
  .moods{grid-template-columns:repeat(2,minmax(0,1fr))}
  .moods button:nth-child(3){border-left:0}
  .moods button:nth-child(-n+2){border-bottom:3px solid var(--ink)}
- #seq{grid-template-columns:76px repeat(16,46px);column-gap:4px;min-width:0;width:max-content}
- .lane b{font-size:15px}.lane{padding-right:6px;column-gap:6px;min-height:52px}.cell{min-height:52px}
+ #seq{--cw:calc((min(100vw,640px) - 28px - 64px - 32px)/8);grid-template-columns:64px repeat(16,var(--cw));column-gap:4px;min-width:0;width:max-content}
+ #seq .hd{font-size:10px}.cell{font-size:9px;padding-left:3px}
+ .lane b{font-size:14px}.lane{padding-right:6px;column-gap:6px;min-height:52px}.cell{min-height:52px;border-width:2.5px}
  #seq .hd.corner{font-size:0}
  .mxr{grid-template-columns:minmax(0,1fr)}
- #mx{grid-template-columns:72px 96px repeat(10,44px);min-width:0;width:max-content}
+ #mx{grid-template-columns:64px 84px repeat(10,44px);min-width:0;width:max-content}
+
  .dn{font-size:15px}.dn small{display:none}
  footer .keys{display:none}
 }
@@ -246,8 +279,9 @@ kbd{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);bord
   <div class="scr">
     <div class="frame" id="frame">
       <div class="view"><canvas id="gl"></canvas>
+      <div class="score" id="score" aria-hidden="true"><div class="tp" id="rtop"></div><div class="ru" id="ruler"></div></div>
       <button id="big" aria-label="Start the band"><i class="tri"></i><span><b>Start<br>the band</b><small>AUDIO STARTS ON CLICK</small></span></button></div>
-      <div class="strip"><div id="bigstep">0.00</div><div class="meta mono"><span id="capL">Ch.01 / Mosh</span><span id="status">Silent</span></div><button id="fsBtn" title="Fullscreen (F)">FULL</button></div>
+      <div class="strip"><div id="bigstep" aria-live="off"></div><div class="meta mono"><span id="capL">Ch.01 / Mosh</span><span id="status">Silent</span></div><button id="fsBtn" title="Fullscreen (F)">FULL</button></div>
     </div>
   </div>
 </section>
@@ -255,6 +289,7 @@ kbd{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);bord
 <section class="seqwrap">
   <div class="sh"><span class="no">01</span><h2>Sequencer</h2><span class="note">tap to toggle · drag to paint · shift-click for accent · tap a lane name to mute</span></div>
   <div class="seqscroll"><div id="seq" role="grid" aria-label="Step sequencer"></div></div>
+  <div class="pager" role="group" aria-label="Sequencer page"><button data-page="0" aria-pressed="true">Steps 01–08</button><button data-page="1" aria-pressed="false">Steps 09–16</button></div>
   <div class="seqfoot"><span class="key mono"><i></i>Off<i class="a"></i>On<i class="b"></i>Accent</span><span id="seqNote">Accent = louder kick &amp; snare, open hat, octave up on bass and pluck.</span></div>
   <div class="tools">
     <div class="tg"><div class="lab"><span>Mood</span><span>loads a pattern</span></div><div class="moods" id="moods"></div></div>
@@ -266,7 +301,7 @@ kbd{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink);bord
 <section class="mxband">
   <div class="mxl">
     <div class="sh"><span class="no">02</span><h2>Modulation matrix</h2><span class="note">rows = effects · columns = sources</span></div>
-    <div class="mxscroll"><div id="mx"></div></div>
+    <div class="mxwrap"><div class="mxscroll"><div id="mx"></div></div></div><div class="mxhint">Swipe the matrix sideways for LVL · LFO · STP · RND →</div>
   </div>
   <div class="mxr">
     <div class="blk">
@@ -408,18 +443,40 @@ const sscroll=$('.seqscroll');let userScrollT=0;['pointerdown','wheel','touchsta
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function follow(s){if(sscroll.scrollWidth<=sscroll.clientWidth+4||performance.now()-userScrollT<5000)return;const lane=$('.lane').offsetWidth,c=cellEl.k[s];
   const g=parseFloat(getComputedStyle(seq).columnGap)||0,x=c.offsetLeft-lane-g;if(c.offsetLeft+c.offsetWidth>sscroll.scrollLeft+sscroll.clientWidth||x<sscroll.scrollLeft-1)sscroll.scrollTo({left:x,behavior:RM.matches?'auto':'smooth'})}
+const pgBtns=$$('[data-page]');
+function pageOf(){return sscroll.scrollLeft>(sscroll.scrollWidth-sscroll.clientWidth)/2?1:0}
+function drawPager(){const p=pageOf();pgBtns.forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.page===p);b.classList.toggle('play',curStep>=0&&+b.dataset.page===(curStep<8?0:1))})}
+pgBtns.forEach(b=>b.addEventListener('click',()=>{userScrollT=performance.now();const c=cellEl.k[+b.dataset.page*8],g=parseFloat(getComputedStyle(seq).columnGap)||0;
+  sscroll.scrollTo({left:+b.dataset.page?c.offsetLeft-$('.lane').offsetWidth-g:0,behavior:RM.matches?'auto':'smooth'})}));
+sscroll.addEventListener('scroll',()=>drawPager(),{passive:true});
+const mxs=$('.mxscroll');function mxEnd(){$('.mxwrap').classList.toggle('end',mxs.scrollLeft+mxs.clientWidth>=mxs.scrollWidth-4)}
+mxs.addEventListener('scroll',mxEnd,{passive:true});addEventListener('resize',mxEnd);requestAnimationFrame(mxEnd);
 function setPlayhead(i){
   const s=i<0?-1:i%16,bar=i<0?0:(i>>4)%4;
   if(s!==curStep){
     if(curStep>=0){headEl[curStep].classList.remove('now');for(const L of LANES)cellEl[L.id][curStep].classList.remove('now')}
     curStep=s;
     if(s>=0){headEl[s].classList.add('now');for(const L of LANES)cellEl[L.id][s].classList.add('now');follow(s)}
+    drawPager();
   }
   if(bar!==curBar){curBar=bar;for(const L of LANES)if('bcl'.includes(L.id))for(let k=0;k<16;k++)drawCell(L.id,k)}
   $$('#prog [data-bar]').forEach(sp=>sp.classList.toggle('now',+sp.dataset.bar===curBar&&s>=0));
   if(i<0&&mode!=='synth'&&playing)return;
-  $('#bigstep').innerHTML=s<0?'0.00<small>BAR.STEP</small>':`${bar+1}.${String(s+1).padStart(2,'0')}<small>BAR.STEP</small>`;
+  bsRead(s<0?'–':String(bar+1),s<0?'––':String(s+1).padStart(2,'0'),s>=0&&s%4===0);
+  ruler.forEach((r,k)=>r.classList.toggle('on',k===s));
 }
+
+/* ---------- screen score overlay + readout ---------- */
+const scoreEl=$('#score');
+$('#ruler').innerHTML='<i></i>'.repeat(16);const ruler=$$('#ruler i');ruler.forEach((r,k)=>r.classList.toggle('b',k%4===0));
+$('#rtop').innerHTML=Array.from({length:16},(_,k)=>`<span>${k%4===0?String(k+1).padStart(2,'0'):''}</span>`).join('');
+scoreEl.insertAdjacentHTML('beforeend',LANES.map((L,r)=>`<span class="ln" style="top:calc(16% + ${r}*68%/6)">${L.ab}</span>`).join(''));
+const lnEl=$$('#score .ln');
+function drawRulerPat(){ruler.forEach((r,k)=>r.classList.toggle('pat',LANES.some(L=>st.pat[L.id][k]&&!st.mute[L.id])))}
+function bsRead(a,b,hot,la='Bar',lb='Step'){
+  $('#bigstep').innerHTML=b==null?`<span class="bsn"><em>${la}</em><b>${a}</b></span>`:
+   `<span class="bsn"><em>${la}</em><b>${a}<i>/4</i></b></span><span class="bsn${hot?' hot':''}"><em>${lb}</em><b>${b}<i>/16</i></b></span>`}
+bsRead('–','––',false);
 
 /* ---------- build: matrix ---------- */
 const mx=$('#mx');
@@ -661,10 +718,10 @@ void main(){
     float lit;
     if(u_seq>.5){float now=1.-step(.5,abs(cx-u_step));lit=step(.2,pv)*max(now*step(.25,e),u_idle*step(.55,h21(vec2(cx*3.1+ry,floor(u_t*3.)))));}
     else{lit=step(cx/16.,e*.98)*step(.05,e);pv=.5;}
+    float isNow=(1.-step(.5,abs(cx-u_step)))*u_seq;
+    /* a hit fills its cell, bright and in colour on accents */
     o=mix(o,pv>.75?acc:wht,lit*inside);
-    o=mix(o,wht*.42,step(.2,pv)*inside*u_seq*.08);
-    float ph=(1.-step(.5,abs(cx-u_step)))*u_seq*step(.47,abs(f.x-.5))*.0;
-    o+=ph;
+    o=mix(o,acc,isNow*(1.-u_idle)*inside*.06);
   }
   /* kick ring */
   vec2 q=(p-.5)*vec2(asp,1.);float shp=floor(h21(vec2(u_seed,9.1))*3.);
@@ -681,7 +738,7 @@ void main(){
   vec2 d=abs((p-u_pp)*vec2(asp,1.));if(max(d.x,d.y)<.018+u_l*.02&&u_l>.3)o=acc;
   gl_FragColor=vec4(clamp(o,0.,1.),1.);
 }`;
-const FS_SHOW=COMMON+`uniform sampler2D u_tex;uniform float u_pixel,u_scan,u_lvl,u_hue;
+const FS_SHOW=COMMON+`uniform sampler2D u_tex,u_pat;uniform float u_pixel,u_scan,u_lvl,u_hue,u_step,u_seq,u_idle;
 float b2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
 float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
 void main(){
@@ -694,6 +751,26 @@ void main(){
   vec3 ink=vec3(.035),paper=vec3(.95,.94,.9),acc=hsv(u_hue,.92,1.);
   float a=smoothstep(.18,.6,ch);
   vec3 c=l*1.15>th?(a>th?acc:paper):(a*.9>th+.25?acc:ink);
+  /* the score: written cells as hollow frames (inverted so they read on any picture), playhead as accent rails */
+  vec2 p=gl_FragCoord.xy/u_res;vec2 g0=vec2(.07,.16),g1=vec2(.93,.84);vec2 gp=(p-g0)/(g1-g0);
+  if(u_seq>.5&&gp.x>0.&&gp.x<1.&&gp.y>0.&&gp.y<1.){
+    vec2 gc=vec2(gp.x*16.,(1.-gp.y)*6.);float cx=floor(gc.x),ry=floor(gc.y);vec2 f=fract(gc);
+    vec2 csz=(g1-g0)*u_res/vec2(16.,6.);vec2 fp=f*csz;float lw=max(2.,floor(min(csz.x,csz.y)*.06));
+    vec2 lo=csz*vec2(.1,.14),hi=csz*vec2(.9,.86);
+    float box=step(lo.x,fp.x)*step(fp.x,hi.x)*step(lo.y,fp.y)*step(fp.y,hi.y);
+    float inner=step(lo.x+lw,fp.x)*step(fp.x,hi.x-lw)*step(lo.y+lw,fp.y)*step(fp.y,hi.y-lw);
+    float pv=texture2D(u_pat,vec2((cx+.5)/16.,(ry+.5)/6.)).r;
+    float on=step(.2,pv),acn=step(.75,pv);
+    float frm=box*(1.-inner)*on;
+    float isNow=(1.-step(.5,abs(cx-u_step)))*(1.-u_idle);
+    c=mix(c,vec3(1.)-c,frm*(1.-isNow));
+    vec2 cc=abs(fp-csz*.5);float dotm=step(max(cc.x,cc.y),lw*1.6);
+    c=mix(c,acc,dotm*acn*(1.-isNow));
+    float plus=(step(cc.x,lw*.5)*step(cc.y,lw*2.5)+step(cc.y,lw*.5)*step(cc.x,lw*2.5))*(1.-on);
+    c=mix(c,mix(c,paper,.5),plus*.8);
+    float rail=step(fp.x,lw*1.5)+step(csz.x-lw*1.5,fp.x);
+    c=mix(c,acc,isNow*min(1.,rail+frm));
+  }
   float sl=step(mod(gl_FragCoord.y,3.),1.);c*=1.-u_scan*.5*sl;
   float roll=fract(v_uv.y*.6-u_t*.12);c+=u_scan*.08*smoothstep(.96,1.,roll);
   c+=(h21(gl_FragCoord.xy+fract(u_t*7.)*311.)-.5)*u_scan*.16;
@@ -712,7 +789,7 @@ if(ok){try{
   patTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,patTex);texParams();gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
 }catch(e){ok=false;console.warn(e)}}
 if(!ok)$('#status').textContent='WebGL is not available in this browser';
-function uploadPat(){if(!ok)return;const a=new Uint8Array(96);LANES.forEach((L,r)=>{for(let s=0;s<16;s++)a[r*16+s]=st.mute[L.id]?0:st.pat[L.id][s]*127});
+function uploadPat(){drawRulerPat();if(!ok)return;const a=new Uint8Array(96);LANES.forEach((L,r)=>{for(let s=0;s<16;s++)a[r*16+s]=st.mute[L.id]?0:st.pat[L.id][s]*127});
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,patTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,16,6,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,a);gl.activeTexture(gl.TEXTURE0)}
 function mkFbo(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);texParams();
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f}}
@@ -734,8 +811,9 @@ function frame(now){
   prevK=V.kick;prevC=V.chord;prevL=V.pluck;prevS=V.snare;
   for(const s of SRCS)smEl[s.id].style.transform=`scaleX(${clamp(V[s.id]).toFixed(3)})`;
   for(const L of LANES)lmEl[L.id].style.transform=`scaleX(${clamp(V[L.src]).toFixed(3)})`;
+  LANES.forEach((L,r)=>lnEl[r].classList.toggle("hit",V[L.src]>.62));scoreEl.classList.toggle('off',mode!=='synth');
   const E={};for(const d of DESTS)E[d.id]=eff(d.id);
-  if(fc%10===0&&playing&&mode!=='synth'&&AC){const el=mode==='file'&&fileBuf?(AC.currentTime-startT)%fileBuf.duration:AC.currentTime-startT;$('#bigstep').innerHTML=`${Math.floor(el/60)}:${String(Math.floor(el%60)).padStart(2,'0')}<small>${mode==='file'?'SONG TIME':'LIVE'}</small>`}
+  if(fc%10===0&&playing&&mode!=='synth'&&AC){const el=mode==='file'&&fileBuf?(AC.currentTime-startT)%fileBuf.duration:AC.currentTime-startT;bsRead(`${Math.floor(el/60)}:${String(Math.floor(el%60)).padStart(2,'0')}`,null,false,mode==='file'?'Song time':'Live input')}
   if(fc%2===0)for(const d of DESTS){baseEl[d.id].style.setProperty('--e',E[d.id].toFixed(3));if(fc%8===0)baseTxt[d.id].textContent=Math.round(E[d.id]*100)}
   if(ok&&W&&fbo.length){
     const src=fbo[cur],dst=fbo[1-cur];
@@ -749,7 +827,7 @@ function frame(now){
     gl.uniform4f(u.u_crect,...crect);gl.uniform2f(u.u_pp,...pp);gl.uniform2f(u.u_sb,...sb);gl.uniform1f(u.u_bn,bassY);gl.uniform1f(u.u_ka,kickAcc);gl.uniform1f(u.u_dt,dt);gl.uniform1f(u.u_idle,playing?0:1);
     gl.drawArrays(gl.TRIANGLES,0,3);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(progS);gl.bindTexture(gl.TEXTURE_2D,dst.t);
-    const s=progS.u;gl.uniform1i(s.u_tex,0);gl.uniform2f(s.u_res,W,H);gl.uniform1f(s.u_t,T);gl.uniform1f(s.u_pixel,E.pixel);gl.uniform1f(s.u_hue,E.hue);gl.uniform1f(s.u_scan,E.scan);gl.uniform1f(s.u_lvl,V.level);
+    const s=progS.u;gl.uniform1i(s.u_tex,0);gl.uniform1i(s.u_pat,1);gl.uniform1f(s.u_step,curStep);gl.uniform1f(s.u_seq,mode==='synth'?1:0);gl.uniform1f(s.u_idle,playing?0:1);gl.uniform2f(s.u_res,W,H);gl.uniform1f(s.u_t,T);gl.uniform1f(s.u_pixel,E.pixel);gl.uniform1f(s.u_hue,E.hue);gl.uniform1f(s.u_scan,E.scan);gl.uniform1f(s.u_lvl,V.level);
     gl.drawArrays(gl.TRIANGLES,0,3);cur=1-cur;
   }
   requestAnimationFrame(frame);

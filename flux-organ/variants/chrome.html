@@ -42,9 +42,10 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
     0 0 0 1px rgba(60,66,76,.18),
     0 60px 90px -40px rgba(24,30,42,.55),0 18px 30px -14px rgba(24,30,42,.35)}
 .top{display:flex;align-items:center;gap:16px;padding:4px 6px 14px}
-.brand{margin:0;font:400 22px/1 var(--wide);letter-spacing:.14em;color:#a4aab3;
-  text-shadow:0 1px 0 rgba(255,255,255,.95),0 -1px 0 rgba(0,0,0,.4)}
-.brand b{font-weight:400;color:var(--acc);text-shadow:0 1px 0 rgba(255,255,255,.7),0 -1px 0 rgba(120,30,0,.5)}
+.brand{margin:0;font:400 22px/1 var(--wide);letter-spacing:.14em;color:#6d737c;
+  background:linear-gradient(180deg,#8b919a 0%,#2a2e35 48%,#5d636c 52%,#aeb4bc 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.95))}
+.brand b{font-weight:400;-webkit-text-fill-color:var(--acc);color:var(--acc)}
 .model{font:700 11px/1.2 var(--mono);color:var(--ink3);letter-spacing:.12em;text-transform:uppercase}
 .pwr{width:10px;height:10px;border-radius:50%;flex:none;background:radial-gradient(circle at 40% 35%,#d8dbe0,#7c828b);box-shadow:inset 0 1px 2px rgba(0,0,0,.35),0 1px 0 #fff}
 .pwr.on{background:radial-gradient(circle at 40% 35%,#ffe2d4,var(--acc) 55%,#a12c00);box-shadow:0 0 10px 2px rgba(255,82,20,.6),0 1px 0 #fff}
@@ -84,7 +85,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
    radial-gradient(120% 70% at 50% -20%,rgba(255,255,255,.08),rgba(255,255,255,0) 60%);
   box-shadow:inset 0 10px 24px rgba(0,0,0,.6),inset 0 -6px 18px rgba(0,0,0,.45)}
 .lcd{position:absolute;left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;
-  font:700 12px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(235,238,242,.86);z-index:2}
+  font:700 12px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(235,238,242,.88);z-index:2;text-shadow:0 0 10px rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.6)}
 .lcd.t{top:16px}.lcd.b{bottom:16px;align-items:flex-end}
 .lcd .acc{color:var(--acc)}
 #status{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -103,7 +104,13 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appeara
   transition:transform .2s}
 #big svg{width:34px;height:34px;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
 #big:hover{transform:scale(1.04)}
-#big.gone{display:none}
+#big.gone,#big.gone~#hint{display:none}
+#big::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid rgba(255,138,76,.55);animation:breathe 2.6s ease-out infinite;pointer-events:none}
+@keyframes breathe{0%{transform:scale(.94);opacity:.9}100%{transform:scale(1.22);opacity:0}}
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + 100px);z-index:3;text-align:center;pointer-events:none;white-space:nowrap;
+  padding:7px 14px;border-radius:12px;background:rgba(6,7,10,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+  font:700 11px/1.6 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(235,238,242,.72);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#hint kbd{font-size:10px;color:#1d2026;letter-spacing:.04em;text-shadow:none}
 #drop{position:absolute;inset:0;z-index:4;display:none;place-items:center;text-align:center;padding:20px;
   background:rgba(255,82,20,.82);color:#fff;font:400 22px/1.3 var(--wide);letter-spacing:.08em;text-transform:uppercase}
 body.dragging #drop{display:grid}
@@ -168,7 +175,7 @@ body.dragging #drop{display:grid}
   box-shadow:inset 0 2px 4px rgba(0,0,0,.14),0 1px 0 rgba(255,255,255,.85)}
 .deckhead{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin:0 4px 10px}
 .deckhead h2{margin:0;font:400 12px/1.2 var(--wide);letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
-.deckhead p{margin:0;font-size:13px;color:var(--ink2);max-width:62ch}
+.deckhead p{margin:0;font-size:13px;color:var(--ink2);max-width:80ch}
 .matrix{display:grid;grid-template-columns:112px repeat(10,minmax(0,1fr));position:relative}
 .legend{display:grid;grid-template-rows:var(--top) repeat(8,44px)}
 .src{display:flex;align-items:center;gap:9px;font:400 10px/1 var(--wide);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);padding-left:4px}
@@ -245,6 +252,16 @@ body.bare .glass{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px)}
   .pin{min-width:0}
   .row-groove{display:none}
 }
+@media(max-width:820px) and (min-width:641px){
+  .matrix{--hw:236px}
+  .legend{grid-template-columns:var(--hw) repeat(8,minmax(0,1fr))}
+  .legend .sp{display:flex;align-items:center;padding:0 0 0 10px;font:400 9px/1.2 var(--wide);letter-spacing:.14em}
+  .legend .sp span{display:none}
+  .legend .sp::before{content:"Control  ·  Sound →";white-space:pre}
+  .ch{grid-template-columns:var(--hw) minmax(0,1fr);grid-template-rows:auto;align-items:center;padding:8px 0}
+  .chtop{gap:10px}
+  .dval{width:2.8em}
+}
 @media(max-width:640px){
   .device{margin:6px 4px 20px;padding:12px 8px 16px;border-radius:30px}
   .top{padding:2px 4px 10px;gap:10px;flex-wrap:wrap}
@@ -262,6 +279,7 @@ body.bare .glass{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px)}
   .bpm{font-size:24px}
   .meters{gap:4px}.meter i{height:24px;width:6px}.meter{font-size:0}
   #big{width:118px;height:118px}
+  #hint{top:calc(50% + 78px);font-size:10px}
   .ctrl{grid-template-columns:minmax(0,1fr);gap:12px}
   .main{gap:14px}
   .deck{padding:12px 4px 8px;margin-top:14px;border-radius:22px}
@@ -269,7 +287,7 @@ body.bare .glass{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px)}
   .foot{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{transition:none!important}
+  *,*::before,*::after{transition:none!important;animation:none!important}
 }
 </style>
 </head>
@@ -292,6 +310,7 @@ body.bare .glass{min-height:calc(100vh - 210px);min-height:calc(100dvh - 210px)}
         <div class="lcd t"><div><span class="acc" id="lMode">Band</span> · <span id="lMood">Pulse</span><br><span id="status">Standby · LFOs only</span></div><div class="bpm" id="lBpm">126<small>BPM</small></div></div>
         <div class="lcd b"><div id="lScene">Scene · Mercury</div><div class="meters" id="meters"></div></div>
         <button id="big" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="#ff5214"/></svg>PLAY</button>
+        <div id="hint">Generative band · press <kbd>Space</kbd><br>or drop a song anywhere</div>
         <div id="drop">Drop to play<br>this song</div>
       </div>
     </section>
@@ -635,21 +654,28 @@ float map(vec3 p){
   d+=sin(length(p)*17.-t*7.)*u_rings*.03*(1.+u_snare*1.5);
   return d;
 }
+vec3 cool(){float h=1.-abs(1.-2.*u_hue);return hsv(.53+h*.22,.75,1.);}
+/* studio environment: Y2K chrome sky, bright horizon, warm floor, softboxes, colored rim strips */
 vec3 envc(vec3 r){
-  vec3 acc=accent();
+  vec3 acc=accent(),cl=cool();
   float y=r.y;float az=atan(r.x,r.z);
-  vec3 sky=mix(vec3(.80,.83,.88),vec3(.36,.40,.47),smoothstep(.05,.9,y));
-  vec3 gnd=mix(vec3(.30,.315,.34),vec3(.11,.115,.13),smoothstep(-.02,-.75,y));
-  vec2 fl=r.xz/max(.04,-y);vec2 gl2=abs(fract(fl*.9)-.5);
-  gnd+=vec3(.07)*smoothstep(.06,.0,min(gl2.x,gl2.y))*smoothstep(-.02,-.3,y)*smoothstep(-1.,-.4,y);
-  vec3 c=mix(gnd,sky,smoothstep(-.015,.015,y));
-  c+=vec3(1.)*smoothstep(.09,.0,abs(y-.06))*.55;
-  float sb=smoothstep(.2,.14,abs(abs(az)-1.1))*smoothstep(.42,.36,abs(y-.32));
-  c+=vec3(.95)*sb;
-  c+=vec3(1.1)*smoothstep(.86,.93,y);
-  c+=acc*smoothstep(.07,.0,abs(y+.1))*1.1;
-  c+=acc*.5*smoothstep(.25,.0,abs(az-2.6))*smoothstep(.5,.0,abs(y-.1));
-  return c*(1.+u_level*.18);
+  vec3 sky=mix(vec3(.78,.86,.95),vec3(.16,.24,.42),smoothstep(.02,.75,y));
+  sky=mix(sky,vec3(.05,.07,.14),smoothstep(.7,1.,y));
+  vec3 gnd=mix(vec3(.42,.31,.26),vec3(.075,.065,.07),smoothstep(-.01,-.6,y));
+  gnd+=vec3(.5,.45,.42)*smoothstep(.12,.0,abs(az+1.05))*smoothstep(-.5,-.05,y)*smoothstep(.0,-.08,y)*.35;
+  vec3 c=mix(gnd,sky,smoothstep(-.012,.012,y));
+  c+=vec3(1.25)*smoothstep(.045,.0,abs(y-.035));
+  c+=acc*smoothstep(.16,.0,abs(y+.04))*.75;
+  float k1=smoothstep(.17,.12,abs(az+1.05))*smoothstep(.36,.3,abs(y-.3));
+  c+=vec3(2.4,2.3,2.15)*k1;
+  float k2=smoothstep(.12,.08,abs(az-1.25))*smoothstep(.5,.44,abs(y-.18));
+  c+=cl*1.5*k2;
+  c+=vec3(1.6)*smoothstep(.88,.94,y)*smoothstep(.5,.3,abs(r.x));
+  float back=smoothstep(1.1,.2,abs(az));
+  c+=mix(cl,acc,smoothstep(-.35,.35,r.x))*back*smoothstep(.55,.0,abs(y-.05))*1.3;
+  c+=acc*.6*smoothstep(.3,.0,abs(az-2.6))*smoothstep(.5,.0,abs(y-.1));
+  c+=cl*.7*smoothstep(.035,.0,abs(y+.32))*smoothstep(1.6,.4,abs(az-.4));
+  return c*(1.+u_level*.25);
 }
 void main(){
   vec2 asp=vec2(u_res.x/u_res.y,1.);
@@ -668,18 +694,34 @@ void main(){
   pu=1.-abs(1.-mod(pu,2.));
   vec3 prev=texture2D(u_prev,pu).rgb;
   float decay=mix(.0,.965,u_trail);
-  vec3 bgc=mix(vec3(.055,.058,.066),vec3(.012,.013,.016),length(uv0)*.9);
-  bgc+=accent()*.07*smoothstep(.6,0.,abs(uv0.y+.25));
+  float vy=uv0.y;
+  vec3 bgc=mix(vec3(.05,.06,.095),vec3(.012,.012,.02),smoothstep(-.1,.6,vy));
+  bgc=mix(bgc,vec3(.03,.022,.022),smoothstep(-.05,-.45,vy));
+  bgc+=accent()*.13*smoothstep(.45,0.,abs(vy+.28))*(1.+u_kick*.6);
+  bgc+=cool()*.05*smoothstep(.9,0.,length(uv0-vec2(.0,.35)));
+  bgc*=1.-.35*dot(uv0,uv0);
   vec3 col=max(bgc,max(prev*decay-.006,0.));
   if(hit){
     vec3 p=ro+rd*tt;
     const vec2 e=vec2(.0025,-.0025);
     vec3 n=normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));
     vec3 r=reflect(rd,n);
-    float fre=pow(1.-clamp(dot(-rd,n),0.,1.),4.);
+    float nv=clamp(dot(-rd,n),0.,1.);
+    float fre=pow(1.-nv,4.);
     float ao=clamp(map(p+n*.18)/.18,0.,1.);
-    vec3 c=envc(r)*mix(.72,1.,fre)*mix(.55,1.,ao);
-    c+=accent()*pow(max(0.,dot(r,normalize(vec3(.8,-.15,-.4)))),24.)*1.2*(.4+u_kick);
+    vec3 c=envc(r)*mix(.82,1.,fre)*mix(.45,1.,ao);
+    /* tinted chrome: faint warm/cool split so it never reads flat grey */
+    c*=mix(vec3(1.,.97,.94),vec3(.93,.97,1.04),smoothstep(-.4,.4,n.y));
+    /* thin-film iridescence: always a whisper at the edges, blooms on kick/snare */
+    float ir=clamp(.06+u_kick*.3+u_snare*.45,0.,.7)*smoothstep(.15,.95,1.-nv);
+    vec3 film=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+(1.-nv)*1.6+n.y*.35+u_t*.15+u_seed*.1));
+    c*=mix(vec3(1.),film*1.6+.15,ir);
+    /* crisp key + colored kicker highlights */
+    float s1=max(0.,dot(r,normalize(vec3(-.75,.45,-.5))));
+    c+=vec3(1.6,1.55,1.5)*pow(s1,90.)*2.;
+    c+=accent()*pow(max(0.,dot(r,normalize(vec3(.8,-.15,-.4)))),26.)*1.4*(.45+u_kick);
+    c+=cool()*pow(max(0.,dot(r,normalize(vec3(-.9,-.1,.3)))),14.)*.6*(.4+u_hats*1.2);
+    c+=(accent()*.55+cool()*.35)*fre*.35;
     col=c;
   }
   gl_FragColor=vec4(col,1.);
@@ -692,7 +734,8 @@ void main(){
   vec3 b=vec3(0.);vec2 px=1./u_res;
   for(int i=0;i<8;i++){float a=float(i)*.785+.4;vec3 s=texture2D(u_tex,v_uv+vec2(cos(a),sin(a))*px*9.).rgb;b+=max(s-.7,0.);}
   c+=b*.25*(1.+u_level*.8+u_kick*.6);
-  c=c*1.1/(1.+c*.22);
+  c*=1.18;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+  c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.12);
   float g=h21(v_uv*u_res+fract(u_t*13.)*100.)-.5;c+=g*u_grain*.22;
   float ln=sin(v_uv.y*u_res.y*1.57)*.5+.5;c*=1.-u_grain*.22*ln;
   c*=1.-dot(d,d)*.55;
@@ -713,12 +756,26 @@ function mkFbo(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.t
   for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
   gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f}}
-let quality=1;
-function resize(){if(!ok)return;const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.max(2,Math.round(cv.clientWidth*dpr)),ch=Math.max(2,Math.round(cv.clientHeight*dpr));
+/* Adaptive resolution. The raymarch pass renders at a pixel budget (qBud); the cheap
+   present pass draws at up to device resolution. Start near native on real GPUs, measure
+   average frame time over short windows, step down fast when slow, creep back up only
+   while frames are comfortably fast, and never climb back past a level that was too slow. */
+const QMIN=36000,QSTART=1.1e6;let qBud=0,qCeil=Infinity,qSum=0,qN=0,qT=0,qFast=0;
+function resize(){if(!ok)return;
+  const cw0=cv.clientWidth||1,ch0=cv.clientHeight||1,area=cw0*ch0,dpr=Math.min(devicePixelRatio||1,2),native=area*dpr*dpr;
+  if(!qBud)qBud=Math.min(native,QSTART);qBud=Math.max(QMIN,Math.min(qBud,native));
+  const sc=Math.sqrt(qBud/area),cs=Math.min(dpr,Math.max(.6,sc*1.6));
+  const cw=Math.max(2,Math.round(cw0*cs)),ch=Math.max(2,Math.round(ch0*cs));
   if(cw!==CW||ch!==CH){CW=cv.width=cw;CH=cv.height=ch}
-  const sc=Math.min(1,Math.sqrt(230000*quality/(cv.clientWidth*cv.clientHeight||1)));
-  const w=Math.max(2,Math.round(cv.clientWidth*sc)),h=Math.max(2,Math.round(cv.clientHeight*sc));
-  if(w===W&&h===H)return;W=w;H=h;fbo.forEach(o=>{gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)});fbo=[mkFbo(),mkFbo()]}
+  const w=Math.max(2,Math.round(cw0*sc)),h=Math.max(2,Math.round(ch0*sc));
+  if(w===W&&h===H)return;W=w;H=h;cv.dataset.q=w+'x'+h;fbo.forEach(o=>{gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)});fbo=[mkFbo(),mkFbo()]}
+function adapt(raw){
+  if(raw>.25||document.hidden)return;qSum+=raw;qN++;qT+=raw;
+  if(qT<.6||qN<4)return;const avg=qSum/qN;qSum=qN=qT=0;
+  if(avg>.034&&qBud>QMIN){qCeil=Math.min(qCeil,qBud*.92);qBud=Math.max(QMIN,qBud*clamp(Math.pow(.026/avg,1.3),.4,.85));qFast=0;resize()}
+  else if(avg<.0195&&qBud*1.25<qCeil){if(++qFast>=3){qFast=0;qBud*=1.25;resize()}}
+  else qFast=0;
+}
 new ResizeObserver(resize).observe(cv);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false;$('#status').textContent='Display lost · reload to restore'});
 
@@ -738,8 +795,7 @@ function frame(now){
   for(const d of DESTS){const s=st.p[d.id];if(s){liveEl[d.id].style.transform=`rotate(${-135+270*E[d.id]}deg)`;const p=pinOf(d.id,s);p&&p.style.setProperty('--a',clamp(V[s]).toFixed(2))}}
   if(fc%4===0)for(const d of DESTS)$('#v-'+d.id).textContent=Math.round(E[d.id]*100);
   /* adaptive resolution */
-  if(raw>.045)slow++;else slow=Math.max(0,slow-1);
-  if(slow>30&&quality>.5){quality*=.75;slow=0;W=0;resize()}
+  if(ok)adapt(raw);
   if(ok&&W){
     const src=fbo[cur],dst=fbo[1-cur];
     gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);gl.useProgram(progF);

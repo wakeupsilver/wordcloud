@@ -81,7 +81,7 @@ body.playing #status i{background:#ff4a3d;box-shadow:0 0 8px #ff4a3d}
 .gbtn{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(4,8,22,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:background .2s}
 .gbtn:hover{background:rgba(30,50,140,.7)}
 .gbtn svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#intro{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:radial-gradient(closest-side,rgba(3,6,20,.5),rgba(3,6,20,0));transition:opacity .45s,visibility .45s}
+#intro{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:radial-gradient(farthest-side,rgba(3,6,20,.62),rgba(3,6,20,.18) 70%,rgba(3,6,20,0));transition:opacity .45s,visibility .45s}
 #intro.gone{opacity:0;visibility:hidden}
 #intro p{margin:0;font-weight:800;font-stretch:118%;font-size:20px;letter-spacing:-.005em;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 #intro p small{display:block;margin-top:6px;font:500 12px/1.3 var(--mono);letter-spacing:.04em;color:rgba(255,255,255,.74);font-stretch:100%}
@@ -187,6 +187,7 @@ body[data-mode=file] .moods,body[data-mode=mic] .moods{opacity:.45}
 .src .ty::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:2px}
 .dests{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 12px}
 .dest{display:grid;justify-items:center;gap:2px}
+.dh,.dsub{position:relative;z-index:7;text-shadow:0 0 3px #1834c8,0 0 6px #1834c8,0 0 10px #1834c8}
 .dh{display:flex;align-items:baseline;gap:6px}
 .dn{font:800 13px/1 var(--sans);font-stretch:115%;letter-spacing:.1em;text-transform:uppercase}
 .dv{font:500 11px/1 var(--mono);color:var(--silk2);font-variant-numeric:tabular-nums;min-width:2ch}
@@ -194,7 +195,14 @@ body[data-mode=file] .moods,body[data-mode=mic] .moods{opacity:.45}
 .dsub{display:flex;gap:4px;font:500 10px/1 var(--mono);letter-spacing:.08em;color:var(--silk3)}
 .dsub span{width:44px;text-align:center}
 .dsub .on{color:var(--silk)}
-#cables{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:6}
+#cables,#cplugs{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:6;transition:opacity .7s ease}
+#cplugs{z-index:8}
+body.nocab .bay:not(.patching-src):not(.patching-dst) #cables{opacity:0}
+.cbtn{order:3;display:inline-flex;align-items:center;gap:6px;height:28px;margin:-8px 0;padding:0 11px 0 9px;border:0;border-radius:999px;font:700 10.5px/1 var(--sans);font-stretch:110%;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--silk2);background:rgba(5,14,70,.45);box-shadow:inset 0 1px 3px rgba(0,0,30,.5),0 1px 0 rgba(255,255,255,.12);transition:color .2s,background .2s}
+.cbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.cbtn[aria-pressed=true]{color:#0d1430;background:linear-gradient(#f7f8fb,#d9dde5);box-shadow:0 2px 4px rgba(0,0,30,.45),inset 0 1px 0 #fff}
+.cbtn:hover{color:var(--silk)}.cbtn[aria-pressed=true]:hover{color:#0d1430}
 .hint{margin:16px 0 0;font:500 11.5px/1.5 var(--mono);color:var(--silk2)}
 
 /* ---------- side: scenes ---------- */
@@ -263,6 +271,10 @@ body.bare #stage{height:100vh;height:100dvh;border-radius:0}
   .rail::before{left:40px;right:40px}
   .railmark{display:none}
   .bay .sk small{display:none}
+  .srcs{position:relative;z-index:7;margin-bottom:22px}
+  .src .ty{display:none}.src{padding:8px 2px 7px;gap:5px}
+  #cables .cb{stroke-width:4.2px}#cables .cs{stroke-width:6px}
+  .bay.rest:not(.patching-src):not(.patching-dst) #cables{opacity:.34}
   .sfoot .l>span{display:none}
 }
 @media (prefers-reduced-motion:reduce){
@@ -327,12 +339,12 @@ body.bare #stage{height:100vh;height:100dvh;border-radius:0}
     </section>
 
     <section class="bay" id="bay" aria-label="Patch bay">
-      <h2 class="sk"><em>02</em>Modulation sources<small>drag from an output</small></h2>
+      <h2 class="sk"><em>02</em>Modulation sources<small>drag from an output</small><button class="cbtn" id="cabBtn" aria-pressed="true" title="Show or hide cable bodies (K)"><svg viewBox="0 0 24 24"><path d="M5 4v4M19 4v4M5 8c0 9 14 9 14 0"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/></svg><span>Cables</span></button></h2>
       <div class="srcs" id="srcs"></div>
       <h2 class="sk"><em>03</em>Picture<small>big knob sets the base · trim sets how hard the cable pushes</small></h2>
       <div class="dests" id="dests"></div>
       <p class="hint">Drag a cable from an output into any picture input. Tap a patched input to pull its cable out. Double-click a knob to reset it.</p>
-      <svg id="cables" aria-hidden="true"></svg>
+      <svg id="cables" aria-hidden="true"></svg><svg id="cplugs" aria-hidden="true"></svg>
     </section>
 
     <aside class="side" aria-label="Scenes">
@@ -340,7 +352,7 @@ body.bare #stage{height:100vh;height:100dvh;border-radius:0}
       <div class="scenes" id="scenes"></div>
       <h2 class="sk" style="margin-top:24px"><em>05</em>Color plate</h2>
       <div class="plates" id="plates"></div>
-      <div class="legend"><kbd>Space</kbd>play <kbd>R</kbd>riff <kbd>S</kbd>shuffle <kbd>1–8</kbd>scenes<br><kbd>C</kbd>color <kbd>H</kbd>hide rack <kbd>F</kbd>fullscreen</div>
+      <div class="legend"><kbd>Space</kbd>play <kbd>R</kbd>riff <kbd>S</kbd>shuffle <kbd>1–8</kbd>scenes<br><kbd>C</kbd>color <kbd>K</kbd>cables <kbd>H</kbd>hide rack <kbd>F</kbd>fullscreen</div>
     </aside>
   </div>
   <div class="rail bot"><i class="screw" style="--r:-30deg"></i><span class="railmark">Made for loud rooms</span><i class="screw" style="--r:8deg"></i></div>
@@ -380,8 +392,8 @@ const SCENES={
  Tunnel: {pal:0,k:K([.72,.58,.22,.55,.08,0,  .5, .05,.86,.12,.18,.14]),p:{zoom:['kick',.4],hue:['lfoa',.35],split:['snare',.6],rings:['hats',.3],warp:['bass',.5]}},
  Petal:  {pal:5,k:K([.57,.62,.15,.78,.42,0,  .2, .55,.9, .15,.3, .12]),p:{kal:['lfob',.22],spin:['kick',-.35],fold:['lfoa',.4],split:['snare',.6],hue:['bass',.25]}},
  Static: {pal:4,k:K([.47,.5, .7, .2, .7, .2, .1, .3, .72,.6, .55,.7]),p:{warp:['level',.35],grain:['hats',.3],zoom:['snare',.45],fold:['rand',.3],hue:['lfoa',.8]}},
- Liquid: {pal:7,k:K([.54,.47,.55,0,  0,  0,  .65,.8, .95,.05,.12,.08]),p:{rings:['bass',.35],warp:['kick',.4],hue:['lfoa',.3],spin:['lfob',.2],split:['snare',.25]}},
- Lattice:{pal:2,k:K([.6, .52,.12,.35,.55,.62,.15,.2, .8, .1, .7, .15]),p:{tile:['lfob',.25],edge:['snare',.3],zoom:['kick',.35],hue:['lfoa',.35],fold:['bass',.3]}},
+ Liquid: {pal:7,k:K([.54,.47,.55,0,  0,  0,  .65,.62,.93,.08,.2, .08]),p:{rings:['bass',.35],warp:['kick',.4],hue:['lfoa',.3],spin:['lfob',.2],split:['snare',.25]}},
+ Lattice:{pal:2,k:K([.6, .52,.12,.35,.4, .45,.15,.2, .8, .1, .45,.1 ]),p:{tile:['lfob',.25],edge:['snare',.3],zoom:['kick',.35],hue:['lfoa',.35],fold:['bass',.3]}},
  Ember:  {pal:1,k:K([.66,.44,.35,.4, .2, 0,  .85,.1, .9, .3, .25,.25]),p:{rings:['kick',-.4],warp:['bass',.45],spin:['lfoa',.3],split:['hats',.5],hue:['level',.15]}},
  Prism:  {pal:3,k:K([.62,.6, .25,.92,.3, .3, .3, .4, .84,.7, .35,.1]),p:{kal:['lfob',-.3],split:['kick',.6],tile:['snare',.3],hue:['lfoa',.6],zoom:['bass',.3]}},
  Orbit:  {pal:6,k:K([.5, .75,.3, .0, .1, .0, .9, .65,.93,.15,.45,.2]),p:{spin:['lfoa',-.5],rings:['hats',.25],zoom:['kick',.45],edge:['bass',.35],hue:['rand',.15]}}};
@@ -392,13 +404,14 @@ const SCALES={minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phryg:[0,1,3,5,7,8,
 
 let st;
 const KEY='fluxorgan.cobaltpro.v1';
-function applySceneTo(s,name){const sc=SCENES[name];s.k={...sc.k};s.p={};s.pal=sc.pal;s.scene=name;s.edited=false;
+const FAMT=[.85,.7,.45,.5,.85,.9,.75,.9];
+function applySceneTo(s,name){const sc=SCENES[name];s.k={...sc.k};s.p={};s.pal=sc.pal;s.scene=name;s.edited=false;s.form=SCENE_NAMES.indexOf(name);
   s.d=Object.fromEntries(DESTS.map(d=>[d.id,0]));for(const[d,[src,a]]of Object.entries(sc.p)){s.p[d]=src;s.d[d]=a}}
 function defaults(){const s={mood:'pulse',bpm:126,swing:0,vol:.8,seed:7};applySceneTo(s,'Tunnel');return s}
 try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!st||typeof st!=='object'||!st.k||!st.p||!st.d)st=defaults();
-{const D=defaults();for(const k of['mood','bpm','swing','vol','seed','pal','scene'])if(st[k]==null)st[k]=D[k];
- if(!MOODS[st.mood])st.mood='pulse';if(!PLATES[st.pal])st.pal=0;
+{const D=defaults();for(const k of['mood','bpm','swing','vol','seed','pal','scene','form'])if(st[k]==null)st[k]=D[k];
+ if(!MOODS[st.mood])st.mood='pulse';if(!(st.form>=0&&st.form<8))st.form=Math.max(0,SCENE_NAMES.indexOf(st.scene));st.form|=0;if(!PLATES[st.pal])st.pal=0;
  for(const d of DESTS){if(typeof st.k[d.id]!=='number')st.k[d.id]=D.k[d.id];if(typeof st.d[d.id]!=='number')st.d[d.id]=0}
  for(const[d,s]of Object.entries(st.p))if(!COL[s]||!DESTS.some(x=>x.id===d))delete st.p[d];}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}},300)}
@@ -475,16 +488,26 @@ function refreshAll(){knobs.forEach(k=>k.draw());trimColors();sceneUI();
 
 /* ================= cables (verlet ropes) ================= */
 const bay=$('#bay'),svg=$('#cables'),NS='http://www.w3.org/2000/svg';
-svg.innerHTML=`<defs><filter id="cblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>${SRCS.map(s=>`<radialGradient id="pg-${s.id}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="${s.c}"/><stop offset="1" stop-color="color-mix(in srgb, ${s.c} 45%, #000)"/></radialGradient>`).join('')}<radialGradient id="pg-none" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab1bd"/><stop offset="1" stop-color="#4c525c"/></radialGradient></defs><g id="cshad" filter="url(#cblur)"></g><g id="cbody"></g><g id="cplug"></g>`;
+svg.innerHTML=`<defs><filter id="cblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>${SRCS.map(s=>`<radialGradient id="pg-${s.id}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="${s.c}"/><stop offset="1" stop-color="color-mix(in srgb, ${s.c} 45%, #000)"/></radialGradient>`).join('')}<radialGradient id="pg-none" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#aab1bd"/><stop offset="1" stop-color="#4c525c"/></radialGradient></defs><g id="cshad" filter="url(#cblur)"></g><g id="cbody"></g>`;
+const svgP=$('#cplugs');svgP.innerHTML='<g id="cplug"></g>';
 // color-mix inside SVG stop-color may be unsupported: precompute darker shades
 SRCS.forEach(s=>{const st2=svg.querySelector(`#pg-${s.id} stop:last-child`);st2.setAttribute('stop-color',shade(s.c,.45))});
 function shade(hex,f){const n=parseInt(hex.slice(1),16);return`rgb(${(n>>16&255)*f|0},${(n>>8&255)*f|0},${(n&255)*f|0})`}
 const gShad=$('#cshad'),gBody=$('#cbody'),gPlug=$('#cplug');
 const pos=new Map();
 function measure(){const R=bay.getBoundingClientRect();if(!R.width)return;
+  const old=new Map(pos);
   for(const j of $$('.jack')){const r=j.getBoundingClientRect();pos.set(j,[r.left+r.width/2-R.left,r.top+r.height/2-R.top])}
-  for(const r of ropes)r.wake=90}
+  for(const r of ropes){r.wake=90;
+    // layout jumped (fonts, breakpoint, rack shown again): re-hang the cable instead of letting it whip across the panel
+    const moved=[r.a,r.b].some(e=>e.el&&old.has(e.el)&&Math.hypot(old.get(e.el)[0]-pos.get(e.el)[0],old.get(e.el)[1]-pos.get(e.el)[1])>24);
+    if(moved)rehang(r)}}
+function rehang(r){const A=endPos(r.a),B=endPos(r.b),n=r.pts.length,sag=Math.min(120,24+Math.hypot(B[0]-A[0],B[1]-A[1])*.18);
+  r.pts.forEach((p,i)=>{const t=i/(n-1);p.x=p.px=A[0]+(B[0]-A[0])*t;p.y=p.py=A[1]+(B[1]-A[1])*t+Math.sin(Math.PI*t)*sag})}
 new ResizeObserver(()=>{measure()}).observe(bay);
+// on small screens the cables relax into the background a moment after you stop touching the bay
+let restT;function wake(){bay.classList.remove('rest');clearTimeout(restT);restT=setTimeout(()=>{if(!pend)bay.classList.add('rest');else wake()},2600)}
+bay.addEventListener('pointerdown',wake);bay.addEventListener('pointermove',wake);bay.addEventListener('focusin',wake);
 addEventListener('resize',measure);document.fonts&&document.fonts.ready.then(measure);
 function rel(e){const R=bay.getBoundingClientRect();return[e.clientX-R.left,e.clientY-R.top]}
 const SEG=14;
@@ -495,8 +518,8 @@ function plugEl(){const g=el('g',{},gPlug);el('circle',{r:13.5,fill:'rgba(0,0,30
   const rip=el('circle',{r:12,fill:'none','stroke-width':2.5,opacity:0},gPlug);return{g,ring,rip,t0:-1}}
 function mkRope(src,a,b,pts){
   const r={src,a,b,pts:[],wake:120,lastV:0,
-    sh:el('path',{fill:'none',stroke:'rgba(0,4,40,.55)','stroke-width':9,'stroke-linecap':'round'},gShad),
-    body:el('path',{fill:'none','stroke-width':6.5,'stroke-linecap':'round'},gBody),
+    sh:el('path',{class:'cs',fill:'none',stroke:'rgba(0,4,40,.55)','stroke-width':9,'stroke-linecap':'round'},gShad),
+    body:el('path',{class:'cb',fill:'none','stroke-width':6.5,'stroke-linecap':'round'},gBody),
     hl:el('path',{fill:'none',stroke:'#fff','stroke-width':1.6,'stroke-linecap':'round',opacity:.35},gBody),
     pa:plugEl(),pb:plugEl()};
   const A=endPos(a),B=endPos(b);
@@ -780,6 +803,62 @@ vec3 pal(float t){t=fract(t)*4.;float f=fract(t);f=f*f*(3.-2.*f);
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec2 mir(vec2 u){return 1.-abs(1.-mod(u,2.));}`;
 const FS_FEED=COMMON+`uniform sampler2D u_prev;uniform float u_zoom,u_spin,u_warp,u_kal,u_hue,u_trail,u_rings,u_split,u_fold,u_tile,u_kick,u_snare,u_hats,u_bass;
+uniform float u_form,u_famt;
+float ln(float d,float w){return smoothstep(w,w*.25,abs(d));}
+vec2 form(vec2 p,vec2 k,float r,float an){
+  float a=0.,c=0.;
+  if(u_form<.5){ // Tunnel: perspective neon tube, rings rushing toward the viewer
+    float rr=length(p*vec2(1.,1.08));
+    float dep=.62/(rr+.05)+u_t*(1.1+.6*u_bass)+u_kick*.3;
+    float sa=atan(p.y,p.x)/6.28318*16.+u_t*.12;
+    float gr=abs(fract(dep)-.5),gs=abs(fract(sa)-.5);
+    float fade=smoothstep(.04,.16,rr)*(.5+.5*smoothstep(.0,.45,rr));
+    float ring=smoothstep(.06,.015,.5-gr);
+    float spoke=smoothstep(.07,.02,.5-gs)*.45;
+    float glow=exp(-(.5-gr)*9.)*.35;
+    a=(max(ring,spoke)+glow)*fade;c=floor(dep)*.09+rr*.5;
+    a+=smoothstep(.09,.0,rr)*(.5+.5*u_kick);
+  }else if(u_form<1.5){ // Petal: nested rose outlines
+    float kr=length(k),ka=atan(k.y,k.x);
+    for(int i=0;i<4;i++){float fi=float(i);float R=(.1+fi*.09)*(1.+.25*u_kick)*(.65+.35*abs(cos(ka*3.+fi*.8+u_t*.25)));
+      a=max(a,ln(kr-R,.012)*(1.-fi*.15));}
+    c=kr*1.6+.1;
+  }else if(u_form<2.5){ // Static: broken scanlines and tearing blocks
+    float row=floor(v_uv.y*64.),tt=floor(u_t*10.);
+    float hb=h21(vec2(row,tt));
+    float blk=step(.86-u_snare*.2,hb)*step(.5,h21(vec2(floor(v_uv.x*8.+hb*7.),row+tt)));
+    float sl=ln(fract(v_uv.y*64.)-.5,.08)*.25;
+    a=blk*.8+sl*step(.6,hb);c=hb*.7+.2;
+  }else if(u_form<3.5){ // Liquid: caustic web
+    vec2 q=k*3.2+vec2(u_t*.2,0.);vec2 i=q;float cc=1.;
+    for(int n=0;n<3;n++){float t=u_t*.45*(1.-3.5/float(n+1));i=q+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));
+      cc+=1./length(vec2(q.x/(sin(i.x+t)/.012),q.y/(cos(i.y+t)/.012)));}
+    cc/=3.;cc=1.17-pow(cc,1.4);a=clamp(pow(abs(cc),9.),0.,1.)*.55;c=.25+r*.5;
+  }else if(u_form<4.5){ // Lattice: grid of wires with lit nodes
+    vec2 g=rot(.785+u_t*.02)*p*(4.+u_tile*3.)/(.75+.5*r)+vec2(0.,u_t*.25);vec2 f=abs(fract(g)-.5);
+    float w=ln(min(f.x,f.y),.04)*.85;
+    float node=smoothstep(.16,.09,length(fract(g+.5)-.5))*(.4+.9*u_snare);
+    a=max(w,node);c=h21(floor(g))*.5+.3;
+  }else if(u_form<5.5){ // Ember: sparks drifting up
+    for(int l=0;l<2;l++){float fl=float(l);vec2 sp=p*vec2(11.,7.)*(1.+fl*.6)+vec2(fl*3.,-u_t*(.9+fl*.5));
+      vec2 id=floor(sp),f=fract(sp)-.5;float h=h21(id+fl*9.);
+      vec2 off=vec2(h-.5,fract(h*13.)-.5)*.6;off.x+=.15*sin(u_t*2.+h*20.);
+      a=max(a,step(.42,h)*smoothstep(.13,.0,length(f-off))*(1.-fl*.3));}
+    a*=.6+.6*smoothstep(.6,-.5,p.y);
+    a=max(a,smoothstep(-.1,-.62,p.y+.22*fbm(p*4.-vec2(0.,u_t*1.6)))*.55);c=.62+p.y*.35;
+  }else if(u_form<6.5){ // Prism: concentric triangles
+    vec2 t=k;float d=max(abs(t.x)*.866+t.y*.5,-t.y);
+    float z=fract(d*5.-u_t*.35-u_kick*.2);a=ln(z-.5,.045)*smoothstep(.95,.1,d)*.95;
+    a=max(a,ln(abs(t.x)-.002,.006)*.4*smoothstep(.6,.0,r));c=d*1.3+.2;
+  }else{ // Orbit: planets on thin orbits
+    for(int i=0;i<6;i++){float fi=float(i);float R=.07+fi*.075;float w=u_t*(.9/(fi+1.))*(mod(fi,2.)<.5?1.:-1.)+fi*1.7;
+      vec2 pl=R*vec2(cos(w),sin(w));
+      a=max(a,ln(length(p)-R,.0045)*.45);
+      float dp=length(p-pl);a=max(a,smoothstep(.026+.014*u_kick,.012,dp)+exp(-dp*40.)*.35);}
+    c=r*1.8;
+  }
+  return vec2(a,c);
+}
 void main(){
   vec2 asp=vec2(u_res.x/u_res.y,1.);vec2 p=(v_uv-.5)*asp;float r0=length(p);
   float z=1.+(u_zoom-.5)*.1;float a=(u_spin-.5)*(.13+.1*r0);
@@ -810,6 +889,10 @@ void main(){
   float mask=smoothstep(.2,.8,fbm(k*2.-u_t*.2)+u_kick*.3);
   vec3 o=mix(prev*.986,col,inj*mix(.3,1.,mask));
   o+=col*u_snare*.1;
+  // signature geometry: crisp per-scene line work, injected on top so the feedback trails echo it
+  vec2 fm=form(p,k,r,an);
+  vec3 fc=pal(fm.y+u_hue);fc=mix(fc,vec3(1.),.22*fm.x);
+  o=mix(o,fc*1.15,clamp(fm.x,0.,1.)*u_famt);
   gl_FragColor=vec4(clamp(o,0.,1.),1.);
 }`;
 const FS_SHOW=COMMON+`uniform sampler2D u_tex;uniform float u_grain,u_level,u_edge;
@@ -870,6 +953,7 @@ function frame(now){
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,src.t);
     const u=progF.u;gl.uniform1i(u.u_prev,0);gl.uniform2f(u.u_res,W,H);gl.uniform1f(u.u_t,T);
     for(const k of['zoom','spin','warp','kal','hue','trail','rings','split','fold','tile'])gl.uniform1f(u['u_'+k],E[k]);
+    gl.uniform1f(u.u_form,st.form);gl.uniform1f(u.u_famt,FAMT[st.form]??.7);
     gl.uniform1f(u.u_kick,V.kick);gl.uniform1f(u.u_snare,V.snare);gl.uniform1f(u.u_hats,V.hats);gl.uniform1f(u.u_bass,V.bass);
     palCur.forEach((c,i)=>u['u_c'+i]&&gl.uniform3fv(u['u_c'+i],c));
     gl.drawArrays(gl.TRIANGLES,0,3);
@@ -897,11 +981,14 @@ function shuffle(){for(const d of DESTS){st.k[d.id]=Math.random();st.d[d.id]=0}
   st.k.trail=.72+Math.random()*.24;st.k.zoom=.5+Math.random()*.26;st.k.spin=.35+Math.random()*.3;st.k.grain*=.4;st.k.edge*=.55;st.k.split*=.5;st.k.warp*=.7;
   if(st.k.rings<.3&&st.k.kal<.3)st.k.rings=.3+Math.random()*.6;
   if(Math.random()<.5)st.k.tile=0;if(Math.random()<.4)st.k.fold*=.3;
-  st.pal=Math.random()*PLATES.length|0;st.scene=null;st.edited=false;
+  st.pal=Math.random()*PLATES.length|0;st.form=Math.random()*8|0;st.scene=null;st.edited=false;
   st.p={};const ds=DESTS.map(d=>d.id).sort(()=>Math.random()-.5).slice(0,4+(Math.random()*3|0));
   for(const d of ds){st.p[d]=SRCS[Math.random()*SRCS.length|0].id;st.d[d]=(Math.random()<.8?1:-1)*(.2+Math.random()*.5)}refreshAll();save()}
 $$('[data-scene]').forEach(b=>b.addEventListener('click',()=>{b.dataset.scene==='*'?shuffle():loadScene(b.dataset.scene)}));
 $$('[data-plate]').forEach(b=>b.addEventListener('click',()=>{st.pal=+b.dataset.plate;sceneUI();save()}));
+function cables(on=!st.nocab,quiet){st.nocab=!on;document.body.classList.toggle('nocab',!on);$('#cabBtn').setAttribute('aria-pressed',on);
+  $('#cabBtn span').textContent=on?'Cables':'Plugs only';if(!quiet){save();wake()}}
+$('#cabBtn').addEventListener('click',()=>cables());
 function bare(){document.body.classList.toggle('bare');const on=document.body.classList.contains('bare');$('#bareBtn').setAttribute('aria-label',on?'Show the rack':'Hide the rack');$('#bareBtn').title=on?'Show the rack (H)':'Hide the rack (H)';
   if(!on)requestAnimationFrame(measure)}
 $('#bareBtn').addEventListener('click',bare);
@@ -914,6 +1001,7 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(e.key===' '){e.preventDefault();toggle()}else if(k==='r')reroll();else if(k==='s')shuffle();else if(k==='h')bare();else if(k==='f')fs();
   else if(k==='c'){st.pal=(st.pal+1)%PLATES.length;sceneUI();save()}
+  else if(k==='k')cables();
   else if(/^[1-8]$/.test(k))loadScene(SCENE_NAMES[+k-1]);
 });
 let dc=0;
@@ -925,7 +1013,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing&&
 
 /* ================= boot ================= */
 if(!ok){$('#status').lastChild.textContent='WebGL is not available in this browser';}
-refreshAll();ui();measure();syncRopes();
+refreshAll();ui();measure();syncRopes();cables(!st.nocab,true);wake();
 if(RM){for(let i=0;i<400;i++)stepRopes(1/60)}
 else{ // knob sweep intro: needles start at zero, glide to their values
   const sweep=knobs.filter(k=>!k.o.bip);sweep.forEach(k=>k.ptr.style.transform=`rotate(-135deg)`);
@@ -933,7 +1021,7 @@ else{ // knob sweep intro: needles start at zero, glide to their values
   requestAnimationFrame(()=>requestAnimationFrame(()=>{sweep.forEach((k,i)=>{k.ptr.style.transitionDelay=(i%12)*40+'ms';k.draw()});
     setTimeout(()=>{document.body.classList.remove('intro-sweep','intro-run');sweep.forEach(k=>k.ptr.style.transitionDelay='')},1800)}));
   // cables start taut and fall into place
-  for(const r of ropes)for(const p of r.pts){p.py=p.y-2}
+  for(const r of ropes){rehang(r);for(const p of r.pts)p.py=p.y-4}
 }
 requestAnimationFrame(frame);
 }
