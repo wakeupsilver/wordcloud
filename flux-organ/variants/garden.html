@@ -233,10 +233,10 @@ const DESTS=[
 ].map(([id,name,lat,tip])=>({id,name,lat,tip}));
 const SCENES={
  Coral:{k:{growth:.62,feed:.62,decay:.48,scale:.92,bloom:.22,spores:.12,ripple:.1,drift:.08,hue:.02,glow:.6},p:{bloom:['kick',.55],spores:['hats',.4],ripple:['snare',.65],feed:['bass',-.15],hue:['lfoa',.14]}},
- Spawn:{k:{growth:.7,feed:.34,decay:.8,scale:.62,bloom:.2,spores:.2,ripple:.08,drift:.2,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
- Mycelium:{k:{growth:.72,feed:.57,decay:.6,scale:.2,bloom:.16,spores:.14,ripple:.08,drift:.1,hue:.56,glow:.78},p:{bloom:['kick',.4],ripple:['snare',.6],decay:['bass',-.08],glow:['level',.3],spores:['hats',.3]}},
- Lichen:{k:{growth:.58,feed:.4,decay:.36,scale:.66,bloom:.2,spores:.15,ripple:.12,drift:.1,hue:.18,glow:.5},p:{bloom:['kick',.5],decay:['bass',.25],spores:['hats',.45],ripple:['snare',.55],hue:['lfob',.1]}},
- Tidepool:{k:{growth:.64,feed:.5,decay:.5,scale:.76,bloom:.18,spores:.1,ripple:.3,drift:.4,hue:.72,glow:.66},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.3],hue:['lfob',.12],scale:['bass',-.2]}}};
+ Spawn:{k:{growth:.7,feed:.38,decay:.78,scale:.42,bloom:.3,spores:.16,ripple:.08,drift:.14,hue:.36,glow:.7},p:{bloom:['kick',.5],spores:['hats',.45],ripple:['snare',.5],decay:['bass',-.12],drift:['lfoa',.3]}},
+ Mycelium:{k:{growth:.72,feed:.57,decay:.6,scale:.2,bloom:.16,spores:.07,ripple:.08,drift:.1,hue:.56,glow:.78},p:{bloom:['kick',.4],ripple:['snare',.6],decay:['bass',-.08],glow:['level',.3],spores:['hats',.22]}},
+ Lichen:{k:{growth:.74,feed:.4,decay:.42,scale:.42,bloom:.2,spores:.1,ripple:.12,drift:.06,hue:.18,glow:.55},p:{bloom:['kick',.5],decay:['bass',.12],spores:['hats',.45],ripple:['snare',.55],hue:['lfob',.1]}},
+ Tidepool:{k:{growth:.66,feed:.07,decay:.56,scale:.58,bloom:.2,spores:.04,ripple:.3,drift:.2,hue:.54,glow:.52},p:{ripple:['snare',.8],bloom:['kick',.45],drift:['lfoa',.25],hue:['lfob',.1],scale:['bass',-.12]}}};
 const GLYPH={Coral:'M14 20V11M14 14l-5-5M9 9V5M9 9l-4-2M14 11l5-4M19 7V3M19 7l4 1',
  Spawn:'M8 11a3 3 0 1 0 .1 0M16 8a2.5 2.5 0 1 0 .1 0M19 15a2.6 2.6 0 1 0 .1 0M12 16a2 2 0 1 0 .1 0',
  Mycelium:'M2 16c4-1 6-6 10-6s5 4 9 3M7 13c0-3 1-6 0-9M15 11c1 3 3 6 6 7M12 10c-1-2-3-3-5-3',
@@ -635,13 +635,13 @@ void main(){
   p.rgb=mix(p.rgb,tgt,u_tint*smoothstep(.2,.4,v));
   gl_FragColor=vec4(p.rgb,1.);
 }`;
-const FS_DEC=`uniform sampler2D u_prev;uniform vec2 u_px;
+const FS_DEC=`uniform sampler2D u_prev;uniform vec2 u_px;uniform float u_drift;
 float V(vec2 uv){return rd(uv).y;}
 void main(){
   vec2 uv=v_uv;float v=V(uv);vec4 pv=texture2D(u_prev,uv);
   float h=0.;for(int i=0;i<8;i++){float an=float(i)*.785398+.39;vec2 d=vec2(cos(an),sin(an))*u_px;h+=V(uv+d*4.)+V(uv+d*9.)*.7;}
   h/=13.6;
-  float tip=max(pv.b*.9,clamp((v-pv.r-.006)*22.,0.,1.));
+  float tip=max(pv.b*.9,clamp((v-pv.r-.006-u_drift*.05)*22.*(1.-u_drift*.6),0.,1.));
   float hum=max(pv.a*.9985,smoothstep(.2,.32,v));
   gl_FragColor=vec4(v,clamp(h*2.2,0.,1.),tip,hum);
 }`;
@@ -673,10 +673,13 @@ void main(){
   float dif=clamp(dot(nrm,L),0.,1.);
   float spec=pow(clamp(dot(reflect(-L,nrm),vec3(0.,0.,1.)),0.,1.),16.);
   vec3 tissue=mix(pig*.26+vec3(.015,.035,.025),pig*.92,core)*(.62+.5*dif)+spec*.1*pig;
+  /* depth: some colonies sit lit in the foreground, others recede into the cool dark */
+  float near=smoothstep(.3,.7,fbm(q*.8+vec2(20.,u_t*.006)));
+  tissue=mix(tissue*.62+vec3(.004,.012,.016),tissue*1.1,near);
   float hum=d.a*(1.-body);ground=mix(ground,ground*.78+pig*.03,hum*.7);
   ground+=pig*.035*smoothstep(.55,.6,hum)*(1.-smoothstep(.6,.68,hum));
   vec3 col=mix(ground,tissue,body*(1.-u_thin*.72));
-  col+=mix(pig,vec3(1.,.97,.9),.4)*thread*u_thin*(.75+.5*u_glow);
+  col+=mix(pig,vec3(1.,.97,.9),.45)*thread*u_thin*(.75+.5*u_glow)*(.55+.45*near);
   float aura=smoothstep(.07,.15,v)*(1.-body);
   col+=pig*aura*u_glow*(.22-.1*u_thin);
   float sp=smoothstep(.7,.92,nse(uv*u_res/7.+vec2(3.,7.)))*core;
@@ -690,7 +693,7 @@ void main(){
   vec2 id=floor(mq),f=fract(mq)-.5;float hh=h21(id);
   vec2 o=vec2(h21(id+3.1),h21(id+7.7))-.5;float dm=length(f-o*.6);
   float mote=step(1.-u_mist*.28,hh)*smoothstep(.07,.0,dm)*(.55+.45*sin(u_t*1.7+hh*40.));
-  col+=vec3(1.,.85,.55)*mote*.75;
+  col+=vec3(1.,.85,.55)*mote*.5;
   /* near pollen: large soft out-of-focus discs drifting in front of everything */
   vec2 nq=q*3.1;nq.y-=u_t*.075;nq.x+=u_t*.025+sin(nq.y*.45+u_t*.21)*.35;
   vec2 ni=floor(nq),nf=fract(nq)-.5;float nh=h21(ni+17.3);vec2 no=(vec2(h21(ni+5.3),h21(ni+9.1))-.5)*.45;
@@ -760,9 +763,9 @@ function sow(n=7){const h=eff('hue');for(let i=0;i<n;i++){const big=i<3,a=i*2.39
   plant(clamp(.5+Math.cos(a)*r*1.1,.06,.94),clamp(.5+Math.sin(a)*r*1.25,.08,.92),big?.045+RND()*.035:.012+RND()*.026,pal(h+(RND()-.5)*.3+(RND()<.3?.5:0)))}}
 function initGround(){
   const ox=RND()*60,oy=RND()*60,h=eff('hue'),p=PR.init;
-  pass(p,sim[sc],SW,SH,[]);gl.uniform2f(p.u.u_off,ox,oy);gl.uniform2f(p.u.u_res,SW,SH);gl.uniform1f(p.u.u_asp,SW/SH);gl.uniform1f(p.u.u_dens,.42);draw3();
+  pass(p,sim[sc],SW,SH,[]);gl.uniform2f(p.u.u_off,ox,oy);gl.uniform2f(p.u.u_res,SW,SH);gl.uniform1f(p.u.u_asp,SW/SH);const F0=.014+eff('feed')*.066;gl.uniform1f(p.u.u_dens,.42*clamp((F0-.014)/.03,.22,1));draw3();
   const q=PR.pinit;pass(q,pig[pc],SW,SH,[]);gl.uniform2f(q.u.u_off,ox,oy);gl.uniform1f(q.u.u_asp,SW/SH);
-  gl.uniform3fv(q.u.u_tA,pal(h));gl.uniform3fv(q.u.u_tB,pal(h+.28));gl.uniform3fv(q.u.u_tC,pal(h+.55));draw3();
+  gl.uniform3fv(q.u.u_tA,pal(h));gl.uniform3fv(q.u.u_tB,pal(h+.15));gl.uniform3fv(q.u.u_tC,pal(h+.55));draw3();
   seedQ=[];ripples=[];warm=1;
 }
 function replant(){if(!ok||!SW)return;initGround();toast('Fresh ground, newly sown')}
@@ -826,13 +829,13 @@ function frame(now){
         const pp=PR.pig;pass(pp,pig[1-pc],SW,SH,[['u_s',sim[sc]],['u_p',pig[pc]]]);
         if(!pigSet){gl.uniform2f(pp.u.u_px,1/SW,1/SH);gl.uniform2f(pp.u.u_res,SW,SH);gl.uniform1f(pp.u.u_asp,asp);gl.uniform1f(pp.u.u_spore,spore);gl.uniform1f(pp.u.u_sframe,sframe);
           gl.uniform4fv(pp.u.u_seed,seedArr);gl.uniform3fv(pp.u.u_scol,scolArr);gl.uniform3fv(pp.u.u_sporeCol,pal(E.hue+.17));
-          gl.uniform3fv(pp.u.u_tA,pal(E.hue));gl.uniform3fv(pp.u.u_tB,pal(E.hue+.3));gl.uniform3fv(pp.u.u_tC,pal(E.hue+.55));gl.uniform1f(pp.u.u_tint,.0012);gl.uniform1f(pp.u.u_t,T)}
+          gl.uniform3fv(pp.u.u_tA,pal(E.hue));gl.uniform3fv(pp.u.u_tB,pal(E.hue+.15));gl.uniform3fv(pp.u.u_tC,pal(E.hue+.55));gl.uniform1f(pp.u.u_tint,.0012);gl.uniform1f(pp.u.u_t,T)}
         gl.uniform1f(pp.u.u_first,pigSet?0:1);pigSet=true;
         draw3();pc=1-pc;
       }
     }
     /* decode + halo + growth tips */
-    const pd=PR.dec;pass(pd,dec[1-dc],SW,SH,[['u_s',sim[sc]],['u_prev',dec[dc]]]);gl.uniform2f(pd.u.u_px,1/SW,1/SH);draw3();dc=1-dc;
+    const pd=PR.dec;pass(pd,dec[1-dc],SW,SH,[['u_s',sim[sc]],['u_prev',dec[dc]]]);gl.uniform2f(pd.u.u_px,1/SW,1/SH);gl.uniform1f(pd.u.u_drift,E.drift);draw3();dc=1-dc;
     /* show */
     const pw=PR.show;pass(pw,null,W,H,[['u_d',dec[dc]],['u_p',pig[pc]]]);
     gl.uniform2f(pw.u.u_res,W,H);gl.uniform2f(pw.u.u_spx,1/SW,1/SH);gl.uniform1f(pw.u.u_t,T);gl.uniform1f(pw.u.u_glow,E.glow);gl.uniform1f(pw.u.u_mist,.15+E.spores*.35);gl.uniform4fv(pw.u.u_rip,ripArr);
@@ -859,8 +862,8 @@ function shuffle(){const r=RND;
   const ds=DESTS.map(d=>d.id).sort(()=>r()-.5).slice(0,4+(r()*3|0));
   for(const d of ds){st.p[d]=SRCS[r()*SRCS.length|0].id;st.d[d]=(r()<.75?1:-1)*(['feed','decay','scale'].includes(d)?.08+r()*.15:.15+r()*.5)}
   if(!st.p.bloom){st.p.bloom='kick';st.d.bloom=.5}
-  st.scene=null;refreshAll();save();season();toast('A wild garden')}
-$$('[data-scene]').forEach(b=>b.addEventListener('click',()=>{b.dataset.scene==='*'?shuffle():(applySceneTo(st,b.dataset.scene),refreshAll(),save(),season())}));
+  st.scene=null;refreshAll();save();season();if(!warm)warm=36;toast('A wild garden')}
+$$('[data-scene]').forEach(b=>b.addEventListener('click',()=>{b.dataset.scene==='*'?shuffle():(applySceneTo(st,b.dataset.scene),refreshAll(),save(),season());if(!warm)warm=36}));
 function bare(){document.body.classList.toggle('bare');const on=document.body.classList.contains('bare');$('#bareBtn .t').textContent=on?'Show panel':'Hide panel';$('#bareBtn').setAttribute('aria-label',on?'Show panel':'Hide panel')}
 $('#bareBtn').addEventListener('click',bare);
 $('#sowBtn').addEventListener('click',replant);
