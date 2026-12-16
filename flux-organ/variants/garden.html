@@ -366,13 +366,14 @@ rack.addEventListener('pointerdown',e=>{
   if(pend){if(pend.el!==j)connect(pend.el,j);pend=null;drawRoots();return}
   let el=j;
   if(j.dataset.dest&&st.p[j.dataset.dest]){el=$(`[data-src="${st.p[j.dataset.dest]}"]`);delete st.p[j.dataset.dest];markScene();save()}
-  pend={el,down:rel(e),pt:rel(e),drag:true,moved:el!==j};drawRoots();
+  pend={el,start:j,lifted:el!==j,down:rel(e),pt:rel(e),drag:true,moved:false};drawRoots();
 });
 addEventListener('pointermove',e=>{if(!pend||!pend.drag)return;pend.pt=rel(e);if(Math.hypot(pend.pt[0]-pend.down[0],pend.pt[1]-pend.down[1])>8)pend.moved=true;drawRoots()});
 addEventListener('pointerup',e=>{
   if(!pend||!pend.drag)return;pend.drag=false;
   const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.jack');
-  if(t&&t!==pend.el){connect(pend.el,t);pend=null}else if(pend.moved)pend=null;else pend.pt=null;
+  if(pend.lifted&&!pend.moved){pend=null;toast('Root pulled up')}
+  else if(t&&t!==pend.el){connect(pend.el,t);pend=null}else if(pend.moved)pend=null;else pend.pt=null;
   drawRoots();
 });
 rack.addEventListener('keydown',e=>{const j=e.target.closest('.jack');if(!j||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();e.stopPropagation();
