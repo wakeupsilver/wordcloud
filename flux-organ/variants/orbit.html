@@ -244,8 +244,8 @@ const SCENES=[
   k:{zoom:.5,spin:.55,warp:.2,kal:.35,hue:.55,trail:.6,rings:.3,split:.25,fold:.2,grain:.3},p:{rings:['bass',.3],spin:['lfoa',.3],warp:['snare',.5],kal:['lfob',.3],hue:['rand',.2]}},
  {n:'Aurora',pal:[[.3,.55,.45],[.35,.45,.4],[1,1,1],[.55,.1,.3]],
   k:{zoom:.52,spin:.5,warp:.35,kal:0,hue:.35,trail:.9,rings:.15,split:.2,fold:0,grain:.15},p:{warp:['bass',.4],hue:['lfoa',.35],zoom:['kick',.2],split:['snare',.4],rings:['hats',.3]}},
- {n:'Eclipse',pal:[[.55,.35,.2],[.5,.4,.3],[1,1,1],[0,.1,.2]],
-  k:{zoom:.62,spin:.56,warp:.2,kal:.45,hue:.0,trail:.85,rings:.3,split:.3,fold:.15,grain:.25},p:{zoom:['kick',.4],rings:['bass',.4],split:['snare',.7],hue:['lfoa',.25],kal:['lfob',.2]}}];
+ {n:'Eclipse',pal:[[.62,.46,.36],[.42,.38,.36],[.9,.9,.9],[0,.08,.2]],
+  k:{zoom:.6,spin:.56,warp:.2,kal:.45,hue:.0,trail:.8,rings:.3,split:.3,fold:.15,grain:.25},p:{zoom:['kick',.4],rings:['bass',.4],split:['snare',.7],hue:['lfoa',.12],kal:['lfob',.2]}}];
 const MOODS={pulse:{name:'Pulse',bpm:126,scale:'minor',swing:0},drift:{name:'Drift',bpm:86,scale:'dorian',swing:.16},
  breaker:{name:'Breaker',bpm:170,scale:'phryg',swing:.05},bloom:{name:'Bloom',bpm:118,scale:'dorian',swing:.12}};
 const SCALES={minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phryg:[0,1,3,5,7,8,10]};
@@ -561,10 +561,11 @@ void main(){
     float core=.17+u_kick*.05+u_bass*.03;
     float rim=exp(-abs(r-core)*70.);
     float ea=atan(k.y,k.x);
-    float fl0=fbm(vec2(ea*3.,r*5.-T*1.1));float flames=pow(fl0,2.)*exp(-(r-core)*2.7)*step(core,r)*(1.5+u_bass*.8);
+    float fl0=fbm(vec2(ea*3.,r*5.-T*1.1));float flames=pow(fl0,2.6)*exp(-(r-core)*3.)*step(core,r)*(1.7+u_bass*.9);
     float rays=pow(abs(sin(ea*7.+fl0*2.)),12.)*exp(-(r-core)*2.2)*step(core,r)*(.25+u_kick*.8);
     float rg=sin(r*(10.+u_rings*60.)-T*3.)*.5+.5;
-    col=pal(u_hue+.02+(r-core)*.45+flames*.25)*flames*2.8+pal(u_hue+.1)*rim*(1.1+u_kick*.9)+pal(u_hue+.35)*rays;
+    flames*=.45+1.1*pow(fbm3(vec2(ea*9.,r*16.-T*2.2)),2.);
+    col=mix(pal(u_hue+.02+(r-core)*.8),vec3(1.,.92,.75),smoothstep(.6,1.4,flames))*flames*2.4+mix(pal(u_hue+.05),vec3(1.),.45)*rim*(1.2+u_kick*.9)+pal(u_hue+.35)*rays;
     col+=pal(u_hue+.5)*rg*u_rings*.3*step(core,r)*exp(-r*2.5);
     float sh=h21(floor(p*110.));col+=vec3(.8,.85,1.)*step(.988,sh)*smoothstep(.45,.0,length(fract(p*110.)-.5))*smoothstep(core+.15,core+.4,r)*.7;
     col=knee(col,.6);
