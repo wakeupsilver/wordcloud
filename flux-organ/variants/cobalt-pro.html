@@ -988,7 +988,7 @@ function shuffle(){for(const d of DESTS){st.k[d.id]=Math.random();st.d[d.id]=0}
   for(const d of ds){st.p[d]=SRCS[Math.random()*SRCS.length|0].id;st.d[d]=(Math.random()<.8?1:-1)*(.2+Math.random()*.5)}refreshAll();save()}
 $$('[data-scene]').forEach(b=>b.addEventListener('click',()=>{b.dataset.scene==='*'?shuffle():loadScene(b.dataset.scene)}));
 $$('[data-plate]').forEach(b=>b.addEventListener('click',()=>{st.pal=+b.dataset.plate;sceneUI();save()}));
-function cables(on=!st.nocab,quiet){st.nocab=!on;document.body.classList.toggle('nocab',!on);$('#cabBtn').setAttribute('aria-pressed',on);
+function cables(on=!!st.nocab,quiet){st.nocab=!on;document.body.classList.toggle('nocab',!on);$('#cabBtn').setAttribute('aria-pressed',on);
   $('#cabBtn span').textContent=on?'Cables':'Plugs only';if(!quiet){save();wake()}}
 $('#cabBtn').addEventListener('click',()=>cables());
 function bare(){document.body.classList.toggle('bare');const on=document.body.classList.contains('bare');$('#bareBtn').setAttribute('aria-label',on?'Show the rack':'Hide the rack');$('#bareBtn').title=on?'Show the rack (H)':'Hide the rack (H)';
