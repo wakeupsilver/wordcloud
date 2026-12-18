@@ -778,7 +778,7 @@ export function mount(root, ctx) {
         const y0 = p.g.position.y + 1.1, y = y0 - (y0 - r.y) * f * f;
         sparks.set(TRAIL + i * 7 + j, 0, -40, 0, '#000', 0); void f; void y;   // no aim arc: the ring says it
       }
-      S.rail.glow(p.id ? 'd' : 'space', r.gold && (R && (R.guided || G.slowmo || G.loopPass >= 2)) ? true : false);
+      S.rail.glow(p.id ? 'd' : 'space', r.gold && (R && (R.guided || G.slowmo || G.loopPass >= 2 || G.v < 0.01)) ? true : false);
     });
     glows.set(GL.nose, players[1].x + 0.6 + 5.35 * 0.8 + 1.6 * 0.78 * 0.8, players[1].g.position.y + 1.94 * 0.78 * 0.8 + 0.5, players[1].z, '#ff3040', players[1].g.visible ? 0.7 : 0);
     glows.count(40); glows.commit();

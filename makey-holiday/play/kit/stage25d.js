@@ -177,6 +177,18 @@ const CSS = `
   background:#fff;color:${INK};box-shadow:0 3px 8px rgba(11,18,64,.3);font-family:${FONT};font-weight:600;font-size:12px;line-height:1.1;pointer-events:none}
 .s25-rail.is-scanning .s25-tool:not(.is-scan){filter:saturate(.55) brightness(.82)}
 .s25-rail.is-scanning .s25-tool.is-off{filter:grayscale(.85) brightness(.6)}
+.s25-nudge{position:absolute;z-index:7;appearance:none;border:0;padding:0;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.s25-nudge[hidden]{display:none}
+.s25-nudge--d{flex-direction:column}
+.s25-nudge .s25-nudge__cap{height:46px;min-width:52px;padding:0 14px;font-size:18px;border-radius:13px;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.35);animation:s25-npress 1.1s ease-in-out infinite}
+.s25-nudge .s25-nudge__cap .s25-ico{width:26px;height:26px}
+.s25-nudge__tip{width:0;height:0;border:11px solid transparent;border-left:14px solid #fff;filter:drop-shadow(0 3px 0 rgba(31,26,46,.25));animation:s25-ntip 1.1s ease-in-out infinite}
+.s25-nudge--d .s25-nudge__tip{border:11px solid transparent;border-top:14px solid #fff;animation-name:s25-ntipd}
+@keyframes s25-npress{0%,55%,100%{transform:none;box-shadow:0 5px 0 #c9cede,0 8px 14px rgba(11,18,64,.35)}20%,40%{transform:translateY(5px);background:#ffdd17;box-shadow:0 0 0 #c9cede,0 3px 6px rgba(11,18,64,.3)}}
+@keyframes s25-ntip{50%{transform:translateX(5px)}}
+@keyframes s25-ntipd{50%{transform:translateY(5px)}}
+.s25[data-motion=reduced] .s25-nudge__cap,.s25[data-motion=reduced] .s25-nudge__tip{animation:none}
+@media (prefers-reduced-motion:reduce){.s25-nudge__cap,.s25-nudge__tip{animation:none}}
 @keyframes s25-glow{50%{box-shadow:0 5px 0 color-mix(in srgb,var(--c,#2ee6e6) 58%,#1f1a2e),0 0 0 5px #fff,0 0 26px 8px var(--c)}}
 .s25-frame{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;border-radius:34px;padding:0 14px 14px;
   background:var(--frame,#e8112d);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),inset 0 6px 0 rgba(255,255,255,.28),0 8px 0 var(--frame-dark,#7d0718),0 18px 40px -10px #000}
@@ -1277,6 +1289,53 @@ export function createStage25d(root, kit, opts = {}) {
   win.addEventListener('resize', layout);
   offs.push(() => win.removeEventListener('resize', layout));
 
+  // ── nudge: nobody has pressed anything for a while and a rail key glows → a pressing keycap points at it.
+  // Wordless ("press this"), and tapping it presses the key. Every game gets it: the next step is never a guess.
+  const glowAt = {}, glowOffAt = {};
+  // first time: soon (2.5 s), it teaches the step; after that 5 s, so a player who is thinking is not nagged
+  let nudgeSeen = false;
+  const nudgeAfter = () => (opts.nudgeAfter || (nudgeSeen ? 5 : 2.5));
+  const nudge = h(doc, 'button', 's25-nudge');
+  nudge.type = 'button'; nudge.hidden = true; nudge.setAttribute('data-keys-ignore', '');
+  const nudgeCap = h(doc, 'span', 's25-key s25-nudge__cap');
+  const nudgeTip = h(doc, 'span', 's25-nudge__tip');
+  nudge.append(nudgeCap, nudgeTip);
+  shell.appendChild(nudge);
+  let nudgeKey = null, nudgeN = 0, nudgeShownT = 0;
+  nudge.addEventListener('click', () => {
+    if (!nudgeKey) return;
+    const it = railItems.find((r) => r.key === nudgeKey);
+    press(nudgeKey, it && it.hold ? 700 : 90);
+    kit.focus && kit.focus();
+  });
+  function stepNudge() {
+    let pick = null;
+    if (opts.nudge !== false && !cardOpen && !doc.hidden) {
+      const glowing = (it) => it.el.classList.contains('is-glow') || (glowOffAt[it.key] != null && gameT - glowOffAt[it.key] < 0.4 && glowAt[it.key] < glowOffAt[it.key]);
+      const lit = railItems.filter((it) => glowing(it) && !it.el.classList.contains('is-off') && it.el.offsetParent);
+      const best = lit.find((it) => it.key === 'space') || lit[0];
+      const showing = !nudge.hidden && best && nudgeKey === best.key && lastDownT < nudgeShownT;   // stays up until a press
+      if (best && (showing || gameT - Math.max(lastDownT, glowAt[best.key] == null ? -99 : glowAt[best.key]) > nudgeAfter())) pick = best;
+    }
+    if (!pick) { if (!nudge.hidden) { nudge.hidden = true; nudgeKey = null; } return; }
+    if (pick.key !== nudgeKey) {
+      nudgeKey = pick.key;
+      nudgeCap.innerHTML = keyFace(pick.key);
+      nudge.setAttribute('aria-label', `Press ${KEYCAP[pick.key] || pick.key}`);
+    }
+    if (nudge.hidden) nudgeShownT = gameT;
+    nudge.hidden = false; nudgeSeen = true;
+    const sr = shell.getBoundingClientRect(), br = pick.el.getBoundingClientRect(), vr = view.getBoundingClientRect();
+    const down = br.left < vr.right - 4;                 // rail below the scene (phone upright) → point down at it
+    nudge.classList.toggle('s25-nudge--d', down);
+    const nw = nudge.offsetWidth, nh = nudge.offsetHeight;
+    const x = down ? br.left + br.width / 2 - nw / 2 : br.left - nw - 8;
+    const y = down ? br.top - nh - 6 : br.top + br.height / 2 - nh / 2;
+    const yy = down ? y : Math.max(Math.max(vr.top, strip.getBoundingClientRect().bottom) + 8, Math.min(y, vr.bottom - nh - 8));   // inside the scene, never on its top bar
+    nudge.style.left = `${Math.round(x - sr.left)}px`;
+    nudge.style.top = `${Math.round(yy - sr.top)}px`;
+  }
+
   // ── the loop ──
   const fns = [];
   let railScanning = false;
@@ -1294,6 +1353,7 @@ export function createStage25d(root, kit, opts = {}) {
     lastKT = kit.time;
     if (hitT > 0) { hitT -= dt; dt = 0; }
     gameT += dt;
+    if ((++nudgeN & 7) === 0) stepNudge();
     for (let i = 0; i < fns.length; i++) { try { fns[i](dt, gameT); } catch (err) { console.error('[stage25d] onFrame', err); fns.splice(i--, 1); } }
     stepSprites(dt);
     stepParts(dt);
@@ -1362,7 +1422,14 @@ export function createStage25d(root, kit, opts = {}) {
       mark(id, on) { const c = counts[id]; if (c) c.box.classList.toggle('is-mark', !!on); },
     },
     rail: {
-      glow(key, on) { const b = railBtns[key]; if (b) b.classList.toggle('is-glow', !!on); },
+      glow(key, on) {
+        const b = railBtns[key]; if (!b) return;
+        const was = b.classList.contains('is-glow');
+        // a glow that blinks off for a frame (games re-set it each update) is the same glow: keep its start time
+        if (on && !was && gameT - (glowOffAt[key] == null ? -99 : glowOffAt[key]) > 0.5) glowAt[key] = gameT;
+        if (!on && was) glowOffAt[key] = gameT;
+        b.classList.toggle('is-glow', !!on);
+      },
       off(key, on) { const b = railBtns[key]; if (b) b.classList.toggle('is-off', !!on); },
       flash(key) { const b = railBtns[key]; if (!b) return; b.classList.add('is-lit'); win.setTimeout(() => b.classList.remove('is-lit'), 160); },
     },

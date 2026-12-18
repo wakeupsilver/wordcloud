@@ -128,7 +128,7 @@ const CSS = `
 .jj-wide .s25-tool{min-height:60px}
 .jj-bellpin{gap:6px;padding:3px 10px 4px 5px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;transition:transform .15s,background .15s}
 .jj-bellpin .jj-n{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:50%;background:var(--c);border:3px solid ${INK};color:${INK};font-size:17px;line-height:1}
-.jj-bellpin.is-next{background:#ffcf33;transform:scale(1.18);animation:jj-bob 1.1s ease-in-out infinite}
+.jj-bellpin.is-next{background:#ffcf33;transform:scale(1.18);animation:jj-bob 1s ease-in-out infinite}
 .jj-bellpin.is-dim{opacity:.7}
 .jj-bellpin--key{padding:3px 5px 4px}
 .jj-bellpin.is-dim.is-next{opacity:1}
@@ -865,9 +865,11 @@ export function mount(root, ctx) {
       b.pivot.rotation.z = rm ? b.a * 0.3 : b.a;
       b.pop = Math.max(0, b.pop - dt * 4);
       b.flash = Math.max(0, b.flash - dt * 2.2);
-      const breathe = b.next && !rm ? 0.04 * Math.sin(t * Math.PI * 1.6) : 0;
+      // the next bell beats with its rail key (s25-glow: 1 s): a strong halo that blinks in step
+      const beat = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+      const breathe = b.next && !rm ? 0.05 * beat : 0;
       b.mesh.scale.setScalar(b.s * (1 + 0.1 * b.pop + breathe + (b.next ? 0.05 : 0)));
-      const k2 = Math.max(b.flash, b.next ? 0.5 + (rm ? 0 : 0.25 * Math.sin(t * Math.PI * 1.6)) : 0);
+      const k2 = Math.max(b.flash, b.next ? (rm ? 0.8 : 0.3 + 0.7 * beat) : 0);
       bellCenter(b, tmp);
       halos.set(b.i, tmp.x, tmp.y, tmp.z + 0.4, b.color, k2);
       hi = Math.max(hi, k2);
